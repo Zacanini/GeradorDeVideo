@@ -95,6 +95,25 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--clip", default=None)
     p.add_argument("--force", action="store_true")
 
+    p = sub.add_parser("brief", help="brief-to-video: cria projeto sem vídeo de origem (o agente escreve plan/script.json).")
+    p.add_argument("slug")
+    p.add_argument("--title", required=True)
+    p.add_argument("--language", default="pt")
+    p.add_argument("--notes", default="")
+
+    p = sub.add_parser("storyboard", help="Um quadro por cena do roteiro -> previews/storyboard.png (aprovação).")
+    p.add_argument("slug")
+
+    p = sub.add_parser("narrate", help="Narração local Kokoro (pt-br) por cena + tempos das palavras.")
+    p.add_argument("slug")
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("produce", help="Mixa, compõe as cenas (explainer-v1), renderiza, QC e créditos.")
+    p.add_argument("slug")
+    p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--force", action="store_true")
+
     p = sub.add_parser("compare", help="Vídeo antes/depois lado a lado de cada clip renderizado.")
     p.add_argument("slug")
     p.add_argument("--clip", default=None)
@@ -189,6 +208,24 @@ def main(argv: list[str] | None = None) -> int:
             from studio.polish import polish
 
             _emit(polish(args.slug, clip_id=args.clip, force=args.force))
+        elif args.command == "brief":
+            from studio.brief import brief_new
+
+            _emit(brief_new(args.slug, args.title, language=args.language, notes=args.notes))
+        elif args.command == "storyboard":
+            from studio.brief import storyboard
+
+            _emit(storyboard(args.slug))
+        elif args.command == "narrate":
+            from studio.brief import narrate
+
+            _emit(narrate(args.slug, force=args.force))
+        elif args.command == "produce":
+            from studio.brief import produce
+
+            res = produce(args.slug, quality=args.quality, workers=args.workers, force=args.force)
+            _emit(res)
+            return 0 if res["qc_ok"] else 1
         elif args.command == "compare":
             from studio.draft import compare
 

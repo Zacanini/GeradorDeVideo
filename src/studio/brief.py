@@ -1,0 +1,407 @@
+"""brief-to-video (Fase 3): roteiro por cenas -> storyboard -> narração local -> vídeo animado.
+
+O agente pesquisa e escreve `plan/script.json` (contrato `Script`), com fontes rastreáveis.
+Os comandos aqui são determinísticos:
+
+- `studio brief <slug> --title ...`  cria o projeto (sem vídeo de origem).
+- `studio storyboard <slug>`          um quadro por cena (tempos estimados ou da narração) -> aprovação.
+- `studio narrate <slug>`             Kokoro-82M (pt-br) por cena, com cache; tempos das palavras pelo Whisper.
+- `studio produce <slug>`             mixa, compõe (template explainer-v1), renderiza, QC e créditos.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import unicodedata
+import wave
+from pathlib import Path
+from types import SimpleNamespace
+
+from studio.captions import STYLE_GROUPING, group_words
+from studio.contracts import Job, Script, Transcript
+from studio.hashing import sha256_file, sha256_json
+from studio.media import ffprobe_json, run_ffmpeg, tool_version
+from studio.project import (SUBDIRS, Project, StudioError, cache_key, file_hash, read_model, record_step,
+                            step_is_fresh, write_json)
+from studio.render import TEMPLATES, hyperframes_render, prepare_composition
+
+TEMPLATE = "explainer-v1"
+W, H, FPS = 1080, 1920, 30
+KOKORO_DIR = Path(os.environ.get("STUDIO_KOKORO_DIR", "/opt/models/kokoro"))
+LEAD_MS = 300      # silêncio antes da 1ª fala
+TAIL_MS = 700      # respiro no fim do vídeo
+WORDS_PER_S = 2.6  # estimativa de fala para o storyboard antes da narração
+
+
+# ── projeto ───────────────────────────────────────────────────────────────────
+def brief_new(slug: str, title: str, language: str = "pt", notes: str = "") -> dict:
+    project = Project(slug)
+    if project.exists():
+        raise StudioError(f"projeto '{slug}' já existe")
+    for d in SUBDIRS:
+        project.path(d).mkdir(parents=True, exist_ok=True)
+    project.path("assets", "media").mkdir(parents=True, exist_ok=True)
+    job = Job(id=slug, mode="brief-to-video", language=language, source="", rights="confirmed",
+              notes=(notes + " | " if notes else "") + f"brief: {title}")
+    project.save_job(job)
+    return {"project": slug, "path": f"projects/{slug}",
+            "next": "escreva plan/script.json (schema contracts/script.schema.json) e rode `studio storyboard`"}
+
+
+def load_script(project: Project) -> Script:
+    path = project.path("plan", "script.json")
+    if not path.exists():
+        raise StudioError("plan/script.json ausente: o agente escreve o roteiro por cenas")
+    script = read_model(path, Script)
+    ids = [s.id for s in script.scenes]
+    if len(ids) != len(set(ids)):
+        raise StudioError("ids de cena duplicados")
+    known = {s.id for s in script.sources}
+    missing = sorted({sid for sc in script.scenes for sid in sc.sources if sid not in known})
+    if missing:
+        raise StudioError(f"fontes citadas sem cadastro em `sources`: {', '.join(missing)}")
+    return script
+
+
+# ── narração ──────────────────────────────────────────────────────────────────
+def _voice_key(text: str, voice: str, speed: float) -> str:
+    return sha256_json({"t": text, "v": voice, "s": speed, "m": "kokoro-v1.0"})[:12]
+
+
+def _wav_ms(path: Path) -> int:
+    with wave.open(str(path), "rb") as w:
+        return round(w.getnframes() * 1000 / w.getframerate())
+
+
+def tts_scene(text: str, voice: str, speed: float, out: Path) -> None:
+    import soundfile as sf
+    from kokoro_onnx import Kokoro
+
+    model, voices = KOKORO_DIR / "kokoro-v1.0.onnx", KOKORO_DIR / "voices-v1.0.bin"
+    if not model.exists() or not voices.exists():
+        raise StudioError(f"Kokoro ausente em {KOKORO_DIR} (reconstrua a imagem)")
+    kokoro = _KOKORO.get("k")
+    if kokoro is None:
+        kokoro = _KOKORO["k"] = Kokoro(str(model), str(voices))
+    samples, sr = kokoro.create(text, voice=voice, speed=speed, lang="pt-br")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(out), samples, sr, subtype="PCM_16")
+
+
+_KOKORO: dict = {}
+
+
+def _norm(w: str) -> str:
+    w = unicodedata.normalize("NFD", w.lower())
+    return re.sub(r"[^a-z0-9]", "", "".join(c for c in w if unicodedata.category(c) != "Mn"))
+
+
+def item_cues(words: list[dict], start_ms: int, end_ms: int, items: list[str]) -> list[float | None]:
+    """Instante (s) em que cada item começa a ser falado: 1ª palavra significativa do item, em ordem."""
+    scene = [w for w in words if start_ms <= w["start_ms"] < end_ms]
+    cues, pos = [], 0
+    for it in items:
+        keys = [_norm(x) for x in it.split() if len(_norm(x)) >= 4][:3]
+        hit = None
+        for i in range(pos, len(scene)):
+            if keys and _norm(scene[i]["text"]) in keys:
+                hit = i
+                break
+        if hit is None:
+            cues.append(None)
+        else:
+            cues.append(scene[hit]["start_ms"] / 1000)
+            pos = hit + 1
+    return cues
+
+
+def narrate(slug: str, force: bool = False) -> dict:
+    project = Project(slug).require()
+    script = load_script(project)
+    t0 = time.monotonic()
+    log = project.log_path("narrate")
+    vdir = project.path("assets", "voice")
+    parts, made, reused = [], 0, 0
+    for sc in script.scenes:
+        out = vdir / f"{sc.id}_{_voice_key(sc.narration, script.voice, script.speed)}.wav"
+        if force or not out.exists():
+            tts_scene(sc.narration, script.voice, script.speed, out)
+            made += 1
+        else:
+            reused += 1
+        parts.append((sc, out))
+    for old in vdir.glob("*.wav"):  # versões antigas de cenas reescritas
+        if old not in {p for _, p in parts}:
+            old.unlink()
+
+    # emenda: silêncio inicial + (fala + respiro) por cena + cauda; tempos de cena em ms inteiros
+    timeline, cur = [], 0
+    inputs, graph = [], []
+    for i, (sc, wav) in enumerate(parts):
+        lead = LEAD_MS if i == 0 else 0
+        voice_ms = _wav_ms(wav)
+        tail = sc.hold_ms + (TAIL_MS if i == len(parts) - 1 else 0)
+        dur = lead + voice_ms + tail
+        timeline.append({"id": sc.id, "start_ms": cur, "dur_ms": dur, "voice_ms": voice_ms, "voice_at_ms": cur + lead})
+        inputs += ["-i", str(wav)]
+        graph.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=mono,adelay={lead}:all=1,"
+                     f"apad=pad_dur={tail / 1000:.3f}[a{i}]")
+        cur += dur
+    full = project.path("analysis", "narration.wav")
+    run_ffmpeg([*inputs, "-filter_complex", ";".join(graph) + ";" + "".join(f"[a{i}]" for i in range(len(parts)))
+                + f"concat=n={len(parts)}:v=0:a=1[o]", "-map", "[o]", "-ar", "48000", "-ac", "2", str(full)], log)
+    run_ffmpeg(["-i", str(full), "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le",
+                str(project.path("analysis", "audio_16k.wav"))], log)
+
+    # tempos das palavras: Whisper na narração limpa (rápido e preciso em voz sintética)
+    from studio.transcribe import transcribe
+
+    tr_res = transcribe(slug)
+    tr = read_model(project.path("analysis", "transcript.json"), Transcript)
+    words = [{"text": w.text, "start_ms": w.start_ms, "end_ms": w.end_ms}
+             for s in tr.segments for w in s.words if w.text.strip()]
+    data = {"voice": script.voice, "speed": script.speed, "duration_ms": cur, "scenes": timeline, "words": words}
+    write_json(project.path("plan", "narration.json"), data)
+    return {"project": slug, "scenes": len(parts), "tts_new": made, "tts_cached": reused,
+            "duration_s": round(cur / 1000, 1), "words": len(words), "transcribe_cached": tr_res.get("cached"),
+            "seconds": round(time.monotonic() - t0, 1),
+            "per_scene_s": {t["id"]: round(t["dur_ms"] / 1000, 1) for t in timeline}}
+
+
+# ── composição ────────────────────────────────────────────────────────────────
+def estimate_timeline(script: Script) -> list[dict]:
+    out, cur = [], 0
+    for i, sc in enumerate(script.scenes):
+        voice = round(len(sc.narration.split()) / WORDS_PER_S / script.speed * 1000)
+        dur = (LEAD_MS if i == 0 else 0) + max(voice, 1500) + sc.hold_ms
+        out.append({"id": sc.id, "start_ms": cur, "dur_ms": dur})
+        cur += dur
+    return out
+
+
+def _media(project: Project, rel: str, comp: Path) -> str:
+    from studio.finish import licensed_file
+
+    path = licensed_file(rel)
+    dst = comp / "assets" / "media" / path.name
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(path, dst)
+    return f"assets/media/{path.name}"
+
+
+def video_data(project: Project, script: Script, timeline: list[dict], words: list[dict], comp: Path,
+               brand: dict) -> dict:
+    by_id = {t["id"]: t for t in timeline}
+    scenes = []
+    for i, sc in enumerate(script.scenes):
+        t = by_id[sc.id]
+        v = sc.visual
+        item = {"id": sc.id, "kind": v.kind, "start": t["start_ms"] / 1000, "dur": t["dur_ms"] / 1000,
+                "heading": v.heading, "text": v.text, "items": v.items, "items_right": v.items_right,
+                "left": v.left, "right": v.right, "value": v.value, "decimals": v.decimals, "prefix": v.prefix,
+                "suffix": v.suffix, "author": v.author, "credit": v.credit}
+        if i == 0 and script.hook and v.kind == "title":
+            item["kicker"] = script.hook
+        if v.kind == "image":
+            if not v.file:
+                raise StudioError(f"cena {sc.id}: visual image sem `file`")
+            item["image"] = _media(project, v.file, comp)
+        if words and v.kind in ("bullets", "compare"):
+            seq = v.items if v.kind == "bullets" else v.items + v.items_right
+            item["cues"] = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], seq)
+        scenes.append(item)
+    groups = group_words(words, *STYLE_GROUPING[script.caption_style]) if words else []
+    total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
+    return {"duration": total / 1000, "style": script.caption_style, "brand": brand, "scenes": scenes,
+            "groups": groups, "title": script.title}
+
+
+def write_comp(comp: Path, data: dict) -> None:
+    index = comp / "index.html"
+    index.write_text(index.read_text(encoding="utf-8").replace("__DURATION__", f"{data['duration']:.3f}"),
+                     encoding="utf-8")
+    (comp / "video-data.js").write_text("window.__VIDEO__ = " + json.dumps(data, ensure_ascii=False) + ";\n",
+                                        encoding="utf-8")
+
+
+def _brand(name: str | None) -> dict:
+    from studio.draft import load_brand_full
+
+    return {k: v for k, v in load_brand_full(name).items() if isinstance(v, str)}
+
+
+def _narration(project: Project) -> dict | None:
+    p = project.path("plan", "narration.json")
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+# ── storyboard ────────────────────────────────────────────────────────────────
+SEEK_JS = """
+<script>
+(function () {
+  var t = parseFloat((location.hash.match(/t=([\\d.]+)/) || [0, 0])[1]);
+  if (window.__timelines && window.__timelines.main) window.__timelines.main.seek(t, false);
+})();
+</script>
+"""
+
+
+def storyboard(slug: str) -> dict:
+    """Um quadro por cena (no ponto em que tudo já entrou), lado a lado em `previews/storyboard.png`."""
+    from studio.finish import _chrome
+
+    project = Project(slug).require()
+    script = load_script(project)
+    nar = _narration(project)
+    current = nar and [s["id"] for s in nar["scenes"]] == [s.id for s in script.scenes]
+    timeline = nar["scenes"] if current else estimate_timeline(script)
+    words = nar["words"] if current else []
+    comp = prepare_composition(TEMPLATE, project.scratch("storyboard", "composition"))
+    data = video_data(project, script, timeline, words, comp, _brand(script.brand))
+    write_comp(comp, data)
+    index = comp / "index.html"
+    index.write_text(index.read_text(encoding="utf-8").replace("</body>", SEEK_JS + "</body>"), encoding="utf-8")
+    shots = []
+    sdir = project.scratch("storyboard", "shots")
+    shutil.rmtree(sdir, ignore_errors=True)
+    sdir.mkdir(parents=True)
+    log = project.log_path("storyboard")
+    for i, t in enumerate(timeline):
+        at = (t["start_ms"] + max(t["dur_ms"] * 0.8, t["dur_ms"] - 450)) / 1000
+        out = sdir / f"s{i:02d}.png"
+        cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+               "--window-size=1080,1920", "--virtual-time-budget=3000", f"--screenshot={out}",
+               index.as_uri() + f"#t={at:.2f}"]
+        subprocess.run(cmd, capture_output=True, timeout=120, check=False)
+        if not out.exists():
+            raise StudioError(f"storyboard: falhou o quadro da cena {t['id']}")
+        shots.append(out)
+    per_row = 4
+    args, labels = [], []
+    for i, s in enumerate(shots):
+        args += ["-i", str(s)]
+        labels.append(f"[{i}:v]scale=270:480,setsar=1[s{i}]")
+    pad = (-len(shots)) % per_row
+    for j in range(pad):
+        args += ["-f", "lavfi", "-i", "color=c=black:s=270x480:d=1"]
+        labels.append(f"[{len(shots) + j}:v]setsar=1[s{len(shots) + j}]")
+    n = len(shots) + pad
+    rows = []
+    for r in range(n // per_row):
+        rows.append("".join(f"[s{r * per_row + c}]" for c in range(per_row)) + f"hstack=inputs={per_row}[r{r}]")
+    final = (";".join(rows) + ";" + "".join(f"[r{r}]" for r in range(len(rows))) + f"vstack=inputs={len(rows)}[o]"
+             if len(rows) > 1 else rows[0].replace("[r0]", "[o]"))
+    out = project.path("previews", "storyboard.png")
+    run_ffmpeg([*args, "-filter_complex", ";".join(labels) + ";" + final, "-map", "[o]", "-frames:v", "1", str(out)], log)
+    return {"project": slug, "storyboard": project.rel(out), "timing": "narração" if current else "estimado",
+            "duration_s": round((timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]) / 1000, 1),
+            "scenes": [{"id": t["id"], "s": round(t["dur_ms"] / 1000, 1)} for t in timeline]}
+
+
+# ── produção ──────────────────────────────────────────────────────────────────
+def credits_text(script: Script) -> str:
+    from studio.finish import WORKSPACE
+
+    lines = [f"{script.title}", "", "Narração: voz sintética (Kokoro-82M, Apache-2.0), "
+             f"voz {script.voice}. Conteúdo com voz gerada por IA.", ""]
+    if script.sources:
+        lines.append("Fontes:")
+        for s in script.sources:
+            lines.append(f"- [{s.id}] {s.title}" + (f" — {s.publisher}" if s.publisher else "")
+                         + (f" — {s.url}" if s.url else "") + (f" (acesso {s.accessed})" if s.accessed else ""))
+        lines.append("")
+    media = [sc.visual.file for sc in script.scenes if sc.visual.file] + ([script.music] if script.music else [])
+    if media:
+        lines.append("Mídia:")
+        for rel in media:
+            lic = json.loads((WORKSPACE / (rel + ".license.json")).read_text(encoding="utf-8"))
+            lines.append(f"- {Path(rel).name}: {lic.get('license')}" + (f" — {lic['source']}" if lic.get("source") else ""))
+    return "\n".join(lines) + "\n"
+
+
+def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool = False) -> dict:
+    from studio.draft import _loudness, build_audio
+    from studio.finish import probe_layout, safe_zone_report
+
+    project = Project(slug).require()
+    script = load_script(project)
+    nar = _narration(project)
+    if not nar or [s["id"] for s in nar["scenes"]] != [s.id for s in script.scenes]:
+        raise StudioError("narração ausente ou desatualizada: rode `studio narrate` depois de mudar cenas")
+    narration = project.path("analysis", "narration.wav")
+    template_hash = sha256_json({p.name: sha256_file(p) for p in sorted((TEMPLATES / TEMPLATE).rglob("*")) if p.is_file()})
+    inputs = {project.rel(narration): file_hash(narration),
+              "plan/script.json": file_hash(project.path("plan", "script.json"))}
+    from studio.finish import WORKSPACE
+    for rel in [sc.visual.file for sc in script.scenes if sc.visual.file] + ([script.music] if script.music else []):
+        p = WORKSPACE / rel
+        inputs[rel] = sha256_file(p) if p.exists() else "missing"
+    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 1,
+              "brand": _brand(script.brand)}
+    tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": os.environ.get("HYPERFRAMES_VERSION", "?")}
+    key = cache_key(inputs, params, tools)
+    out = project.path("output", f"{slug}.mp4")
+    if not force and step_is_fresh(project, "produce", key):
+        qc = json.loads(project.path("qc.json").read_text(encoding="utf-8"))
+        return {"project": slug, "cached": True, "output": project.rel(out), "qc_ok": qc["ok"]}
+
+    log = project.log_path("produce")
+    log.unlink(missing_ok=True)
+    with record_step(project, "produce", key, inputs, params, tools) as ctx:
+        t0 = time.monotonic()
+        comp = prepare_composition(TEMPLATE, project.scratch("produce", "composition"))
+        (comp / "assets").mkdir(exist_ok=True)
+        mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
+                              loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
+        audio_info = build_audio(mix, narration, 0, nar["duration_ms"], comp / "assets" / "audio.m4a", log)
+        data = video_data(project, script, nar["scenes"], nar["words"], comp, _brand(script.brand))
+        write_comp(comp, data)
+        layout = {}
+        try:
+            layout = safe_zone_report(probe_layout(comp, log))
+        except StudioError as exc:
+            layout = {"ok": False, "error": str(exc)}
+        tmp = project.scratch("produce", "render.mp4")
+        tmp.unlink(missing_ok=True)
+        t_render = hyperframes_render(comp, tmp, log, quality, workers, fps=str(FPS))
+        shutil.move(tmp, out)
+        credits = project.path("output", "creditos.txt")
+        credits.write_text(credits_text(script), encoding="utf-8")
+        from studio.captions import write_srt
+
+        write_srt(out.with_suffix(".srt"), data["groups"])
+
+        probe = ffprobe_json(out)
+        v = next((s for s in probe["streams"] if s.get("codec_type") == "video"), {})
+        got_ms = round(float(probe["format"]["duration"]) * 1000)
+        loud = _loudness(out, log)
+        unsourced = [sc.id for sc in script.scenes if sc.visual.kind in ("stat", "quote") and not sc.sources]
+        checks = {
+            "resolution_1080x1920": (int(v.get("width", 0)), int(v.get("height", 0))) == (W, H),
+            "duration_matches_narration": abs(got_ms - nar["duration_ms"]) <= 200,
+            "video_h264_yuv420p": v.get("codec_name") == "h264" and v.get("pix_fmt") == "yuv420p",
+            "loudness_near_target": abs(loud["integrated_lufs"] - script.loudness_target_lufs) <= 1.5,
+            "true_peak_ok": loud["true_peak_dbtp"] <= script.true_peak_dbtp + 0.5,
+            "text_in_safe_zones": layout.get("ok", False),
+            "facts_have_sources": not unsourced,
+        }
+        from studio.draft import _contact_sheet
+
+        contact = project.path("output", f"{slug}_contact.png")
+        _contact_sheet(out, contact, got_ms, log, project.scratch("produce"))
+        qc = {"project": slug, "ok": all(checks.values()), "checks": checks, "duration_ms": got_ms,
+              "loudness": loud, "audio": audio_info, "layout": layout, "unsourced_scenes": unsourced,
+              "render_seconds": round(t_render, 1), "total_seconds": round(time.monotonic() - t0, 1),
+              "contact_sheet": project.rel(contact), "credits": project.rel(credits),
+              "size_mb": round(out.stat().st_size / 1024**2, 2)}
+        write_json(project.path("qc.json"), qc)
+        ctx["outputs"] = [project.rel(out), project.rel(credits), project.rel(contact)]
+        ctx["notes"] = f"dur={got_ms / 1000:.1f}s render={t_render:.0f}s qc={'OK' if qc['ok'] else 'FALHOU'}"
+    return {"project": slug, "cached": False, "output": project.rel(out), "qc_ok": qc["ok"],
+            "failed_checks": [k for k, ok in checks.items() if not ok], "notes": ctx["notes"],
+            "credits": project.rel(credits)}

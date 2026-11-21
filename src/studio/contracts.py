@@ -33,7 +33,7 @@ class Job(_Model):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")
     mode: Mode
     language: str = "pt"
-    source: str = Field(description="Caminho relativo ao projeto, ex.: source/video.mp4")
+    source: str = Field("", description="Caminho relativo ao projeto, ex.: source/video.mp4 (vazio em brief-to-video)")
     references: list[str] = []
     output_profile: str = "vertical-1080"
     style_preset: str | None = None
@@ -182,6 +182,64 @@ class EditPlan(_Model):
     clips: list[Clip]
 
 
+# ── plan/script.json (brief-to-video) ────────────────────────────────────────
+VisualKind = Literal["title", "kinetic", "bullets", "stat", "quote", "image", "compare"]
+
+
+class Visual(_Model):
+    """O que aparece na cena. Campos usados por tipo:
+    title: heading, text | kinetic: text (use *palavra* p/ destaque) | bullets: heading, items |
+    stat: value, prefix, suffix, text (rótulo) | quote: text, author | image: file, text (legenda), credit |
+    compare: heading, left, right, items (esq.) e items_right (dir.)."""
+    kind: VisualKind
+    heading: str = ""
+    text: str = ""
+    items: list[str] = []
+    items_right: list[str] = []
+    left: str = ""
+    right: str = ""
+    value: float | None = None
+    decimals: int = Field(0, ge=0, le=2)
+    prefix: str = ""
+    suffix: str = ""
+    author: str = ""
+    file: str | None = Field(None, description="imagem/vídeo licenciado (library/... ou projects/<slug>/assets/media/...) com .license.json")
+    credit: str = ""
+
+
+class Scene(_Model):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,40}$")
+    narration: str = Field(description="texto falado nesta cena (PT-BR, frases curtas; números por extenso se a pronúncia importar)")
+    visual: Visual
+    sources: list[str] = Field([], description="ids de `sources` que sustentam os fatos desta cena")
+    hold_ms: int = Field(350, ge=0, le=3000, description="respiro depois da fala antes da próxima cena")
+
+
+class Source(_Model):
+    id: str
+    title: str
+    url: str = ""
+    publisher: str = ""
+    accessed: str = Field("", description="data de consulta AAAA-MM-DD")
+
+
+class Script(_Model):
+    schema_version: int = SCHEMA_VERSION
+    project: str
+    title: str
+    hook: str = Field("", description="promessa dos primeiros 2 s (aparece na 1ª cena)")
+    voice: str = Field("pf_dora", description="voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)")
+    speed: float = Field(1.05, ge=0.7, le=1.4)
+    brand: str | None = None
+    caption_style: Literal["word-highlight", "karaoke", "minimal"] = "karaoke"
+    music: str | None = None
+    music_db: float = Field(-22.0, ge=-40, le=-6)
+    loudness_target_lufs: float = -14.0
+    true_peak_dbtp: float = -1.5
+    scenes: list[Scene]
+    sources: list[Source] = []
+
+
 # ── manifest.json ─────────────────────────────────────────────────────────────
 class StepRecord(_Model):
     name: str
@@ -208,5 +266,6 @@ ALL_CONTRACTS: dict[str, type[BaseModel]] = {
     "media": MediaInfo,
     "transcript": Transcript,
     "edit_plan": EditPlan,
+    "script": Script,
     "manifest": Manifest,
 }

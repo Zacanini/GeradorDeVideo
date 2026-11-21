@@ -1,0 +1,306 @@
+<!doctype html>
+<!--
+  explainer-v1: vídeo do zero (brief-to-video), 1080x1920, cenas animadas + narração + legenda.
+  - assets/audio.m4a: narração (+ trilha) já mixada e normalizada
+  - assets/media/*: imagens licenciadas usadas em cenas "image"
+  - video-data.js: window.__VIDEO__ = { duration, style, brand, groups (legenda), scenes: [
+        { id, kind, start, dur, heading, text, items, items_right, left, right, value, decimals, prefix, suffix,
+          author, image, credit, cues: [s, ...] (instante em que cada item é falado) } ] }
+  Tipos: title, kinetic, bullets, stat, quote, image, compare. *palavra* = destaque na cor da marca.
+  Layout: palco 230–1270 px (margem direita 150 px: botões das plataformas), legenda 1310–1500 px (fora das zonas de UI das plataformas).
+-->
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="vendor/gsap.min.js"></script>
+    <script src="video-data.js"></script>
+    <style>
+      :root {
+        --ink: #ffffff;
+        --accent: #ffd400;
+        --accent-ink: #111111;
+        --panel: rgba(8, 10, 20, 0.72);
+        --bg1: #0b1020;
+        --bg2: #1b2440;
+        --font: "Noto Sans", "DejaVu Sans", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg1); font-family: var(--font); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+      /* fundo: gradiente + manchas de luz que se movem devagar + grade de pontos */
+      #bg { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 0%, var(--bg2), var(--bg1) 70%); }
+      .blob { position: absolute; width: 900px; height: 900px; border-radius: 50%; filter: blur(140px); opacity: 0.35; }
+      #blob1 { background: var(--accent); left: -300px; top: 200px; }
+      #blob2 { background: #4f7cff; right: -350px; top: 1000px; opacity: 0.28; }
+      #dots { position: absolute; inset: 0; opacity: 0.10;
+              background-image: radial-gradient(rgba(255,255,255,0.9) 1.5px, transparent 1.6px);
+              background-size: 44px 44px; }
+
+      #stage { position: absolute; left: 0; right: 0; top: 230px; height: 1040px; }
+      .scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+               align-items: stretch; padding: 0 150px 0 90px; opacity: 0; color: var(--ink); }
+      .hl { color: var(--accent-ink); background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 85% / 0% 88%;
+            padding: 0 10px; border-radius: 8px; }
+      .w { display: inline-block; white-space: pre; }
+
+      .kicker { align-self: flex-start; background: var(--accent); color: var(--accent-ink); font-weight: 900;
+                font-size: 34px; letter-spacing: 0.06em; text-transform: uppercase; padding: 10px 22px; border-radius: 999px;
+                margin-bottom: 34px; }
+      .h-xl { font-size: 104px; line-height: 1.02; font-weight: 900; letter-spacing: -0.02em; }
+      .h-l { font-size: 76px; line-height: 1.06; font-weight: 900; letter-spacing: -0.015em; }
+      .rule { height: 12px; width: 220px; background: var(--accent); border-radius: 6px; margin: 34px 0 30px;
+              transform-origin: 0 50%; }
+      .sub { font-size: 46px; line-height: 1.25; font-weight: 600; opacity: 0.88; }
+      .kin { font-size: 86px; line-height: 1.12; font-weight: 900; letter-spacing: -0.015em; }
+
+      .items { display: flex; flex-direction: column; gap: 30px; margin-top: 46px; }
+      .item { display: flex; align-items: center; gap: 28px; font-size: 52px; font-weight: 800; line-height: 1.12;
+              background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.10); border-radius: 26px;
+              padding: 26px 30px; opacity: 0; }
+      .badge { flex: 0 0 auto; width: 76px; height: 76px; border-radius: 22px; background: var(--accent);
+               color: var(--accent-ink); font-size: 44px; font-weight: 900; display: flex; align-items: center;
+               justify-content: center; }
+
+      .stat { text-align: center; align-items: center; }
+      .num { font-size: 230px; line-height: 1; font-weight: 900; color: var(--accent); letter-spacing: -0.04em;
+             text-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+      .num small { font-size: 0.42em; letter-spacing: 0; margin-left: 10px; }
+      .stat .label { font-size: 54px; font-weight: 800; line-height: 1.18; margin-top: 30px; text-align: center; }
+      .meter { width: 760px; height: 22px; border-radius: 11px; background: rgba(255,255,255,0.12); margin-top: 46px;
+               overflow: hidden; align-self: center; }
+      .meter i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; }
+
+      .qmark { font-size: 260px; line-height: 0.6; font-weight: 900; color: var(--accent); height: 150px; }
+      .qtext { font-size: 70px; line-height: 1.16; font-weight: 800; font-style: italic; }
+      .qauthor { margin-top: 40px; font-size: 40px; font-weight: 700; opacity: 0.8; }
+      .qauthor::before { content: ""; display: inline-block; width: 60px; height: 6px; background: var(--accent);
+                         vertical-align: middle; margin-right: 18px; border-radius: 3px; }
+
+      .card { position: relative; height: 960px; border-radius: 36px; overflow: hidden;
+              box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
+      .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .card .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 120px 40px 40px;
+                   background: linear-gradient(transparent, rgba(0, 0, 0, 0.78)); font-size: 50px; font-weight: 800;
+                   line-height: 1.15; }
+      .credit { position: absolute; right: 24px; top: 20px; font-size: 22px; font-weight: 600; opacity: 0.85;
+                background: rgba(0, 0, 0, 0.45); padding: 6px 12px; border-radius: 8px; }
+
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 40px; }
+      .col { background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.10); border-radius: 28px;
+             padding: 30px 26px; min-height: 560px; }
+      .col.r { border-color: var(--accent); }
+      .col h3 { font-size: 46px; font-weight: 900; margin-bottom: 24px; }
+      .col.r h3 { color: var(--accent); }
+      .col p { font-size: 38px; font-weight: 700; line-height: 1.2; margin-top: 20px; opacity: 0; }
+
+      #caption {
+        position: absolute; top: 1310px; left: 80px; right: 150px; height: 190px; z-index: 5;
+        font-size: 76px; font-weight: 900; color: var(--ink); text-align: center; line-height: 1.05;
+        -webkit-text-stroke: 3px rgba(0, 0, 0, 0.85); paint-order: stroke fill; text-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+      }
+      .grp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+             flex-wrap: wrap; gap: 6px 22px; opacity: 0; }
+      .cw { display: inline-block; border-radius: 14px; }
+      .style-karaoke #caption { font-size: 84px; text-transform: uppercase; }
+      .style-karaoke .cw { padding: 2px 16px; }
+      .style-karaoke .cw[data-on="1"] { background: var(--accent); color: var(--accent-ink); -webkit-text-stroke: 0;
+                                        text-shadow: none; }
+      .style-minimal #caption { font-size: 58px; font-weight: 700; -webkit-text-stroke: 0; }
+
+      #bar { position: absolute; left: 0; top: 0; height: 10px; width: 1080px; background: var(--accent); z-index: 5;
+             transform-origin: 0 50%; opacity: 0.9; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__"
+         data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0">
+        <div id="blob1" class="blob"></div>
+        <div id="blob2" class="blob"></div>
+        <div id="dots"></div>
+      </div>
+      <audio id="voice" src="assets/audio.m4a" data-start="0" data-duration="__DURATION__"
+             data-track-index="1" data-volume="1"></audio>
+      <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
+      <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
+      <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
+    </div>
+    <script>
+      const V = window.__VIDEO__;
+      const STYLE = V.style || "karaoke";
+      const B = V.brand || {};
+      const rs = document.documentElement.style;
+      [["accent", "--accent"], ["accent_ink", "--accent-ink"], ["ink", "--ink"], ["panel", "--panel"],
+       ["font", "--font"], ["bg1", "--bg1"], ["bg2", "--bg2"]].forEach(([k, v]) => { if (B[k]) rs.setProperty(v, B[k]); });
+      document.body.classList.add("style-" + STYLE);
+      const ACCENT = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      const INK = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+      const tl = gsap.timeline({ paused: true });
+      const stage = document.getElementById("stage");
+
+      tl.set("#bar", { scaleX: 0 }, 0);
+      tl.to("#bar", { scaleX: 1, duration: V.duration, ease: "none" }, 0);
+      // fundo vivo: as manchas de luz derivam devagar o vídeo todo
+      tl.fromTo("#blob1", { x: 0, y: 0 }, { x: 420, y: 520, duration: V.duration, ease: "sine.inOut" }, 0);
+      tl.fromTo("#blob2", { x: 0, y: 0 }, { x: -380, y: -620, duration: V.duration, ease: "sine.inOut" }, 0);
+      tl.fromTo("#dots", { backgroundPosition: "0px 0px" }, { backgroundPosition: "0px -440px", duration: V.duration, ease: "none" }, 0);
+
+      // texto com *destaque*: palavras em spans (para animar uma a uma) e destaque com marca-texto
+      function words(el, text) {
+        const out = [];
+        // pontuação logo depois do destaque fica grudada nele ("*violeta*?" -> "violeta?")
+        text.split(/(\*[^*]+\*[.,!?;:…]*)/).forEach((part) => {
+          if (!part) return;
+          const m = part.match(/^\*([^*]+)\*([.,!?;:…]*)$/);
+          const hl = !!m;
+          const raw = hl ? m[1] + m[2] : part;
+          if (hl) {
+            const s = document.createElement("span");
+            s.className = "w hl"; s.textContent = raw; el.appendChild(s); out.push(s);
+            el.appendChild(document.createTextNode(" "));
+          } else {
+            raw.split(/\s+/).filter(Boolean).forEach((w) => {
+              const s = document.createElement("span");
+              s.className = "w"; s.textContent = w; el.appendChild(s); out.push(s);
+              el.appendChild(document.createTextNode(" "));
+            });
+          }
+        });
+        return out;
+      }
+      function mk(tag, cls, parent, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        if (parent) parent.appendChild(e);
+        return e;
+      }
+      function revealWords(ws, at, step) {
+        tl.fromTo(ws, { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: step }, at);
+        ws.filter((w) => w.classList.contains("hl")).forEach((w, i) => {
+          tl.to(w, { backgroundSize: "100% 88%", duration: 0.5, ease: "power2.out" }, at + 0.35 + i * 0.1);
+        });
+      }
+      function fmt(v, d) {
+        return Number(v).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+      }
+
+      V.scenes.forEach((s, idx) => {
+        const sc = mk("div", "scene " + s.kind, stage);
+        const t0 = s.start, t1 = s.start + s.dur;
+        const cue = (i, n) => (s.cues && s.cues[i] != null ? s.cues[i] : t0 + 0.5 + i * Math.max(0.5, (s.dur * 0.7) / n));
+
+        if (s.kind === "title") {
+          if (s.kicker) mk("div", "kicker", sc, s.kicker);
+          const h = mk("div", "h-xl", sc);
+          const ws = words(h, s.heading || s.text);
+          const rule = mk("div", "rule", sc);
+          revealWords(ws, t0 + 0.15, 0.07);
+          tl.fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power3.out" }, t0 + 0.5);
+          if (s.heading && s.text) {
+            const sub = mk("div", "sub", sc, s.text);
+            tl.fromTo(sub, { opacity: 0, y: 30 }, { opacity: 0.88, y: 0, duration: 0.5, ease: "power2.out" }, t0 + 0.8);
+          }
+          if (s.kicker) tl.fromTo(sc.querySelector(".kicker"), { opacity: 0, scale: 0.6 },
+                                  { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, t0 + 0.05);
+        } else if (s.kind === "kinetic") {
+          const k = mk("div", "kin", sc);
+          revealWords(words(k, s.text), t0 + 0.1, Math.min(0.12, (s.dur * 0.5) / Math.max(1, s.text.split(" ").length)));
+        } else if (s.kind === "bullets") {
+          if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
+          const box = mk("div", "items", sc);
+          const els = s.items.map((txt, i) => {
+            const it = mk("div", "item", box);
+            mk("div", "badge", it, String(i + 1));
+            mk("div", "", it, txt);
+            return it;
+          });
+          els.forEach((it, i) => {
+            const at = cue(i, els.length);
+            tl.fromTo(it, { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, at);
+            tl.fromTo(it.querySelector(".badge"), { scale: 0.4, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2.5)" }, at + 0.05);
+            if (i > 0) tl.to(els.slice(0, i), { opacity: 0.55, duration: 0.3 }, at);
+          });
+        } else if (s.kind === "stat") {
+          sc.classList.add("stat");
+          const num = mk("div", "num", sc);
+          const val = mk("span", "", num, (s.prefix || "") + fmt(0, s.decimals || 0));
+          if (s.suffix) mk("small", "", num, s.suffix);
+          const st = { v: 0 };
+          tl.fromTo(num, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, t0 + 0.1);
+          tl.to(st, { v: s.value || 0, duration: Math.min(1.6, s.dur * 0.5), ease: "power2.out",
+                      onUpdate: () => { val.textContent = (s.prefix || "") + fmt(st.v, s.decimals || 0); } }, t0 + 0.2);
+          const m = mk("div", "meter", sc); const fill = mk("i", "", m);
+          tl.fromTo(fill, { scaleX: 0 }, { scaleX: 1, duration: Math.min(1.6, s.dur * 0.5), ease: "power2.out" }, t0 + 0.2);
+          if (s.text) {
+            const lb = mk("div", "label", sc);
+            revealWords(words(lb, s.text), t0 + 0.7, 0.05);
+          }
+        } else if (s.kind === "quote") {
+          const q = mk("div", "qmark", sc, "“");
+          tl.fromTo(q, { opacity: 0, scale: 0.3, rotation: -12 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2)" }, t0 + 0.05);
+          revealWords(words(mk("div", "qtext", sc), s.text), t0 + 0.3, Math.min(0.09, (s.dur * 0.5) / Math.max(1, s.text.split(" ").length)));
+          if (s.author) {
+            const a = mk("div", "qauthor", sc, s.author);
+            tl.fromTo(a, { opacity: 0, x: -40 }, { opacity: 0.8, x: 0, duration: 0.5, ease: "power3.out" }, t0 + 1.0);
+          }
+        } else if (s.kind === "image") {
+          const card = mk("div", "card", sc);
+          const img = mk("img", "", card); img.src = s.image;
+          if (s.text) mk("div", "cap", card, s.text);
+          if (s.credit) mk("div", "credit", card, s.credit);
+          tl.fromTo(card, { opacity: 0, y: 80, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }, t0 + 0.05);
+          tl.fromTo(img, { scale: 1.0 }, { scale: 1.1, duration: s.dur, ease: "none" }, t0);
+        } else if (s.kind === "compare") {
+          if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
+          const cols = mk("div", "cols", sc);
+          const L = mk("div", "col", cols), R = mk("div", "col r", cols);
+          mk("h3", "", L, s.left || "Antes"); mk("h3", "", R, s.right || "Depois");
+          tl.fromTo([L, R], { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.15 }, t0 + 0.3);
+          const ps = [];
+          // ordem da fala: primeiro a coluna da esquerda inteira, depois a da direita
+          s.items.forEach((x) => ps.push(mk("p", "", L, x)));
+          (s.items_right || []).forEach((x) => ps.push(mk("p", "", R, x)));
+          ps.forEach((p, i) => tl.fromTo(p, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, cue(i, ps.length)));
+        }
+
+        // entrada/saída da cena: desliza da direita, sai para a esquerda (sem buraco entre cenas)
+        tl.set(sc, { opacity: 1 }, t0);
+        tl.fromTo(sc, { x: 90 }, { x: 0, duration: 0.5, ease: "power3.out" }, t0);
+        if (idx < V.scenes.length - 1) {
+          tl.to(sc, { opacity: 0, x: -90, duration: 0.3, ease: "power2.in" }, t1 - 0.3);
+        } else {
+          tl.to(sc, { opacity: 0, duration: 0.4, ease: "power2.in" }, t1 - 0.4);
+        }
+      });
+
+      // legenda (mesmo comportamento do short-v1)
+      const box = document.getElementById("caption");
+      (V.groups || []).forEach((g) => {
+        const el = mk("div", "grp", box);
+        const spans = g.words.map((w) => mk("span", "cw", el, w.text));
+        const gs = g.start_ms / 1000, ge = g.end_ms / 1000;
+        tl.set(el, { opacity: 1 }, gs);
+        tl.fromTo(el, { scale: 0.92 }, { scale: 1, duration: 0.12, ease: "back.out(2)" }, gs);
+        tl.set(el, { opacity: 0 }, ge);
+        if (STYLE === "karaoke") {
+          g.words.forEach((w, i) => {
+            tl.set(spans[i], { attr: { "data-on": "1" } }, w.start_ms / 1000);
+            if (i < g.words.length - 1) tl.set(spans[i], { attr: { "data-on": "0" } }, g.words[i + 1].start_ms / 1000);
+          });
+        } else if (STYLE === "word-highlight") {
+          g.words.forEach((w, i) => {
+            tl.set(spans[i], { color: ACCENT }, w.start_ms / 1000);
+            if (i < g.words.length - 1) tl.set(spans[i], { color: INK }, g.words[i + 1].start_ms / 1000);
+          });
+        }
+      });
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

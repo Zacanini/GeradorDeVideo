@@ -1,0 +1,301 @@
+{
+  "$defs": {
+    "Scene": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "narration": {
+          "description": "texto falado nesta cena (PT-BR, frases curtas; números por extenso se a pronúncia importar)",
+          "title": "Narration",
+          "type": "string"
+        },
+        "visual": {
+          "$ref": "#/$defs/Visual"
+        },
+        "sources": {
+          "default": [],
+          "description": "ids de `sources` que sustentam os fatos desta cena",
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "hold_ms": {
+          "default": 350,
+          "description": "respiro depois da fala antes da próxima cena",
+          "maximum": 3000,
+          "minimum": 0,
+          "title": "Hold Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "narration",
+        "visual"
+      ],
+      "title": "Scene",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "default": "",
+          "title": "Url",
+          "type": "string"
+        },
+        "publisher": {
+          "default": "",
+          "title": "Publisher",
+          "type": "string"
+        },
+        "accessed": {
+          "default": "",
+          "description": "data de consulta AAAA-MM-DD",
+          "title": "Accessed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Visual": {
+      "additionalProperties": false,
+      "description": "O que aparece na cena. Campos usados por tipo:\ntitle: heading, text | kinetic: text (use *palavra* p/ destaque) | bullets: heading, items |\nstat: value, prefix, suffix, text (rótulo) | quote: text, author | image: file, text (legenda), credit |\ncompare: heading, left, right, items (esq.) e items_right (dir.).",
+      "properties": {
+        "kind": {
+          "enum": [
+            "title",
+            "kinetic",
+            "bullets",
+            "stat",
+            "quote",
+            "image",
+            "compare"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "heading": {
+          "default": "",
+          "title": "Heading",
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "items": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "items_right": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Items Right",
+          "type": "array"
+        },
+        "left": {
+          "default": "",
+          "title": "Left",
+          "type": "string"
+        },
+        "right": {
+          "default": "",
+          "title": "Right",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "decimals": {
+          "default": 0,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Decimals",
+          "type": "integer"
+        },
+        "prefix": {
+          "default": "",
+          "title": "Prefix",
+          "type": "string"
+        },
+        "suffix": {
+          "default": "",
+          "title": "Suffix",
+          "type": "string"
+        },
+        "author": {
+          "default": "",
+          "title": "Author",
+          "type": "string"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "imagem/vídeo licenciado (library/... ou projects/<slug>/assets/media/...) com .license.json",
+          "title": "File"
+        },
+        "credit": {
+          "default": "",
+          "title": "Credit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Visual",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "project": {
+      "title": "Project",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "hook": {
+      "default": "",
+      "description": "promessa dos primeiros 2 s (aparece na 1ª cena)",
+      "title": "Hook",
+      "type": "string"
+    },
+    "voice": {
+      "default": "pf_dora",
+      "description": "voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)",
+      "title": "Voice",
+      "type": "string"
+    },
+    "speed": {
+      "default": 1.05,
+      "maximum": 1.4,
+      "minimum": 0.7,
+      "title": "Speed",
+      "type": "number"
+    },
+    "brand": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Brand"
+    },
+    "caption_style": {
+      "default": "karaoke",
+      "enum": [
+        "word-highlight",
+        "karaoke",
+        "minimal"
+      ],
+      "title": "Caption Style",
+      "type": "string"
+    },
+    "music": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Music"
+    },
+    "music_db": {
+      "default": -22.0,
+      "maximum": -6,
+      "minimum": -40,
+      "title": "Music Db",
+      "type": "number"
+    },
+    "loudness_target_lufs": {
+      "default": -14.0,
+      "title": "Loudness Target Lufs",
+      "type": "number"
+    },
+    "true_peak_dbtp": {
+      "default": -1.5,
+      "title": "True Peak Dbtp",
+      "type": "number"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/Scene"
+      },
+      "title": "Scenes",
+      "type": "array"
+    },
+    "sources": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "project",
+    "title",
+    "scenes"
+  ],
+  "title": "Script",
+  "type": "object"
+}

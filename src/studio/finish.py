@@ -223,7 +223,7 @@ SAFE_ZONES = {
 PROBE_JS = r"""
 <script>
 (function () {
-  function box(el) { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }
+  function box(el) { if (!el) return [0, 0, 0, 0]; const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }
   function union(els) {
     const bs = els.map(box).filter(b => b[2] > b[0] && b[3] > b[1]);
     if (!bs.length) return null;
@@ -232,7 +232,7 @@ PROBE_JS = r"""
   }
   const out = { title: union([document.getElementById("title")]), groups: [] };
   document.querySelectorAll("#caption .grp").forEach((g, i) => {
-    out.groups.push({ i: i, text: g.textContent, box: union(Array.from(g.querySelectorAll(".w"))) });
+    out.groups.push({ i: i, text: g.textContent, box: union(Array.from(g.querySelectorAll("span"))) });
   });
   const pre = document.createElement("pre");
   pre.id = "__probe"; pre.textContent = JSON.stringify(out);

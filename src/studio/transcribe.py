@@ -312,4 +312,6 @@ def bench_compare(slug: str, reference: str | None = None) -> dict:
 def job_source_hash(project: Project) -> str:
     from studio.ingest import source_hash
 
+    if not project.job().source:  # brief-to-video: a "fonte" é a narração gerada
+        return file_hash(project.path("analysis", "audio_16k.wav"))
     return source_hash(project, project.source_path())
