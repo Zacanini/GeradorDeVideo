@@ -1,6 +1,7 @@
 # Dependências diretas (fonte). O build usa requirements.lock (todas as transitivas fixadas).
 # Regenerar o lock: ./scripts/lock-python.sh
 faster-whisper==1.2.1
+pydantic>=2,<3
 
 # Testes (rodam dentro do container: ./scripts/studio-test)
 pytest

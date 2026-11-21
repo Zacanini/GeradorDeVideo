@@ -1,4 +1,5 @@
 # Mídia e projetos (nunca versionar)
+inbox/
 projects/*
 !projects/.gitkeep
 library/**

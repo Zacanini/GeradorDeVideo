@@ -1,0 +1,104 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "long-to-shorts",
+        "short-polish",
+        "brief-to-video"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "language": {
+      "default": "pt",
+      "title": "Language",
+      "type": "string"
+    },
+    "source": {
+      "description": "Caminho relativo ao projeto, ex.: source/video.mp4",
+      "title": "Source",
+      "type": "string"
+    },
+    "references": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "References",
+      "type": "array"
+    },
+    "output_profile": {
+      "default": "vertical-1080",
+      "title": "Output Profile",
+      "type": "string"
+    },
+    "style_preset": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Style Preset"
+    },
+    "budget_usd": {
+      "default": 0.0,
+      "title": "Budget Usd",
+      "type": "number"
+    },
+    "rights": {
+      "description": "test-only: proibido publicar qualquer saída",
+      "enum": [
+        "confirmed",
+        "test-only"
+      ],
+      "title": "Rights",
+      "type": "string"
+    },
+    "status": {
+      "default": "created",
+      "enum": [
+        "created",
+        "ingested",
+        "transcribed",
+        "candidates",
+        "planned",
+        "rendered",
+        "done"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "mode",
+    "source",
+    "rights"
+  ],
+  "title": "Job",
+  "type": "object"
+}

@@ -30,11 +30,16 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 003 | Uma imagem `studio` na Fase 0 | Simplicidade. Laya, se aprovada no benchmark, terá imagem própria (torch é pesado). |
 | 004 | Orquestrador em **Python** (não TypeScript) | Quase toda a lógica (probe, transcrição, candidatos, QC, cache) é Python; Node fica só como runtime do HyperFrames. Elimina build TS e uma segunda linguagem de contratos. |
 | 005 | faster-whisper como transcritor principal | Segmentos + palavras + confiança + VAD Silero, controle de modelo. Exporta para o formato de `transcript.json` do HyperFrames. A comparação com `hyperframes transcribe` será registrada abaixo. |
-| 006 | Modelo Whisper padrão `large-v3` (CPU, int8) | Escolha do usuário pela qualidade em PT-BR. Configurável por `STUDIO_WHISPER_MODEL`; `large-v3-turbo` será medido como alternativa. |
+| 006 | **Transcrição em duas passadas**: `large-v3-turbo` no vídeo inteiro (análise) + `large-v3` só nos trechos escolhidos (legenda final) | Medido: large-v3 sequencial roda a 4,9× o tempo real (30 min ≈ 2,4 h), inviável para análise. Turbo roda a 1,08× (30 min ≈ 32 min) mas erra termos/números de matemática (concordância 85% com large-v3). A qualidade do large-v3 fica onde o público vê. `STUDIO_WHISPER_MODEL` / `STUDIO_CAPTION_MODEL`. |
 | 007 | Sem aceleração de GPU | Radeon integrada não é suportada pelo CTranslate2 nem exposta ao Docker no WSL2. Encode com libx264 em CPU. |
+| 016 | Saídas da CLI em JSON + `transcript.txt` compacto (`[mm:ss] texto`) | O agente lê o resumo, não o JSON com palavras; economia de tokens. |
 | 008 | Laya adiada para Fase 4 | Requer torch + modelo 0.8B por padrão, PT-BR ~0.50 em benchmark próprio do projeto, não reduz tokens por si. Só entra após benchmark com golden set. |
 | 009 | Versões fixadas e atualização deliberada | HyperFrames é pré-1.0 com releases quase diárias. |
 | 010 | `AGENTS.md` como fonte única; `CLAUDE.md` importa | Evita divergência entre Codex e Claude Code. |
+| 012 | GSAP 3.15.0 embutido na imagem (`/opt/vendor`) e copiado para `vendor/` de cada composição | Templates do HyperFrames carregam GSAP de CDN; render precisa ser offline e reprodutível. |
+| 013 | Telemetria desligada (`HYPERFRAMES_NO_TELEMETRY`, `DO_NOT_TRACK`, `HF_HUB_DISABLE_TELEMETRY`) | Processamento local, sem envio de uso. |
+| 014 | Loudness medido com `ebur128` (não `loudnorm`) | Medição pura é ~várias vezes mais rápida; `loudnorm` fica para a normalização no render. |
+| 015 | Proxy nunca amplia (altura ≤ 540 e ≤ original) | Original de 360p virava 540p à toa (176 s). |
 | 011 | Wrappers `.cmd` no host (`.\studio`, `scripts\test.cmd`) + `studio doctor` no container | Host só precisa de Docker. `.cmd` roda em PowerShell sem depender da ExecutionPolicy. |
 
 ## Versões fixadas
@@ -47,7 +52,10 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | chrome-headless-shell | `158.0.8127.36` | idem |
 | HyperFrames CLI | `0.9.74` | idem (`HYPERFRAMES_VERSION`) |
 | Python | 3.11 (Debian bookworm) | idem |
-| faster-whisper | `1.2.1` | `docker/studio/requirements.txt` (lock completo em `requirements.lock`) |
+| faster-whisper | `1.2.1` (ctranslate2 4.9.0) | `docker/studio/requirements.txt` (lock completo em `requirements.lock`) |
+| pydantic | `2.14.4` | idem |
+| GSAP | `3.15.0` | Dockerfile (`GSAP_VERSION`) |
+| Modelos Whisper | `Systran/faster-whisper-large-v3` (2,88 GB), `large-v3-turbo` (1,51 GB) | volume `models` |
 
 ## Riscos conhecidos
 
@@ -57,13 +65,23 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 - **Disco:** imagens Docker, modelos e `/scratch` ficam no VHDX do Docker no C: (≈60 GB livres); projetos ficam no D: (≈66 GB livres).
 - **I/O do bind no D:**: leitura de mídia passa pela ponte Windows→Linux. Medir throughput de leitura com um vídeo real na Fase 1.
 - **Alucinação do Whisper** em silêncio ("Obrigado.") e caudas repetidas: filtrar com VAD e silêncio final.
-- **Sem TTS local confirmado no HyperFrames** (a voz documentada é HeyGen em nuvem, paga). Relevante só na Fase 3.
+- **TTS local existe** no HyperFrames 0.9.74 (`hyperframes tts`, Kokoro-82M) — correção da análise inicial. Qualidade em PT-BR a avaliar na Fase 3.
+- **Parakeet** (`hyperframes models install parakeet`) é candidato a transcritor mais rápido em CPU; avaliar contra turbo na Fase 1/4.
+- **Modo batched do faster-whisper** acelera 2,2× mas gera segmentos de ~30 s e usa 5,8 GB de RAM; não adotado por ora.
+- **Legenda com destaque palavra a palavra**: escala > 1,05 faz a palavra encostar na vizinha (visto no smoke).
 
 ## Medições no notebook-alvo (Ryzen 7 5700U, 16 GB, VM Docker 10 GB)
 
+Vídeo de teste: `enem-matematica` — 29:17, 640×360 AV1 29,97 fps (VFR), AAC 44,1 kHz estéreo, 48 MB (terceiros, `test-only`).
+
 | Medição | Resultado | Data |
 |---|---|---|
-| Build da imagem `studio` | _pendente_ | |
-| `studio doctor` | _pendente_ | |
-| Transcrição 2 min PT-BR (large-v3, int8) | _pendente_ | |
-| Render 10 s 1080×1920 HyperFrames | _pendente_ | |
+| Build da imagem `studio` (do zero) | 355 s, imagem 3,82 GB | 2026-11-21 |
+| `studio doctor` | OK (todas as verificações) | 2026-11-21 |
+| Download large-v3 / large-v3-turbo | 2,88 GB em 179 s / 1,51 GB em 86 s | 2026-11-21 |
+| `ingest` 29 min (1ª execução, versão inicial) | 285 s: probe 1 s, áudio 8 s, loudnorm 97 s, proxy 540p 176 s | 2026-11-21 |
+| `ingest` repetido (cache) | 2 s | 2026-11-21 |
+| Transcrição 2 min PT-BR, large-v3 int8, beam 5, 8 threads | 585 s (4,88× tempo real), RAM 3,1 GB, carga 28 s | 2026-11-21 |
+| idem, large-v3 batched 8 | 270 s (2,25×), RAM 5,8 GB, 6 segmentos, concordância 0,90 | 2026-11-21 |
+| idem, large-v3-turbo | 129 s (1,08×), RAM 1,7 GB, carga 11 s, concordância 0,85 | 2026-11-21 |
+| Render HyperFrames 10 s 1080×1920, `standard`, 4 workers | 28,8 s (2,9× tempo real), RAM filhos 567 MB, 0,85 MB | 2026-11-21 |

@@ -1,4 +1,5 @@
-# Gerado por scripts/lock-python.sh em 2026-11-21T05:32Z. Não editar à mão.
+# Gerado por scripts/lock-python.cmd. Nao editar a mao.
+annotated-types==0.8.0
 anyio==4.16.0
 av==18.1.1
 click==8.5.1
@@ -19,10 +20,13 @@ onnxruntime==1.32.0
 packaging==26.3
 pluggy==1.7.0
 protobuf==7.36.2
+pydantic==2.14.4
+pydantic_core==2.50.5
 Pygments==2.21.0
 pytest==9.2.0
 PyYAML==6.0.4
 tokenizers==0.23.3
 tqdm==4.70.1
 truststore==0.10.5
+typing-inspection==0.4.5
 typing_extensions==4.16.0

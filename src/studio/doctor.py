@@ -72,22 +72,23 @@ def _chrome_headless_shell() -> dict:
     return _check("chrome-headless-shell", OK, f"{expected} ({found[0]})")
 
 
-def _whisper_model() -> dict:
-    model = os.environ.get("STUDIO_WHISPER_MODEL", "large-v3")
+def _whisper_model(env: str = "STUDIO_WHISPER_MODEL", default: str = "large-v3-turbo") -> dict:
+    model = os.environ.get(env, default)
     try:  # tabela oficial nome->repositório do faster-whisper
         from faster_whisper.utils import _MODELS as fw_models
     except Exception:  # noqa: BLE001
         fw_models = WHISPER_REPOS
     repo = fw_models.get(model)
     hf_home = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface"))
+    name = "whisper:" + ("analysis" if env == "STUDIO_WHISPER_MODEL" else "captions")
     if repo is None:
-        return _check("whisper-model", WARN, f"modelo '{model}' sem repositório conhecido")
+        return _check(name, WARN, f"modelo '{model}' sem repositório conhecido")
     snap_dir = hf_home / "hub" / f"models--{repo.replace('/', '--')}" / "snapshots"
     bins = list(snap_dir.rglob("model.bin")) if snap_dir.exists() else []
     if not bins:
-        return _check("whisper-model", WARN, f"{model} ainda não baixado ({repo}); rode `studio models pull`")
+        return _check(name, WARN, f"{model} ainda não baixado ({repo}); rode `studio models pull {model}`")
     size_gb = bins[0].stat().st_size / 1024**3
-    return _check("whisper-model", OK, f"{model} presente ({size_gb:.2f} GB)")
+    return _check(name, OK, f"{model} presente ({size_gb:.2f} GB)")
 
 
 def _mount_fstype(path: str) -> str:
@@ -161,6 +162,7 @@ def run() -> dict:
         _python_pkg("ctranslate2"),
         _ctranslate2_int8(),
         _whisper_model(),
+        _whisper_model("STUDIO_CAPTION_MODEL", "large-v3"),
         _workspace_fs(),
         _memory(),
         _cpus(),

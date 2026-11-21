@@ -6,7 +6,8 @@ def test_report_shape():
     report = doctor.run()
     assert set(report) == {"ok", "checks"}
     names = [c["name"] for c in report["checks"]]
-    assert "ffmpeg" in names and "hyperframes" in names and "whisper-model" in names
+    assert "ffmpeg" in names and "hyperframes" in names
+    assert "whisper:analysis" in names and "whisper:captions" in names
     assert all(c["status"] in {doctor.OK, doctor.WARN, doctor.FAIL} for c in report["checks"])
 
 

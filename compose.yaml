@@ -14,10 +14,15 @@ services:
       - models:/models     # modelos Whisper e futuros (fora do repo)
       - scratch:/scratch   # temporários pesados (frames, renders parciais): disco Linux, rápido
     environment:
-      STUDIO_WHISPER_MODEL: ${STUDIO_WHISPER_MODEL:-large-v3}
+      # Duas passadas (ver ARCHITECTURE ADR-006): análise rápida do vídeo inteiro + legenda precisa nos cortes
+      STUDIO_WHISPER_MODEL: ${STUDIO_WHISPER_MODEL:-large-v3-turbo}
+      STUDIO_CAPTION_MODEL: ${STUDIO_CAPTION_MODEL:-large-v3}
+      STUDIO_WHISPER_BATCH: ${STUDIO_WHISPER_BATCH:-0}
       STUDIO_THREADS: ${STUDIO_THREADS:-8}
       OMP_NUM_THREADS: ${STUDIO_THREADS:-8}
       HF_HUB_DISABLE_TELEMETRY: "1"
+      HYPERFRAMES_NO_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
 
 volumes:
   models:

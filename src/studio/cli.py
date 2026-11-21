@@ -1,11 +1,31 @@
-"""Ponto de entrada da CLI `studio`. Subcomandos são registrados aqui."""
+"""Ponto de entrada da CLI `studio`.
+
+Saída padrão: JSON compacto (para agentes). Erros esperados: mensagem curta em stderr, exit 1.
+Imports dos módulos pesados são tardios para o `doctor` funcionar mesmo com dependências quebradas.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 
 from studio import __version__, doctor
+
+
+def _ms(value: str) -> int:
+    """Aceita ms inteiros ('90000'), segundos ('90s') ou mm:ss / h:mm:ss."""
+    v = value.strip()
+    if v.endswith("ms"):
+        return int(v[:-2])
+    if v.endswith("s"):
+        return int(round(float(v[:-1]) * 1000))
+    if ":" in v:
+        total = 0
+        for part in v.split(":"):
+            total = total * 60 + int(part)
+        return total * 1000
+    return int(v)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -13,10 +33,92 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"studio {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_doctor = sub.add_parser("doctor", help="Verifica ferramentas, versões, modelos e recursos.")
-    p_doctor.add_argument("--json", action="store_true", help="Saída JSON (para agentes).")
+    p = sub.add_parser("doctor", help="Verifica ferramentas, versões, modelos e recursos.")
+    p.add_argument("--json", action="store_true", help="Saída JSON (para agentes).")
 
+    p = sub.add_parser("new", help="Cria projeto e copia o original para source/ (somente leitura).")
+    p.add_argument("slug")
+    p.add_argument("--source", required=True, help="arquivo dentro do repositório, ex.: inbox/video.mp4")
+    p.add_argument("--mode", default="long-to-shorts", choices=["long-to-shorts", "short-polish", "brief-to-video"])
+    p.add_argument("--rights", required=True, choices=["confirmed", "test-only"],
+                   help="confirmed = direitos de uso confirmados; test-only = proibido publicar")
+    p.add_argument("--language", default="pt")
+    p.add_argument("--notes", default="")
+
+    p = sub.add_parser("ingest", help="probe + hash + áudio 16k + loudness + proxy 540p (com cache).")
+    p.add_argument("slug")
+    p.add_argument("--force", action="store_true", help="ignora o cache")
+    p.add_argument("--skip-proxy", action="store_true")
+
+    p = sub.add_parser("transcribe", help="Transcrição faster-whisper (CPU int8), com cache.")
+    p.add_argument("slug")
+    p.add_argument("--model", default=None, help="padrão: $STUDIO_WHISPER_MODEL (large-v3)")
+    p.add_argument("--start", type=_ms, default=None, help="início do trecho (benchmark), ex.: 5:00")
+    p.add_argument("--end", type=_ms, default=None, help="fim do trecho (benchmark), ex.: 7:00")
+    p.add_argument("--beam-size", type=int, default=None)
+    p.add_argument("--batch-size", type=int, default=None,
+                   help="0 = sequencial; N>0 = pipeline em lote (padrão: $STUDIO_WHISPER_BATCH ou 0)")
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("transcript-derive", help="Regenera srt/txt/hyperframes dos transcripts (sem modelo).")
+    p.add_argument("slug")
+
+    p = sub.add_parser("bench-compare", help="Compara transcrições de benchmark (concordância, tempo, RAM).")
+    p.add_argument("slug")
+    p.add_argument("--reference", default=None, help="trecho do nome do arquivo de referência")
+
+    p = sub.add_parser("models", help="Modelos locais (download só com `pull`).")
+    msub = p.add_subparsers(dest="models_cmd", required=True)
+    pp = msub.add_parser("pull", help="Baixa um modelo Whisper para o volume /models (rede).")
+    pp.add_argument("name", nargs="?", default=None)
+    msub.add_parser("list", help="Lista modelos já baixados.")
+
+    p = sub.add_parser("status", help="Resumo do projeto: job, etapas concluídas e tempos.")
+    p.add_argument("slug")
+
+    sub.add_parser("schemas", help="Exporta JSON Schemas dos contratos para contracts/.")
+
+    p = sub.add_parser("render-smoke", help="Renderiza o template de fumaça (10 s, 1080x1920) e valida.")
+    p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
+    p.add_argument("--workers", type=int, default=4)
     return parser
+
+
+def _emit(data: object) -> None:
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def _status(slug: str) -> dict:
+    from studio.project import Project
+
+    project = Project(slug).require()
+    job = project.job()
+    steps = project.manifest().steps
+    return {
+        "project": slug,
+        "mode": job.mode,
+        "status": job.status,
+        "rights": job.rights,
+        "steps": {name: {"duration_s": r.duration_s, "peak_rss_mb": r.peak_rss_mb, "at": r.started_at,
+                         **({"notes": r.notes} if r.notes else {})} for name, r in steps.items()},
+    }
+
+
+def _schemas() -> dict:
+    from pathlib import Path
+
+    from studio.contracts import ALL_CONTRACTS
+    from studio.project import WORKSPACE
+
+    out_dir = WORKSPACE / "contracts"
+    out_dir.mkdir(exist_ok=True)
+    written = []
+    for name, model in ALL_CONTRACTS.items():
+        path = Path(out_dir, f"{name}.schema.json")
+        path.write_text(json.dumps(model.model_json_schema(), ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8")
+        written.append(f"contracts/{path.name}")
+    return {"written": written}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,10 +126,50 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "doctor":
         report = doctor.run()
-        if args.json:
-            print(json.dumps(report, ensure_ascii=False, indent=2))
-        else:
-            print(doctor.format_text(report))
+        print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else doctor.format_text(report))
         return 0 if report["ok"] else 1
 
-    return 2
+    from studio.project import StudioError
+
+    try:
+        if args.command == "new":
+            from studio.ingest import new_project
+
+            _emit(new_project(args.slug, args.source, args.mode, args.rights, args.language, args.notes))
+        elif args.command == "ingest":
+            from studio.ingest import ingest
+
+            _emit(ingest(args.slug, force=args.force, skip_proxy=args.skip_proxy))
+        elif args.command == "transcribe":
+            from studio.transcribe import transcribe
+
+            _emit(transcribe(args.slug, model=args.model, start_ms=args.start, end_ms=args.end,
+                             force=args.force, beam_size=args.beam_size, batch_size=args.batch_size))
+        elif args.command == "models":
+            from studio.transcribe import models_list, models_pull
+
+            _emit(models_pull(args.name) if args.models_cmd == "pull" else models_list())
+        elif args.command == "transcript-derive":
+            from studio.transcribe import transcript_derive
+
+            _emit(transcript_derive(args.slug))
+        elif args.command == "bench-compare":
+            from studio.transcribe import bench_compare
+
+            _emit(bench_compare(args.slug, args.reference))
+        elif args.command == "status":
+            _emit(_status(args.slug))
+        elif args.command == "schemas":
+            _emit(_schemas())
+        elif args.command == "render-smoke":
+            from studio.render import render_smoke
+
+            report = render_smoke(quality=args.quality, workers=args.workers)
+            _emit(report)
+            return 0 if report["ok"] else 1
+        else:
+            return 2
+    except StudioError as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 1
+    return 0

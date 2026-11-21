@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "AudioStream": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "codec": {
+          "title": "Codec",
+          "type": "string"
+        },
+        "sample_rate": {
+          "title": "Sample Rate",
+          "type": "integer"
+        },
+        "channels": {
+          "title": "Channels",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index",
+        "codec",
+        "sample_rate",
+        "channels"
+      ],
+      "title": "AudioStream",
+      "type": "object"
+    },
+    "VideoStream": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "codec": {
+          "title": "Codec",
+          "type": "string"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "title": "Height",
+          "type": "integer"
+        },
+        "fps": {
+          "description": "nominal (r_frame_rate), racional, ex.: 30000/1001",
+          "title": "Fps",
+          "type": "string"
+        },
+        "avg_fps": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "média real (avg_frame_rate)",
+          "title": "Avg Fps"
+        },
+        "vfr": {
+          "default": false,
+          "description": "taxa variável: média difere >0,5% da nominal",
+          "title": "Vfr",
+          "type": "boolean"
+        },
+        "pix_fmt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pix Fmt"
+        },
+        "rotation": {
+          "default": 0,
+          "title": "Rotation",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index",
+        "codec",
+        "width",
+        "height",
+        "fps"
+      ],
+      "title": "VideoStream",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "path": {
+      "title": "Path",
+      "type": "string"
+    },
+    "sha256": {
+      "title": "Sha256",
+      "type": "string"
+    },
+    "size_bytes": {
+      "title": "Size Bytes",
+      "type": "integer"
+    },
+    "container": {
+      "title": "Container",
+      "type": "string"
+    },
+    "duration_ms": {
+      "title": "Duration Ms",
+      "type": "integer"
+    },
+    "bit_rate": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bit Rate"
+    },
+    "video": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/VideoStream"
+      },
+      "title": "Video",
+      "type": "array"
+    },
+    "audio": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AudioStream"
+      },
+      "title": "Audio",
+      "type": "array"
+    }
+  },
+  "required": [
+    "path",
+    "sha256",
+    "size_bytes",
+    "container",
+    "duration_ms"
+  ],
+  "title": "MediaInfo",
+  "type": "object"
+}

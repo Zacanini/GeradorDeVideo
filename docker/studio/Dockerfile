@@ -32,6 +32,14 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
 ARG HYPERFRAMES_VERSION=0.9.74
 RUN npm install -g "hyperframes@${HYPERFRAMES_VERSION}" && npm cache clean --force
 
+# GSAP fixado e local: composições renderizam sem acesso à CDN
+ARG GSAP_VERSION=3.15.0
+RUN mkdir -p /opt/vendor && cd /opt/vendor \
+    && npm install --no-save --no-package-lock "gsap@${GSAP_VERSION}" >/dev/null \
+    && cp node_modules/gsap/dist/gsap.min.js /opt/vendor/gsap.min.js \
+    && rm -rf node_modules && npm cache clean --force \
+    && test -s /opt/vendor/gsap.min.js
+
 # ── Python: venv com dependências fixadas ─────────────────────────────────────
 COPY docker/studio/requirements.lock /tmp/requirements.lock
 RUN python3 -m venv /opt/venv \
