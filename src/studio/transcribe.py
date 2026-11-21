@@ -118,6 +118,8 @@ def transcribe(
     force: bool = False,
     beam_size: int | None = None,
     batch_size: int | None = None,
+    out_rel: str | None = None,
+    step_name: str | None = None,
 ) -> dict:
     project = Project(slug).require()
     job = project.job()
@@ -146,6 +148,10 @@ def transcribe(
     else:
         out = project.path("analysis", "transcript.json")
         step = "transcribe"
+    if out_rel:
+        out = project.path(out_rel)
+    if step_name:
+        step = step_name
 
     inputs = {project.rel(wav): file_hash(wav)}
     tools = {"faster-whisper": _fw_version(), "ffmpeg": tool_version("ffmpeg")}

@@ -108,6 +108,31 @@ class Transcript(_Model):
     segments: list[Segment]
 
 
+# ── plan/edit_plan.json ───────────────────────────────────────────────────────
+class Clip(_Model):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,40}$")
+    source_in_ms: int = Field(ge=0)
+    source_out_ms: int = Field(gt=0)
+    title: str = Field(description="texto do título na tela (curto, sem clickbait enganoso)")
+    rationale: str = Field(description="por que este trecho foi escolhido")
+    context_risk: str = Field("", description="risco de descontextualização, se houver")
+    candidate_id: str | None = None
+    status: Literal["planned", "approved", "rejected", "rendered"] = "planned"
+
+
+class EditPlan(_Model):
+    schema_version: int = SCHEMA_VERSION
+    project: str
+    output_profile: Literal["vertical-1080"] = "vertical-1080"
+    framing: Literal["blur-fill"] = Field("blur-fill", description="vídeo 16:9 centralizado sobre fundo desfocado")
+    caption_style: Literal["word-highlight"] = "word-highlight"
+    loudness_target_lufs: float = -14.0
+    true_peak_dbtp: float = -1.5
+    pad_in_ms: int = 150
+    pad_out_ms: int = 350
+    clips: list[Clip]
+
+
 # ── manifest.json ─────────────────────────────────────────────────────────────
 class StepRecord(_Model):
     name: str
@@ -133,5 +158,6 @@ ALL_CONTRACTS: dict[str, type[BaseModel]] = {
     "job": Job,
     "media": MediaInfo,
     "transcript": Transcript,
+    "edit_plan": EditPlan,
     "manifest": Manifest,
 }

@@ -20,5 +20,17 @@ docker compose build      # constrói a imagem studio (~2–3 GB, só na primeir
 - `ARCHITECTURE.md` — decisões, versões, riscos e medições
 - `PLANO_ESTUDIO_IA_LOCAL.md` — blueprint original
 
+## Fluxo long-to-shorts
+```powershell
+.\studio new meu-podcast --source inbox/video.mp4 --rights confirmed
+.\studio ingest meu-podcast
+.\studio transcribe meu-podcast        # ~1x a duração do vídeo
+.\studio candidates meu-podcast        # o agente lê analysis/candidates.md e transcript.txt
+# o agente escreve projects/meu-podcast/plan/edit_plan.json
+.\studio captions meu-podcast          # legenda precisa só nos cortes
+.\studio draft meu-podcast             # MP4 9:16 + SRT + QC em projects/meu-podcast/output/
+```
+Guia completo para os agentes: `agent-skills/studio-ops/SKILL.md`.
+
 ## Estado
-Fase 0 (fundação) em andamento.
+Fase 0 concluída. Fase 1 (long-to-shorts) funcionando de ponta a ponta no primeiro vídeo de teste.

@@ -60,6 +60,26 @@ def build_parser() -> argparse.ArgumentParser:
                    help="0 = sequencial; N>0 = pipeline em lote (padrão: $STUDIO_WHISPER_BATCH ou 0)")
     p.add_argument("--force", action="store_true")
 
+    p = sub.add_parser("candidates", help="Propõe janelas de corte com score explicável (sem LLM).")
+    p.add_argument("slug")
+    p.add_argument("--min", type=int, default=25, help="duração mínima (s)")
+    p.add_argument("--max", type=int, default=60, help="duração máxima (s)")
+    p.add_argument("--top", type=int, default=15)
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("captions", help="Legenda precisa (large-v3) só nos clips do edit_plan.")
+    p.add_argument("slug")
+    p.add_argument("--clip", default=None)
+    p.add_argument("--model", default=None, help="padrão: $STUDIO_CAPTION_MODEL (large-v3)")
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("draft", help="Renderiza os clips do edit_plan (9:16 + legendas) e roda QC.")
+    p.add_argument("slug")
+    p.add_argument("--clip", default=None)
+    p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--force", action="store_true")
+
     p = sub.add_parser("transcript-derive", help="Regenera srt/txt/hyperframes dos transcripts (sem modelo).")
     p.add_argument("slug")
 
@@ -149,6 +169,21 @@ def main(argv: list[str] | None = None) -> int:
             from studio.transcribe import models_list, models_pull
 
             _emit(models_pull(args.name) if args.models_cmd == "pull" else models_list())
+        elif args.command == "candidates":
+            from studio.candidates import candidates
+
+            _emit(candidates(args.slug, min_s=args.min, max_s=args.max, top=args.top, force=args.force))
+        elif args.command == "captions":
+            from studio.captions import captions
+
+            _emit(captions(args.slug, clip_id=args.clip, model=args.model, force=args.force))
+        elif args.command == "draft":
+            from studio.draft import draft
+
+            summary = draft(args.slug, clip_id=args.clip, quality=args.quality, workers=args.workers,
+                            force=args.force)
+            _emit(summary)
+            return 0 if summary["all_ok"] else 1
         elif args.command == "transcript-derive":
             from studio.transcribe import transcript_derive
 

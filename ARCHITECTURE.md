@@ -33,6 +33,9 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 006 | **Transcrição em duas passadas**: `large-v3-turbo` no vídeo inteiro (análise) + `large-v3` só nos trechos escolhidos (legenda final) | Medido: large-v3 sequencial roda a 4,9× o tempo real (30 min ≈ 2,4 h), inviável para análise. Turbo roda a 1,08× (30 min ≈ 32 min) mas erra termos/números de matemática (concordância 85% com large-v3). A qualidade do large-v3 fica onde o público vê. `STUDIO_WHISPER_MODEL` / `STUDIO_CAPTION_MODEL`. |
 | 007 | Sem aceleração de GPU | Radeon integrada não é suportada pelo CTranslate2 nem exposta ao Docker no WSL2. Encode com libx264 em CPU. |
 | 016 | Saídas da CLI em JSON + `transcript.txt` compacto (`[mm:ss] texto`) | O agente lê o resumo, não o JSON com palavras; economia de tokens. |
+| 017 | Enquadramento 9:16 "blur-fill" no FFmpeg; HyperFrames só para título/legenda/barra | FFmpeg faz o pesado (escala, blur em baixa resolução, loudnorm -14 LUFS) de forma rápida; o Chrome só desenha gráficos. Crop guiado por rosto fica para a Fase 2. |
+| 018 | Seleção de cortes = agente lendo `transcript.txt`; `candidates` é pré-filtro | Heurísticas de contagem saturam em conversas (todas as janelas 86–96). Próximo passo: features relativas à média do próprio vídeo. |
+| 019 | `captions` reaproveita a transcrição large-v3 se o novo corte cabe no trecho já transcrito | Ajustar pontos de corte é comum; não deve custar minutos de modelo. |
 | 008 | Laya adiada para Fase 4 | Requer torch + modelo 0.8B por padrão, PT-BR ~0.50 em benchmark próprio do projeto, não reduz tokens por si. Só entra após benchmark com golden set. |
 | 009 | Versões fixadas e atualização deliberada | HyperFrames é pré-1.0 com releases quase diárias. |
 | 010 | `AGENTS.md` como fonte única; `CLAUDE.md` importa | Evita divergência entre Codex e Claude Code. |
@@ -85,3 +88,7 @@ Vídeo de teste: `enem-matematica` — 29:17, 640×360 AV1 29,97 fps (VFR), AAC 
 | idem, large-v3 batched 8 | 270 s (2,25×), RAM 5,8 GB, 6 segmentos, concordância 0,90 | 2026-11-21 |
 | idem, large-v3-turbo | 129 s (1,08×), RAM 1,7 GB, carga 11 s, concordância 0,85 | 2026-11-21 |
 | Render HyperFrames 10 s 1080×1920, `standard`, 4 workers | 28,8 s (2,9× tempo real), RAM filhos 567 MB, 0,85 MB | 2026-11-21 |
+| `ingest` 29 min (versão final: ebur128 + proxy sem ampliar) | loudness 15 s (antes 97 s), proxy 360p 111 s (antes 176 s) | 2026-11-21 |
+| Transcrição completa 29 min, large-v3-turbo | 1758 s (1,00× tempo real), 924 segmentos, 5074 palavras | 2026-11-21 |
+| Legendas large-v3 dos 3 cortes (44 + 36 + 64 s, com margem) | 197 + 208 + 320 s (4,4–5,7× tempo real) | 2026-11-21 |
+| `draft` de 1 corte de 43 s | assets FFmpeg 29 s + render HyperFrames 116 s (2,7×) + QC; 22 MB | 2026-11-21 |

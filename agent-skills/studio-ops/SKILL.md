@@ -18,21 +18,35 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
 | `.\studio transcribe <slug> --start 5:00 --end 7:00 [--model large-v3]` | Trecho → `analysis/bench/`. Use large-v3 para legenda final de um corte | large-v3 ≈ 5× tempo real |
 | `.\studio bench-compare <slug> --reference large-v3_` | Compara transcrições de trechos (concordância, tempo, RAM) | instantâneo |
+| `.\studio candidates <slug>` | Janelas 25–60 s com score explicável → `analysis/candidates.md` | segundos |
+| `.\studio captions <slug> [--clip id]` | Legenda large-v3 só nos clips do `plan/edit_plan.json` | ~5× a duração dos clips (reaproveita se só mover o corte) |
+| `.\studio draft <slug> [--clip id] [--quality draft]` | Enquadra 9:16 (FFmpeg), compõe legenda/título (HyperFrames), QC + folha de contato | ~3,5 min por clip de 45 s |
+| `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
 | `.\studio models list` / `models pull <nome>` | Modelos locais / download (rede: **pedir aprovação**) | GBs |
 | `.\studio status <slug>` | Etapas concluídas, tempos, RAM | instantâneo |
-| `.\studio render-smoke` | Render de teste 10 s 1080×1920 + validação | ~1–3 min |
+| `.\studio render-smoke` | Render de teste 10 s 1080×1920 + validação | ~40 s |
 | `.\studio schemas` | Exporta JSON Schemas para `contracts/` | instantâneo |
 
 Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir um comando sem mudanças
 é instantâneo; use `--force` só quando quiser refazer de propósito.
 
-## Fluxo long-to-shorts (até onde existe hoje)
+## Fluxo long-to-shorts
 
 1. Coloque o vídeo em `inbox/` (pasta ignorada pelo git).
 2. `.\studio new <slug> --source inbox/<arquivo> --rights <...>` — pergunte ao usuário sobre direitos se não souber.
 3. `.\studio ingest <slug>`
 4. `.\studio transcribe <slug>` (para 30 min, rode em background e acompanhe `projects/<slug>/logs/transcribe.log`).
-5. Leia **`analysis/transcript.txt`** (compacto, `[mm:ss] texto`), não o `transcript.json`.
+5. `.\studio candidates <slug>` e leia `analysis/candidates.md`. As heurísticas pré-filtram mas saturam em
+   conversas; leia **`analysis/transcript.txt`** (compacto, `[mm:ss] texto`) para decidir. Nunca o `transcript.json`.
+6. Escreva `plan/edit_plan.json` (schema em `contracts/edit_plan.schema.json`): 3 clips variados, cada um
+   autônomo, com `title`, `rationale` e `context_risk`. Evite trechos de propaganda e com fala sobreposta.
+   Para achar o ponto exato de corte, consulte as palavras com `start_ms` no `transcript.json` só na janela
+   necessária, e prefira cortar onde há ≥ 300 ms de silêncio.
+7. `.\studio captions <slug>` → confira `first_words`/`last_words` na saída: se o corte pega fala de fora,
+   ajuste `source_in_ms`/`source_out_ms` e rode de novo (reaproveita a transcrição).
+8. `.\studio draft <slug>` → leia `qc.json` e olhe `output/<clip>_contact.png` (5 quadros) antes de
+   apresentar ao usuário. Saídas: `output/<clip>.mp4` + `.srt`.
+9. Apresente os cortes ao usuário para revisão humana. Nunca publique.
 
 ## Regras de economia de tokens
 
