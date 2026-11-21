@@ -1,0 +1,17 @@
+[project]
+name = "video-studio"
+version = "0.1.0"
+description = "Estúdio de vídeo local operado por agentes (CLI determinística)."
+requires-python = ">=3.11,<3.12"
+# Dependências de runtime ficam fixadas em docker/studio/requirements.lock (instaladas na imagem).
+
+[project.scripts]
+studio = "studio.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

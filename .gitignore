@@ -1,0 +1,30 @@
+# Mídia e projetos (nunca versionar)
+projects/*
+!projects/.gitkeep
+library/**
+!library/README.md
+tests/fixtures/media/**
+!tests/fixtures/media/.gitkeep
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.m4a
+*.mp3
+*.aac
+
+# Modelos e caches locais
+.data/
+models/
+
+# Segredos
+.env
+*.key
+
+# Python / Node
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+node_modules/

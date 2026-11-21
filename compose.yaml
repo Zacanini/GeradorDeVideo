@@ -1,0 +1,24 @@
+name: video-studio
+
+services:
+  studio:
+    build:
+      context: .
+      dockerfile: docker/studio/Dockerfile
+    image: video-studio/studio:0.1.0
+    working_dir: /workspace
+    shm_size: "1gb"        # Chrome headless precisa de /dev/shm maior que 64 MB
+    mem_limit: 9g          # VM do WSL tem 10 GB (.wslconfig); deixa folga
+    volumes:
+      - ./:/workspace      # repositório no D: (projetos, originais, saídas finais)
+      - models:/models     # modelos Whisper e futuros (fora do repo)
+      - scratch:/scratch   # temporários pesados (frames, renders parciais): disco Linux, rápido
+    environment:
+      STUDIO_WHISPER_MODEL: ${STUDIO_WHISPER_MODEL:-large-v3}
+      STUDIO_THREADS: ${STUDIO_THREADS:-8}
+      OMP_NUM_THREADS: ${STUDIO_THREADS:-8}
+      HF_HUB_DISABLE_TELEMETRY: "1"
+
+volumes:
+  models:
+  scratch:

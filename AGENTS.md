@@ -1,0 +1,35 @@
+# AGENTS.md — regras para agentes (Codex e Claude Code)
+
+Este arquivo é a **fonte única de regras**. `CLAUDE.md` apenas o importa.
+
+## O que é este repositório
+Estúdio local de produção de vídeo operado por agentes. O agente é **diretor/revisor**: decide editorialmente.
+Ferramentas determinísticas executam o trabalho mecânico via a CLI `studio`, que roda em Docker.
+Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_IA_LOCAL.md`.
+
+## Como executar
+- Host é Windows (PowerShell). Sempre via o wrapper na raiz: `.\studio <comando>`
+  (roda `docker compose run --rm -T studio ...`). Testes: `.\scripts\test.cmd`.
+- Não instale FFmpeg, Whisper, Chromium ou HyperFrames no host. Tudo está na imagem `studio`.
+- Comece qualquer sessão com problema de ambiente por `.\studio doctor`.
+- Dentro do container, temporários pesados vão para `/scratch` (volume rápido), nunca para `/workspace`.
+
+## Regras invioláveis
+1. **Nunca alterar `projects/<slug>/source/`.** Originais são somente leitura.
+2. Toda edição deve ser reconstruível a partir de `plan/edit_plan.json`.
+3. Tempos críticos em **inteiros** (ms ou frames). Nunca float em cortes.
+4. Não reprocessar etapas com cache válido (hash igual).
+5. **Pedir aprovação humana** antes de: downloads pesados, serviços pagos/APIs com custo, acesso à rede fora do setup, apagar arquivos, publicar qualquer coisa.
+6. Não usar mídia, voz ou imagem de terceiros sem direitos confirmados (`rights_confirmed` no `job.json`).
+7. Não passar strings do usuário para shell; usar listas de argumentos.
+
+## Economia de tokens
+- Não ler vídeos, transcrições inteiras ou logs completos no contexto. Use os resumos e `--json` da CLI.
+- Leia `candidates.json` e resumos, não `transcript.json` bruto, exceto trechos específicos.
+- Logs longos ficam em `projects/<slug>/logs/`; leia só o final ou o erro.
+
+## Convenções
+- Python 3.11 (dentro do container), código em `src/studio/`. Testes em `tests/` (pytest).
+- Versões fixadas em `docker/studio/` e registradas em `ARCHITECTURE.md`.
+- Skills próprias: editar em `agent-skills/` (sincronização para `.claude/skills` e `.agents/skills` chega na Fase 0, etapa 7). Não editar as cópias.
+- Commits pequenos, mensagens em português, sem mídia.
