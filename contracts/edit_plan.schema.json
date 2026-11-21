@@ -2,7 +2,7 @@
   "$defs": {
     "BRoll": {
       "additionalProperties": false,
-      "description": "Inserção de B-roll licenciado. `file` relativo à raiz do repositório (ex.: library/broll/x.mp4),\ncom licença em `<arquivo>.license.json`. Tempos na linha do tempo FINAL do clip (depois dos cortes).",
+      "description": "Inserção de B-roll licenciado. `file` relativo à raiz do repositório (ex.: library/broll/x.mp4),\ncom licença em `<arquivo>.license.json`. `at_ms` em ms do ORIGINAL (como no transcript); o draft remapeia.",
       "properties": {
         "file": {
           "title": "File",
@@ -42,6 +42,66 @@
         "duration_ms"
       ],
       "title": "BRoll",
+      "type": "object"
+    },
+    "Callout": {
+      "additionalProperties": false,
+      "description": "Elemento animado (GSAP) sobre o vídeo. `at_ms` em ms do ORIGINAL (o draft remapeia pelos cortes).\nlower-third: `text` (nome) + `sub` (cargo); keyword: `text` grande com pop; counter: conta até `value`.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "lower-third",
+            "keyword",
+            "counter"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "at_ms": {
+          "minimum": 0,
+          "title": "At Ms",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "default": 2500,
+          "maximum": 8000,
+          "minimum": 800,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "sub": {
+          "default": "",
+          "title": "Sub",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "suffix": {
+          "default": "",
+          "title": "Suffix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "at_ms"
+      ],
+      "title": "Callout",
       "type": "object"
     },
     "Clip": {
@@ -135,6 +195,37 @@
           },
           "title": "Broll",
           "type": "array"
+        },
+        "callouts": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Callout"
+          },
+          "title": "Callouts",
+          "type": "array"
+        },
+        "cover_band": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "faixa [y0, y1] em px da saída (1080x1920) com legenda já gravada no original: fica desfocada e a nossa legenda entra por cima. Sem isso, o draft tenta detectar sozinho",
+          "title": "Cover Band"
         }
       },
       "required": [

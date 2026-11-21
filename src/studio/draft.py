@@ -21,8 +21,8 @@ from studio.captions import STYLE_GROUPING, clip_bounds, group_words, load_plan,
 from studio.contracts import Clip, EditPlan, MediaInfo
 from studio.finish import (broll_html, build_broll, color_filter, compare_video, face_text_overlap, licensed_file,
                            measure_color, music_graph, integrated_lufs, probe_layout, safe_zone_report,
-                           source_clipping, voice_chain, word_energy, zoom_keyframes, text_profile, place_overlays,
-                           TEXT_BUSY)
+                           source_clipping, voice_chain, word_energy, zoom_keyframes, text_stats, place_overlays,
+                           TEXT_BUSY, burned_caption_band, cover_caption_top, blank_band, callouts_data)
 from studio.framing import analyze, build_filter
 from studio.hashing import sha256_file, sha256_json
 from studio.ingest import _parse_ebur128, source_hash
@@ -30,7 +30,7 @@ from studio.media import ffprobe_json, run_ffmpeg, tool_version
 from studio.project import (WORKSPACE, Project, StudioError, cache_key, file_hash, read_model, record_step,
                             step_is_fresh, write_json)
 from studio.render import TEMPLATES, hyperframes_render, prepare_composition
-from studio.timeline import cut_points, keep_segments, map_words, total_ms
+from studio.timeline import cut_points, keep_segments, map_time_forward, map_words, total_ms
 
 TEMPLATE = "short-v1"
 W, H, FPS = 1080, 1920, 30
@@ -170,7 +170,8 @@ def build_assets(project: Project, plan: EditPlan, clip: Clip, comp: Path, log: 
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-g", str(FPS),
                 str(assets / "base.mp4")], log)
     info["audio"] = build_audio(plan, src, start, dur_ms, assets / "audio.m4a", log)
-    info["broll"] = build_broll(clip.broll, assets, log) if clip.broll else []
+    _, _, keep = clip_timeline(plan, clip)
+    info["broll"] = build_broll(clip.broll, assets, log, lambda t: map_time_forward(t, keep)) if clip.broll else []
     return dur_ms, info
 
 
@@ -217,6 +218,7 @@ def write_composition(comp: Path, clip: Clip, duration_ms: int, groups: list[dic
     text = index.read_text(encoding="utf-8")
     text = text.replace("__DURATION__", f"{duration_ms / 1000:.3f}").replace("__TITLE__", _title_html(clip.title))
     text = text.replace("<!--__BROLL__-->", broll_html(broll or []))
+    text = text.replace("__DURATION__", f"{duration_ms / 1000:.3f}")  # elementos injetados também têm duração
     index.write_text(text, encoding="utf-8")
     data = {"title": clip.title, "duration": duration_ms / 1000, "groups": groups, "style": style,
             "brand": brand or {}, **(extra or {})}
@@ -373,8 +375,16 @@ def draft(slug: str, clip_id: str | None = None, quality: str = "standard", work
             _, _, keep = clip_timeline(plan, clip)
             extra: dict = {"zoom_origin": zoom_origin(framing_data)}
             # texto já gravado no original (slide, letreiro): título some, legenda procura faixa livre, sem zoom
-            place = place_overlays(text_profile(comp / "assets" / "base.mp4"),
-                                   1330 if style == "minimal" else 1310)
+            profile, presence = text_stats(comp / "assets" / "base.mp4")
+            band = tuple(clip.cover_band) if clip.cover_band else burned_caption_band(presence)
+            default_top = 1330 if style == "minimal" else 1310
+            if band:  # legenda já gravada no original: cobre com desfoque e põe a nossa por cima
+                profile = blank_band(profile, band)
+                default_top = cover_caption_top(band)
+                extra["cover_band"] = list(band)
+                extra["caption_top"] = default_top
+            place = place_overlays(profile, default_top)
+            place["cover_band"] = (list(band) + ["manual" if clip.cover_band else "auto"]) if band else None
             finish["source_text"] = place
             if plan.zoom == "auto":
                 if place["text_heavy"]:
@@ -388,6 +398,8 @@ def draft(slug: str, clip_id: str | None = None, quality: str = "standard", work
                 extra["title_until"] = 0
             if place["moved_caption"]:
                 extra["caption_top"] = place["caption_top"]
+            extra["callouts"] = callouts_data(clip.callouts, lambda t: map_time_forward(t, keep), duration_ms,
+                                              framing_data, extra.get("caption_top", default_top))
             if place["shrink_video"]:
                 extra["video_box"] = place["video_box"]
                 extra["title_until"] = 0
@@ -419,7 +431,8 @@ def draft(slug: str, clip_id: str | None = None, quality: str = "standard", work
                        "realtime_factor": round(t_render / (duration_ms / 1000), 2),
                        "contact_sheet": project.rel(contact), "rights": job.rights,
                        "edit": {"cuts": len(clip.remove), "before_ms": end - start, "after_ms": duration_ms},
-                       "finish": {k: v for k, v in finish.items() if k != "broll"} | {"broll": len(clip.broll)},
+                       "finish": {k: v for k, v in finish.items() if k != "broll"} | {"broll": len(clip.broll),
+                                                                                         "callouts": len(extra["callouts"])},
                        "layout": layout_qc,
                        "source_audio": source_clipping(src, start, end - start, log)})
             write_json(project.path("plan", "clips", clip.id, "qc.json"), qc)

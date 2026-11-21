@@ -185,7 +185,7 @@ IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 PIP_W, PIP_H, PIP_TOP = 900, 506, 620
 
 
-def build_broll(items: list, assets: Path, log: Path) -> list[dict]:
+def build_broll(items: list, assets: Path, log: Path, to_final=lambda t: t) -> list[dict]:
     """Recorta/converte cada B-roll para um mp4 pronto (sem áudio) e devolve o que o template precisa."""
     out = []
     for i, b in enumerate(items):
@@ -200,7 +200,7 @@ def build_broll(items: list, assets: Path, log: Path) -> list[dict]:
             args = ["-ss", f"{b.source_in_ms / 1000:.3f}", "-t", dur, "-i", str(src)]
         run_ffmpeg([*args, "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
                     str(dst)], log)
-        out.append({"src": f"assets/{dst.name}", "start": b.at_ms / 1000, "duration": b.duration_ms / 1000,
+        out.append({"src": f"assets/{dst.name}", "start": to_final(b.at_ms) / 1000, "duration": b.duration_ms / 1000,
                     "layout": b.layout, "image": src.suffix.lower() in IMAGE_EXT})
     return out
 
@@ -359,19 +359,62 @@ def _text_mask(frame):
     return np.minimum(m, 1.0)
 
 
-def text_profile(video: Path) -> list[float]:
-    """Perfil vertical (960 linhas = 1920 px / 2) de texto do original, mediana a 1 quadro/s."""
+def text_stats(video: Path) -> tuple[list[float], list[float]]:
+    """Perfis verticais (960 linhas = 1920 px / 2) de texto no original, a 2 quadros/s:
+    mediana da cobertura (texto fixo: slide, letreiro) e fração de quadros com texto (legenda gravada)."""
     import numpy as np
 
     w, h = 540, 960
-    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(video), "-vf", f"fps=1,scale={w}:{h},format=gray",
+    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(video), "-vf", f"fps=2,scale={w}:{h},format=gray",
            "-f", "rawvideo", "-"]
     raw = subprocess.run(cmd, capture_output=True, check=False).stdout
     n = len(raw) // (w * h)
     if n == 0:
-        return [0.0] * h
+        return [0.0] * h, [0.0] * h
     frames = np.frombuffer(raw[: n * w * h], np.uint8).reshape(n, h, w)
-    return np.median(np.stack([_text_mask(f) for f in frames]), axis=0).round(3).tolist()
+    masks = np.stack([_text_mask(f) for f in frames])
+    return (np.median(masks, axis=0).round(3).tolist(), (masks > 0).mean(axis=0).round(3).tolist())
+
+
+def text_profile(video: Path) -> list[float]:
+    return text_stats(video)[0]
+
+
+BURNED_PRESENCE = 0.3
+BURNED_MAX_H = 300
+
+
+def burned_caption_band(presence: list[float]) -> tuple[int, int] | None:
+    """Legenda já gravada: UMA faixa baixa (<= 300 px) com texto em >= 30% dos quadros. Em px da saída."""
+    rows = [i for i, v in enumerate(presence) if v >= BURNED_PRESENCE]
+    if not rows:
+        return None
+    runs, cur = [], [rows[0], rows[0]]
+    for r in rows[1:]:
+        if r - cur[1] <= 10:
+            cur[1] = r
+        else:
+            runs.append(cur)
+            cur = [r, r]
+    runs.append(cur)
+    if len(runs) != 1:
+        return None  # várias faixas = slide/letreiros, não legenda
+    y0, y1 = runs[0][0] * 2, runs[0][1] * 2 + 2
+    if y1 - y0 > BURNED_MAX_H or y0 < 900:
+        return None
+    return max(0, y0 - 30), min(H, y1 + 30)
+
+
+def cover_caption_top(band: tuple[int, int]) -> int:
+    """Nossa legenda centrada na faixa coberta, sem sair da zona segura."""
+    return max(230, min(1520 - CAPTION_H, (band[0] + band[1]) // 2 - CAPTION_H // 2))
+
+
+def blank_band(profile: list[float], band: tuple[int, int]) -> list[float]:
+    out = list(profile)
+    for y in range(band[0] // 2, min(len(out), band[1] // 2 + 1)):
+        out[y] = 0.0
+    return out
 
 
 def band_text(profile: list[float], y0: int, y1: int) -> float:
@@ -393,4 +436,48 @@ def place_overlays(profile: list[float], default_top: int) -> dict:
         # nenhuma faixa livre (slide cheio): o vídeo vira um cartão acima da legenda, sem cobrir o texto
         out.update({"caption_top": default_top, "moved_caption": False, "shrink_video": True,
                     "video_box": {"top": 60, "height": default_top - 80}, "caption_text": 0.0})
+    return out
+
+
+KW_H = 220            # altura reservada para keyword/counter (com subtítulo)
+KW_TOPS = (300, 230)  # preferidos (alto); se o rosto estiver lá, vai para baixo do queixo
+
+
+def face_box_at(framing: dict | None, t_ms: int) -> tuple[int, int] | None:
+    """Faixa vertical (px da saída) ocupada pelo rosto na cena que contém t (linha final)."""
+    for s in (framing or {}).get("shots", []):
+        if s["start_ms"] <= t_ms < s["end_ms"] and s["mode"] == "face" and s.get("cy") is not None:
+            full = framing.get("layout") == "full"
+            ph = H if full else W * 5 // 4
+            top = 0 if full else (H - ph) // 2
+            cy, fh = top + s["cy"] * ph, (s.get("fh") or 0.15) * ph
+            return int(cy - fh * 0.75), int(cy + fh * 0.65)  # testa/cabelo até o queixo
+    return None
+
+
+def keyword_top(face: tuple[int, int] | None, caption_top: int) -> int:
+    if face is None:
+        return KW_TOPS[0]
+    for top in KW_TOPS:
+        if top + KW_H <= face[0]:
+            return top
+    below = face[1] + 30
+    if below + KW_H <= caption_top - 20:
+        return below
+    return KW_TOPS[0]  # rosto ocupa a tela toda: fica no alto, cobrindo o mínimo (testa)
+
+
+def callouts_data(items: list, to_final, duration_ms: int, framing: dict | None = None,
+                  caption_top: int = 1310) -> list[dict]:
+    out = []
+    for c in items:
+        start = to_final(c.at_ms)
+        dur = min(c.duration_ms, max(0, duration_ms - start - 100))
+        if dur < 500:
+            continue
+        item = {"kind": c.kind, "start": start / 1000, "dur": dur / 1000, "text": c.text, "sub": c.sub,
+                "value": c.value, "suffix": c.suffix}
+        if c.kind != "lower-third":
+            item["top"] = keyword_top(face_box_at(framing, start + 300), caption_top)
+        out.append(item)
     return out

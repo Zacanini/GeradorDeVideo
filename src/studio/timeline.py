@@ -72,3 +72,13 @@ def cut_points(keep: list[tuple[int, int]]) -> list[int]:
         acc += b - a
         pts.append(acc)
     return pts
+
+
+def map_time_forward(t: int, keep: list[tuple[int, int]]) -> int:
+    """Como map_time, mas um instante cortado vai para o começo do próximo pedaço mantido."""
+    acc = 0
+    for a, b in keep:
+        if t < b:
+            return acc + max(0, t - a)
+        acc += b - a
+    return acc

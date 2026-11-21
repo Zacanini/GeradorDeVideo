@@ -34,8 +34,13 @@ def validate_url(url: str) -> str:
 
 
 def format_selector(max_height: int) -> str:
-    # melhor vídeo até max_height + melhor áudio; cai para arquivo único se não houver separados
-    return f"bv*[height<={max_height}]+ba/b[height<={max_height}]/bv*+ba/b"
+    # melhor vídeo + melhor áudio; cai para arquivo único se não houver separados.
+    # O limite de resolução fica no sort (`res:` = lado MENOR), que vale para vídeo vertical (4K = 2160x3840).
+    return "bv*+ba/b"
+
+
+def format_sort(max_res: int) -> str:
+    return f"res:{max_res},fps"
 
 
 def origin_from_info(info: dict, url: str) -> dict:
@@ -62,7 +67,7 @@ def fetch(url: str, slug: str, rights: str, max_height: int = DEFAULT_MAX_HEIGHT
     work.mkdir(parents=True)
     log = work / "yt-dlp.log"
     cmd = [YTDLP, "--no-playlist", "--no-progress", "--newline", "--js-runtimes", "node",
-           "-f", format_selector(max_height), "-S", "res,fps", "--merge-output-format", "mkv",
+           "-f", format_selector(max_height), "-S", format_sort(max_height), "--merge-output-format", "mkv",
            "--write-info-json", "-o", str(work / "video.%(ext)s"), "--", url]
     t0 = time.monotonic()
     with log.open("w", encoding="utf-8") as fh:

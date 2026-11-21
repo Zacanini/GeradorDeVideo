@@ -143,3 +143,29 @@ def test_full_slide_shrinks_video_instead_of_covering_text():
 
     p = place_overlays([0.4] * 960, 1310)
     assert p["shrink_video"] and p["caption_top"] == 1310 and p["video_box"]["top"] + p["video_box"]["height"] <= 1310
+
+
+def test_burned_caption_band_detection():
+    from studio.finish import burned_caption_band, cover_caption_top
+
+    presence = [0.0] * 960
+    for y in range(626, 652):  # 1252–1302 px (legenda gravada do vídeo "fiscal")
+        presence[y] = 0.5
+    band = burned_caption_band(presence)
+    assert band == (1222, 1334)
+    assert 230 <= cover_caption_top(band) <= 1330
+    slide = list(presence)
+    for y in range(390, 420):  # segunda faixa de texto = slide, não legenda
+        slide[y] = 0.5
+    assert burned_caption_band(slide) is None
+
+
+def test_keyword_avoids_face():
+    from studio.finish import face_box_at, keyword_top
+
+    framing = {"layout": "full", "shots": [{"start_ms": 0, "end_ms": 5000, "mode": "face", "cx": 0.5,
+                                            "cy": 0.3, "fh": 0.15}]}
+    face = face_box_at(framing, 1000)
+    top = keyword_top(face, 1310)
+    assert top >= face[1] and top + 220 <= 1310
+    assert keyword_top(None, 1310) == 300

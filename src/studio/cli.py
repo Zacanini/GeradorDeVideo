@@ -50,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("slug")
     p.add_argument("--rights", required=True, choices=["confirmed", "test-only"],
                    help="confirmed = vídeo próprio/licenciado; test-only = proibido publicar")
-    p.add_argument("--max-height", type=int, default=2160)
+    p.add_argument("--max-height", type=int, default=2160, help="limite do lado menor (2160 = 4K, vale p/ vertical)")
     p.add_argument("--mode", default="long-to-shorts", choices=["long-to-shorts", "short-polish", "brief-to-video"])
     p.add_argument("--language", default="pt")
     p.add_argument("--notes", default="")

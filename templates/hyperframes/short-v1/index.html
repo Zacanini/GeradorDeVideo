@@ -11,7 +11,7 @@
   Layout: título acima do vídeo, legenda abaixo, tudo fora das zonas de UI das plataformas
   (topo 220 px, rodapé a partir de 1520 px, coluna de botões à direita) — conferido pelo QC (probe no Chrome).
   Extras (Fase 2): zooms [{t(ms), scale, dur(s)}] no vídeo base com origem zoom_origin; title_until (s) tira o
-  título depois de N s; B-roll entra no lugar de <!--__BROLL__--> (vídeos .broll-full / .broll-pip).
+  título depois de N s; B-roll entra no marcador BROLL do corpo (vídeos .broll-full / .broll-pip).
 -->
 <html lang="pt-BR" data-resolution="portrait">
   <head>
@@ -38,6 +38,11 @@
       .broll-pip { left: 90px; top: 620px; width: 900px; height: 506px; border-radius: 26px;
                    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); }
       #title-wrap, #caption, #bar { z-index: 5; }
+      /* faixa sobre legenda já gravada no original */
+      #cover { position: absolute; left: 0; right: 0; top: 0; height: 10px; z-index: 4; opacity: 0;
+               backdrop-filter: blur(34px) brightness(0.72); -webkit-backdrop-filter: blur(34px) brightness(0.72);
+               -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+               mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent); }
 
       #title-wrap {
         position: absolute; top: 300px; left: var(--safe-x); right: var(--safe-x);
@@ -71,6 +76,19 @@
       .style-minimal #caption { top: 1330px; font-size: 58px; font-weight: 700; -webkit-text-stroke: 0;
                                 text-shadow: 0 3px 14px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9); }
 
+      /* callouts animados (lower-third, keyword, counter) */
+      #fx { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+      .lt { position: absolute; left: 90px; top: 1100px; display: flex; flex-direction: column; align-items: flex-start;
+            gap: 8px; opacity: 0; }
+      .lt .nm { background: var(--accent); color: var(--accent-ink); font-size: 56px; font-weight: 900;
+                text-transform: uppercase; padding: 10px 24px; border-radius: 10px; letter-spacing: 0.01em; }
+      .lt .sb { background: var(--panel); color: var(--ink); font-size: 38px; font-weight: 700; padding: 8px 22px;
+                border-radius: 10px; }
+      .kw { position: absolute; top: 300px; left: 90px; right: 150px; text-align: center; opacity: 0;
+            font-size: 118px; line-height: 1; font-weight: 900; text-transform: uppercase; color: var(--accent);
+            -webkit-text-stroke: 5px rgba(0, 0, 0, 0.9); paint-order: stroke fill;
+            text-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); }
+      .kw small { display: block; font-size: 54px; color: var(--ink); margin-top: 10px; }
       #bar { position: absolute; left: 0; top: 0; height: 10px; width: 1080px; background: var(--accent);
              transform-origin: 0 50%; transform: scaleX(0); opacity: 0.9; }
     </style>
@@ -81,12 +99,14 @@
       <video id="base" class="clip" src="assets/base.mp4" muted playsinline
              data-start="0" data-duration="__DURATION__" data-track-index="0"></video>
 <!--__BROLL__-->
+      <div id="cover" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="6"></div>
       <audio id="voice" src="assets/audio.m4a" data-start="0" data-duration="__DURATION__"
              data-track-index="1" data-volume="1"></audio>
       <div id="title-wrap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2">
         <h1 id="title">__TITLE__</h1>
       </div>
       <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
+      <div id="fx" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="5"></div>
       <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
     </div>
     <script>
@@ -108,6 +128,12 @@
       tl.fromTo("#title-wrap", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.05);
       tl.to("#bar", { scaleX: 1, duration: CLIP.duration, ease: "none" }, 0);
       if (CLIP.caption_top) box.style.top = CLIP.caption_top + "px";
+      if (CLIP.cover_band) {
+        const cv = document.getElementById("cover");
+        cv.style.opacity = "1";
+        cv.style.top = (CLIP.cover_band[0] - 40) + "px";
+        cv.style.height = (CLIP.cover_band[1] - CLIP.cover_band[0] + 80) + "px";
+      }
       if (CLIP.video_box) {  // slide cheio de texto: vídeo vira cartão acima da legenda
         const vb = CLIP.video_box, vw = Math.round(vb.height * 9 / 16);
         Object.assign(document.getElementById("base").style, {
@@ -133,6 +159,47 @@
         tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, s);
         tl.to(el, { opacity: 0, duration: 0.2, ease: "none" }, s + d - 0.2);
         if (el.classList.contains("broll-image")) tl.fromTo(el, { scale: 1 }, { scale: 1.06, duration: d, ease: "none" }, s);
+      });
+
+      // callouts: tempos já na linha final (o draft remapeia pelos cortes)
+      const fx = document.getElementById("fx");
+      (CLIP.callouts || []).forEach((c) => {
+        const s = c.start, e = c.start + c.dur;
+        if (c.kind === "lower-third") {
+          const el = document.createElement("div");
+          el.className = "lt";
+          el.innerHTML = '<div class="nm"></div>' + (c.sub ? '<div class="sb"></div>' : "");
+          el.querySelector(".nm").textContent = c.text;
+          if (c.sub) el.querySelector(".sb").textContent = c.sub;
+          fx.appendChild(el);
+          const parts = el.children;
+          tl.set(el, { opacity: 1 }, s);
+          tl.fromTo(parts, { clipPath: "inset(0 100% 0 0)", x: -30 },
+                    { clipPath: "inset(0 0% 0 0)", x: 0, duration: 0.5, ease: "power3.out", stagger: 0.12 }, s);
+          tl.to(parts, { clipPath: "inset(0 0 0 100%)", duration: 0.35, ease: "power2.in", stagger: 0.06 }, e - 0.4);
+          tl.set(el, { opacity: 0 }, e);
+        } else {
+          const el = document.createElement("div");
+          el.className = "kw";
+          const big = document.createElement("span");
+          el.appendChild(big);
+          if (c.kind === "counter") {
+            big.textContent = "0" + (c.suffix ? " " + c.suffix : "");
+            const st = { v: 0 };
+            tl.to(st, { v: c.value || 0, duration: Math.min(1.2, c.dur * 0.5), ease: "power2.out",
+                        onUpdate: () => { big.textContent = Math.round(st.v).toLocaleString("pt-BR")
+                                                             + (c.suffix ? " " + c.suffix : ""); } }, s);
+          } else {
+            big.textContent = c.text;
+          }
+          if (c.sub) { const sm = document.createElement("small"); sm.textContent = c.sub; el.appendChild(sm); }
+          if (c.top) el.style.top = c.top + "px";
+          fx.appendChild(el);
+          tl.fromTo(el, { opacity: 0, scale: 0.3, rotation: -6 },
+                    { opacity: 1, scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.2)" }, s);
+          tl.to(el, { scale: 1.04, duration: Math.max(0.2, c.dur - 0.8), ease: "none" }, s + 0.45);
+          tl.to(el, { opacity: 0, scale: 0.85, duration: 0.3, ease: "power2.in" }, e - 0.3);
+        }
       });
 
       CLIP.groups.forEach((g) => {

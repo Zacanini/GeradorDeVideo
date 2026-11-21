@@ -77,7 +77,14 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 - **Áudio**: `"audio_cleanup": "light"` (padrão) tira ruído; `"music": "library/music/x.mp3"` + `"music_db": -20`
   (a trilha abaixa sozinha sob a fala). Só mídia com `<arquivo>.license.json` (veja `library/README.md`).
 - **B-roll**: no clip, `"broll": [{"file": "library/broll/x.mp4", "at_ms": 8000, "duration_ms": 3000, "layout": "full"|"pip"}]`
-  (tempos na linha final, depois dos cortes).
+  (`at_ms` em ms do ORIGINAL, como no transcript; o draft remapeia pelos cortes).
+- **Animações (callouts)**: no clip, `"callouts": [...]`, `at_ms` em ms do original:
+  `{"kind": "lower-third", "text": "Nome", "sub": "Cargo"}` (quem fala, na 1ª aparição),
+  `{"kind": "keyword", "text": "Se preparem!", "sub": "opcional"}` (frase-chave, no máximo 1 a cada ~10 s),
+  `{"kind": "counter", "value": 600, "suffix": "ANOS"}` (número dito na fala). Keyword/counter fogem do rosto sozinhos.
+- **Legenda já gravada no original**: o draft detecta uma faixa de legenda gravada e cobre com desfoque.
+  Se o contact sheet mostrar legenda antiga vazando, defina `"cover_band": [y0, y1]` (px na saída 1080x1920)
+  cobrindo todas as linhas dela (inclusive quando ela tem 2 linhas).
 - **QC**: `text_in_safe_zones` (caixas reais medidas no Chrome contra topo/rodapé/botões do TikTok/Reels/Shorts) e
   `face_clear_of_text`. Se falhar, encurte o título/legenda ou ajuste o corte; não desligue o check.
 - Pedidos do usuário como "estilo karaoke", "sem recorte no rosto", "cor da marca X" viram esses campos.

@@ -119,12 +119,24 @@ class Cut(_Model):
 
 class BRoll(_Model):
     """Inserção de B-roll licenciado. `file` relativo à raiz do repositório (ex.: library/broll/x.mp4),
-    com licença em `<arquivo>.license.json`. Tempos na linha do tempo FINAL do clip (depois dos cortes)."""
+    com licença em `<arquivo>.license.json`. `at_ms` em ms do ORIGINAL (como no transcript); o draft remapeia."""
     file: str
     at_ms: int = Field(ge=0)
     duration_ms: int = Field(gt=0, le=15_000)
     source_in_ms: int = Field(0, ge=0, description="de onde começar dentro do arquivo de B-roll")
     layout: Literal["full", "pip"] = "full"
+
+
+class Callout(_Model):
+    """Elemento animado (GSAP) sobre o vídeo. `at_ms` em ms do ORIGINAL (o draft remapeia pelos cortes).
+    lower-third: `text` (nome) + `sub` (cargo); keyword: `text` grande com pop; counter: conta até `value`."""
+    kind: Literal["lower-third", "keyword", "counter"]
+    at_ms: int = Field(ge=0)
+    duration_ms: int = Field(2500, ge=800, le=8000)
+    text: str = ""
+    sub: str = ""
+    value: int | None = None
+    suffix: str = ""
 
 
 class Clip(_Model):
@@ -140,6 +152,10 @@ class Clip(_Model):
         None, description="sobrescreve o estilo de legenda do plano só neste clip")
     remove: list[Cut] = Field([], description="trechos cortados de dentro do clip (pausas, vícios, repetições)")
     broll: list[BRoll] = []
+    callouts: list[Callout] = []
+    cover_band: tuple[int, int] | None = Field(
+        None, description="faixa [y0, y1] em px da saída (1080x1920) com legenda já gravada no original: "
+                          "fica desfocada e a nossa legenda entra por cima. Sem isso, o draft tenta detectar sozinho")
 
 
 class EditPlan(_Model):
