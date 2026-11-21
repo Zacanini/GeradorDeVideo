@@ -42,6 +42,7 @@ class Job(_Model):
     status: JobStatus = "created"
     created_at: str = Field(default_factory=now_iso)
     notes: str = ""
+    origin: dict | None = Field(None, description="de onde veio o original (studio fetch): url, canal, título, data")
 
 
 # ── media.json ────────────────────────────────────────────────────────────────
@@ -129,7 +130,7 @@ class EditPlan(_Model):
     framing: Literal["blur-fill", "face-auto"] = Field(
         "blur-fill", description="blur-fill: 16:9 sobre fundo desfocado; face-auto: recorte no rosto por cena, blur-fill nas cenas sem rosto (decisão em plan/clips/<id>/framing.json)")
     caption_style: Literal["word-highlight", "karaoke", "minimal"] = Field(
-        "word-highlight", description="word-highlight: 3 palavras, falada em destaque; karaoke: 2 palavras em caixa alta com pílula; minimal: frase curta discreta")
+        "karaoke", description="padrão karaoke (escolhido pelo usuário em 2026-11-21); word-highlight: 3 palavras, falada em destaque; karaoke: 2 palavras em caixa alta com pílula; minimal: frase curta discreta")
     brand: str | None = Field(None, description="nome de brands/<nome>.json (cores e fonte); None = padrão")
     loudness_target_lufs: float = -14.0
     true_peak_dbtp: float = -1.5

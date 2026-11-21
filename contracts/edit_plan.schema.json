@@ -115,8 +115,8 @@
       "type": "string"
     },
     "caption_style": {
-      "default": "word-highlight",
-      "description": "word-highlight: 3 palavras, falada em destaque; karaoke: 2 palavras em caixa alta com pílula; minimal: frase curta discreta",
+      "default": "karaoke",
+      "description": "padrão karaoke (escolhido pelo usuário em 2026-11-21); word-highlight: 3 palavras, falada em destaque; karaoke: 2 palavras em caixa alta com pílula; minimal: frase curta discreta",
       "enum": [
         "word-highlight",
         "karaoke",

@@ -3,6 +3,7 @@
 faster-whisper==1.2.1
 pydantic>=2,<3
 opencv-python-headless==4.11.0.86  # detecção de rosto (YuNet) e análise de cena
+yt-dlp[default]==2026.10.26  # `studio fetch`: baixar vídeo por URL (YouTube etc.), resolve desafios com o Node da imagem
 
 # Testes (rodam dentro do container: ./scripts/studio-test)
 pytest

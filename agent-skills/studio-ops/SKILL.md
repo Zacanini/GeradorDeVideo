@@ -14,6 +14,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 |---|---|---|
 | `.\studio doctor` | Verifica FFmpeg, Chromium, HyperFrames, Whisper, RAM, disco | segundos |
 | `.\studio new <slug> --source inbox/<arquivo> --rights confirmed\|test-only` | Cria `projects/<slug>/`, copia o original para `source/` (somente leitura) | cópia do arquivo |
+| `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
 | `.\studio transcribe <slug> --start 5:00 --end 7:00 [--model large-v3]` | Trecho → `analysis/bench/`. Use large-v3 para legenda final de um corte | large-v3 ≈ 5× tempo real |
@@ -33,7 +34,8 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 
 ## Fluxo long-to-shorts
 
-1. Coloque o vídeo em `inbox/` (pasta ignorada pelo git).
+1. Coloque o vídeo em `inbox/` (pasta ignorada pelo git) **ou**, se o usuário passar uma URL, use
+   `.\studio fetch <url> <slug> --rights ...` (pula o passo 2). Só para vídeos próprios/licenciados: pergunte os direitos se não souber.
 2. `.\studio new <slug> --source inbox/<arquivo> --rights <...>` — pergunte ao usuário sobre direitos se não souber.
 3. `.\studio ingest <slug>`
 4. `.\studio transcribe <slug>` (para 30 min, rode em background e acompanhe `projects/<slug>/logs/transcribe.log`).

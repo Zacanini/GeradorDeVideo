@@ -91,6 +91,20 @@
       "default": "",
       "title": "Notes",
       "type": "string"
+    },
+    "origin": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "de onde veio o original (studio fetch): url, canal, título, data",
+      "title": "Origin"
     }
   },
   "required": [

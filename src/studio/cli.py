@@ -45,6 +45,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--language", default="pt")
     p.add_argument("--notes", default="")
 
+    p = sub.add_parser("fetch", help="Baixa vídeo por URL (yt-dlp, maior resolução) e cria o projeto. Rede: pedir aprovação.")
+    p.add_argument("url")
+    p.add_argument("slug")
+    p.add_argument("--rights", required=True, choices=["confirmed", "test-only"],
+                   help="confirmed = vídeo próprio/licenciado; test-only = proibido publicar")
+    p.add_argument("--max-height", type=int, default=2160)
+    p.add_argument("--language", default="pt")
+    p.add_argument("--notes", default="")
+
     p = sub.add_parser("ingest", help="probe + hash + áudio 16k + loudness + proxy 540p (com cache).")
     p.add_argument("slug")
     p.add_argument("--force", action="store_true", help="ignora o cache")
@@ -161,6 +170,11 @@ def main(argv: list[str] | None = None) -> int:
             from studio.ingest import new_project
 
             _emit(new_project(args.slug, args.source, args.mode, args.rights, args.language, args.notes))
+        elif args.command == "fetch":
+            from studio.fetch import fetch
+
+            _emit(fetch(args.url, args.slug, args.rights, max_height=args.max_height, language=args.language,
+                        notes=args.notes))
         elif args.command == "ingest":
             from studio.ingest import ingest
 

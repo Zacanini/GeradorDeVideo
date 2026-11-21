@@ -38,10 +38,15 @@ def _resolve_in_workspace(rel: str) -> Path:
 
 
 def new_project(slug: str, source_rel: str, mode: str, rights: str, language: str, notes: str) -> dict:
+    return create_project(slug, _resolve_in_workspace(source_rel), mode, rights, language, notes)
+
+
+def create_project(slug: str, src: Path, mode: str, rights: str, language: str, notes: str, move: bool = False,
+                   origin: dict | None = None) -> dict:
+    """Cria o projeto com o original em source/ (somente leitura). `move` evita cópia dupla (studio fetch)."""
     project = Project(slug)
     if project.exists():
         raise StudioError(f"projeto '{slug}' já existe")
-    src = _resolve_in_workspace(source_rel)
     for d in SUBDIRS:
         project.path(d).mkdir(parents=True, exist_ok=True)
 
@@ -49,7 +54,10 @@ def new_project(slug: str, source_rel: str, mode: str, rights: str, language: st
     if not re.fullmatch(r"\.[a-z0-9]{1,5}", ext):
         raise StudioError(f"extensão não suportada: {ext}")
     dest = project.path("source", f"original{ext}")
-    shutil.copy2(src, dest)
+    if move:
+        shutil.move(str(src), dest)
+    else:
+        shutil.copy2(src, dest)
     os.chmod(dest, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)  # somente leitura
 
     job = Job(
@@ -59,6 +67,7 @@ def new_project(slug: str, source_rel: str, mode: str, rights: str, language: st
         source=project.rel(dest),
         rights=rights,  # type: ignore[arg-type]
         notes=(notes + " | " if notes else "") + f"arquivo de origem: {src.name}",
+        origin=origin,
     )
     project.save_job(job)
     return {"project": slug, "source": job.source, "rights": rights, "path": f"projects/{slug}"}
