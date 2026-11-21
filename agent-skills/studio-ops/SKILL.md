@@ -36,8 +36,9 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 2. `.\studio new <slug> --source inbox/<arquivo> --rights <...>` — pergunte ao usuário sobre direitos se não souber.
 3. `.\studio ingest <slug>`
 4. `.\studio transcribe <slug>` (para 30 min, rode em background e acompanhe `projects/<slug>/logs/transcribe.log`).
-5. `.\studio candidates <slug>` e leia `analysis/candidates.md`. As heurísticas pré-filtram mas saturam em
-   conversas; leia **`analysis/transcript.txt`** (compacto, `[mm:ss] texto`) para decidir. Nunca o `transcript.json`.
+5. `.\studio candidates <slug>` e leia `analysis/candidates.md` (ordenado por nota; 50 = média do próprio
+   vídeo, com energia vocal, ritmo e ganchos relativos). É um pré-filtro: confirme lendo os trechos em
+   **`analysis/transcript.txt`** (compacto, `[mm:ss] texto`) antes de decidir. Nunca o `transcript.json`.
 6. Escreva `plan/edit_plan.json` (schema em `contracts/edit_plan.schema.json`): 3 clips variados, cada um
    autônomo, com `title`, `rationale` e `context_risk`. Evite trechos de propaganda e com fala sobreposta.
    Para achar o ponto exato de corte, consulte as palavras com `start_ms` no `transcript.json` só na janela

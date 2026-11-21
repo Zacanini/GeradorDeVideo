@@ -34,7 +34,7 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 007 | Sem aceleração de GPU | Radeon integrada não é suportada pelo CTranslate2 nem exposta ao Docker no WSL2. Encode com libx264 em CPU. |
 | 016 | Saídas da CLI em JSON + `transcript.txt` compacto (`[mm:ss] texto`) | O agente lê o resumo, não o JSON com palavras; economia de tokens. |
 | 017 | Enquadramento 9:16 "blur-fill" no FFmpeg; HyperFrames só para título/legenda/barra | FFmpeg faz o pesado (escala, blur em baixa resolução, loudnorm -14 LUFS) de forma rápida; o Chrome só desenha gráficos. Crop guiado por rosto fica para a Fase 2. |
-| 018 | Seleção de cortes = agente lendo `transcript.txt`; `candidates` é pré-filtro | Heurísticas de contagem saturam em conversas (todas as janelas 86–96). Próximo passo: features relativas à média do próprio vídeo. |
+| 018 | Seleção de cortes = agente lendo `transcript.txt`; `candidates` é pré-filtro | v1 (contagens absolutas) saturava em conversas: todas as janelas 86–96. **v2**: cada medida (energia vocal p75 e variação em dB do `audio_16k.wav`, fala contínua, ritmo, ganchos, resolução, perguntas, números) vira percentil dentro do próprio vídeo (posto médio nos empates); 50 = média. No ENEM, os 3 cortes escolhidos à mão caíram nas posições 2, 7 e 15 do top 15. |
 | 019 | `captions` reaproveita a transcrição large-v3 se o novo corte cabe no trecho já transcrito | Ajustar pontos de corte é comum; não deve custar minutos de modelo. |
 | 008 | Laya adiada para Fase 4 | Requer torch + modelo 0.8B por padrão, PT-BR ~0.50 em benchmark próprio do projeto, não reduz tokens por si. Só entra após benchmark com golden set. |
 | 009 | Versões fixadas e atualização deliberada | HyperFrames é pré-1.0 com releases quase diárias. |
