@@ -2,6 +2,7 @@
 # Regenerar o lock: ./scripts/lock-python.sh
 faster-whisper==1.2.1
 pydantic>=2,<3
+opencv-python-headless==4.11.0.86  # detecção de rosto (YuNet) e análise de cena
 
 # Testes (rodam dentro do container: ./scripts/studio-test)
 pytest

@@ -10,12 +10,14 @@ import shutil
 import time
 from pathlib import Path
 
-from studio.captions import clip_bounds, load_plan
-from studio.contracts import Clip, EditPlan
+from studio.captions import STYLE_GROUPING, clip_bounds, group_words, load_plan, write_srt
+from studio.contracts import Clip, EditPlan, MediaInfo
+from studio.framing import analyze, build_filter
 from studio.hashing import sha256_file, sha256_json
 from studio.ingest import _parse_ebur128, source_hash
 from studio.media import ffprobe_json, run_ffmpeg, tool_version
-from studio.project import Project, StudioError, cache_key, file_hash, record_step, step_is_fresh, write_json
+from studio.project import (WORKSPACE, Project, StudioError, cache_key, file_hash, read_model, record_step,
+                            step_is_fresh, write_json)
 from studio.render import TEMPLATES, hyperframes_render, prepare_composition
 
 TEMPLATE = "short-v1"
@@ -27,25 +29,34 @@ def _title_html(title: str) -> str:
     return re.sub(r"\*(.+?)\*", r"<b>\1</b>", html.escape(title))
 
 
-def _frame_filter() -> str:
-    # fundo: versão pequena desfocada e ampliada (barato); frente: 16:9 em largura total, centralizado
-    return (
-        f"[0:v]fps={FPS},split=2[a][b];"
-        f"[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,gblur=sigma=8,"
-        f"scale={W}:{H},eq=brightness=-0.10:saturation=0.85[bg];"
-        f"[b]scale={W}:-2:flags=lanczos,unsharp=5:5:0.5[fg];"
-        f"[bg][fg]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]"
-    )
+def ensure_framing(project: Project, plan: EditPlan, clip: Clip, log: Path, force: bool = False) -> dict | None:
+    """framing.json do clip (só em face-auto). Reaproveita se o trecho não mudou; edições manuais são mantidas."""
+    if plan.framing != "face-auto":
+        return None
+    start, end = clip_bounds(plan, clip)
+    path = project.path("plan", "clips", clip.id, "framing.json")
+    if path.exists() and not force:
+        cur = json.loads(path.read_text(encoding="utf-8"))
+        if cur.get("clip_start_source_ms") == start and cur.get("duration_ms") == end - start:
+            return cur
+    info = read_model(project.path("analysis", "media.json"), MediaInfo)
+    if not info.video:
+        raise StudioError("sem trilha de vídeo para enquadrar")
+    v = info.video[0]
+    data = analyze(project.source_path(), start, end - start, v.width, v.height, log)
+    write_json(path, data)
+    return data
 
 
-def build_assets(project: Project, plan: EditPlan, clip: Clip, comp: Path, log: Path) -> int:
+def build_assets(project: Project, plan: EditPlan, clip: Clip, comp: Path, log: Path,
+                 framing: dict | None = None) -> int:
     src = project.source_path()
     start, end = clip_bounds(plan, clip)
     dur_s = (end - start) / 1000
     assets = comp / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     run_ffmpeg(["-ss", f"{start / 1000:.3f}", "-t", f"{dur_s:.3f}", "-i", str(src),
-                "-filter_complex", _frame_filter(), "-map", "[v]", "-an",
+                "-filter_complex", build_filter(framing, W, H, FPS), "-map", "[v]", "-an",
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-g", str(FPS),
                 str(assets / "base.mp4")], log)
     fade_out = max(0.0, dur_s - 0.15)
@@ -78,12 +89,37 @@ def _loudnorm_measure(src: Path, start: int, dur_s: float, target: str, log: Pat
     return data
 
 
-def write_composition(comp: Path, clip: Clip, duration_ms: int, groups: list[dict]) -> None:
+BRANDS = WORKSPACE / "brands"
+BRAND_KEYS = {"accent", "accent_ink", "ink", "panel", "font"}
+
+
+def load_brand(name: str | None) -> dict:
+    if not name:
+        return {}
+    path = BRANDS / f"{name}.json"
+    if not path.exists():
+        raise StudioError(f"marca não encontrada: brands/{name}.json")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {k: v for k, v in data.items() if k in BRAND_KEYS and isinstance(v, str)}
+
+
+def styled_groups(cap: Path, style: str) -> list[dict]:
+    """Reagrupa as palavras da legenda conforme o estilo (karaoke usa blocos menores, minimal maiores)."""
+    groups = json.loads(cap.read_text(encoding="utf-8"))["groups"]
+    if style == "word-highlight":
+        return groups
+    words = [w for g in groups for w in g["words"]]
+    return group_words(words, *STYLE_GROUPING[style])
+
+
+def write_composition(comp: Path, clip: Clip, duration_ms: int, groups: list[dict],
+                      style: str = "word-highlight", brand: dict | None = None) -> None:
     index = comp / "index.html"
     text = index.read_text(encoding="utf-8")
     text = text.replace("__DURATION__", f"{duration_ms / 1000:.3f}").replace("__TITLE__", _title_html(clip.title))
     index.write_text(text, encoding="utf-8")
-    data = {"title": clip.title, "duration": duration_ms / 1000, "groups": groups}
+    data = {"title": clip.title, "duration": duration_ms / 1000, "groups": groups, "style": style,
+            "brand": brand or {}}
     (comp / "clip-data.js").write_text("window.__CLIP__ = " + json.dumps(data, ensure_ascii=False) + ";\n",
                                        encoding="utf-8")
 
@@ -141,6 +177,23 @@ def qc_clip(project: Project, plan: EditPlan, clip: Clip, out: Path, duration_ms
             "loudness": loud, "black_segments": black, "size_mb": round(out.stat().st_size / 1024**2, 2)}
 
 
+def framing(slug: str, clip_id: str | None = None, force: bool = False) -> dict:
+    """Calcula/mostra o enquadramento por cena (face-auto) sem renderizar."""
+    project = Project(slug).require()
+    plan = load_plan(project)
+    if plan.framing != "face-auto":
+        raise StudioError('edit_plan com framing="blur-fill": mude para "face-auto" para usar enquadramento por rosto')
+    out = []
+    for clip in [c for c in plan.clips if clip_id in (None, c.id)]:
+        t0 = time.monotonic()
+        data = ensure_framing(project, plan, clip, project.log_path(f"framing-{clip.id}"), force=force)
+        out.append({"clip": clip.id, "seconds": round(time.monotonic() - t0, 1), "layout": data["layout"],
+                    **data["summary"],
+                    "shots": [f"{s['start_ms'] / 1000:.1f}-{s['end_ms'] / 1000:.1f}s {s['mode']}"
+                              + (f" cx={s['cx']}" if s["mode"] == "face" else "") for s in data["shots"]]})
+    return {"project": slug, "clips": out}
+
+
 # ── comando ───────────────────────────────────────────────────────────────────
 def draft(slug: str, clip_id: str | None = None, quality: str = "standard", workers: int = 4,
           force: bool = False) -> dict:
@@ -164,8 +217,13 @@ def draft(slug: str, clip_id: str | None = None, quality: str = "standard", work
         params = {"clip": clip.model_dump(exclude={"status", "rationale", "context_risk", "candidate_id"}),
                   "plan": plan.model_dump(exclude={"clips", "project"}), "quality": quality,
                   "template": TEMPLATE, "template_hash": template_hash,
-                  "audio": "loudnorm-2pass"}
+                  "audio": "loudnorm-2pass", "brand_data": load_brand(plan.brand)}
         inputs = {project.rel(src): src_hash, project.rel(cap): file_hash(cap)}
+        flog = project.log_path(f"framing-{clip.id}")
+        framing = ensure_framing(project, plan, clip, flog)
+        if framing is not None:
+            fpath = project.path("plan", "clips", clip.id, "framing.json")
+            inputs[project.rel(fpath)] = file_hash(fpath)
         key = cache_key(inputs, params, tools)
         step = f"draft:{clip.id}"
         if not force and step_is_fresh(project, step, key):
@@ -178,15 +236,16 @@ def draft(slug: str, clip_id: str | None = None, quality: str = "standard", work
         with record_step(project, step, key, inputs, params, tools) as ctx:
             t0 = time.monotonic()
             comp = prepare_composition(TEMPLATE, project.scratch("clips", clip.id, "composition"))
-            duration_ms = build_assets(project, plan, clip, comp, log)
+            duration_ms = build_assets(project, plan, clip, comp, log, framing)
             t_assets = time.monotonic() - t0
-            groups = json.loads(cap.read_text(encoding="utf-8"))["groups"]
-            write_composition(comp, clip, duration_ms, groups)
+            style = clip.caption_style or plan.caption_style
+            groups = styled_groups(cap, style)
+            write_composition(comp, clip, duration_ms, groups, style, load_brand(plan.brand))
             tmp_out = project.scratch("clips", clip.id, "render.mp4")
             tmp_out.unlink(missing_ok=True)
             t_render = hyperframes_render(comp, tmp_out, log, quality, workers, fps=str(FPS))
             shutil.move(tmp_out, out)
-            shutil.copy2(project.path("plan", "clips", clip.id, "captions.srt"), out.with_suffix(".srt"))
+            write_srt(out.with_suffix(".srt"), groups)
 
             qc = qc_clip(project, plan, clip, out, duration_ms, log, src_hash)
             contact = project.path("output", f"{clip.id}_contact.png")
@@ -198,6 +257,9 @@ def draft(slug: str, clip_id: str | None = None, quality: str = "standard", work
             ctx["outputs"] = [project.rel(out), project.rel(out.with_suffix(".srt")), project.rel(contact)]
             ctx["notes"] = (f"dur={duration_ms / 1000:.1f}s assets={t_assets:.0f}s render={t_render:.0f}s "
                             f"qc={'OK' if qc['ok'] else 'FALHOU'}")
+        if framing is not None:
+            qc["framing"] = framing["summary"] | {"layout": framing["layout"]}
+            write_json(project.path("plan", "clips", clip.id, "qc.json"), qc)
         results.append({"clip": clip.id, "cached": False, "output": project.rel(out), "qc_ok": qc["ok"],
                         "notes": ctx["notes"], "failed_checks": [k for k, ok in qc["checks"].items() if not ok]})
 

@@ -118,14 +118,19 @@ class Clip(_Model):
     context_risk: str = Field("", description="risco de descontextualização, se houver")
     candidate_id: str | None = None
     status: Literal["planned", "approved", "rejected", "rendered"] = "planned"
+    caption_style: Literal["word-highlight", "karaoke", "minimal"] | None = Field(
+        None, description="sobrescreve o estilo de legenda do plano só neste clip")
 
 
 class EditPlan(_Model):
     schema_version: int = SCHEMA_VERSION
     project: str
     output_profile: Literal["vertical-1080"] = "vertical-1080"
-    framing: Literal["blur-fill"] = Field("blur-fill", description="vídeo 16:9 centralizado sobre fundo desfocado")
-    caption_style: Literal["word-highlight"] = "word-highlight"
+    framing: Literal["blur-fill", "face-auto"] = Field(
+        "blur-fill", description="blur-fill: 16:9 sobre fundo desfocado; face-auto: recorte no rosto por cena, blur-fill nas cenas sem rosto (decisão em plan/clips/<id>/framing.json)")
+    caption_style: Literal["word-highlight", "karaoke", "minimal"] = Field(
+        "word-highlight", description="word-highlight: 3 palavras, falada em destaque; karaoke: 2 palavras em caixa alta com pílula; minimal: frase curta discreta")
+    brand: str | None = Field(None, description="nome de brands/<nome>.json (cores e fonte); None = padrão")
     loudness_target_lufs: float = -14.0
     true_peak_dbtp: float = -1.5
     pad_in_ms: int = 150

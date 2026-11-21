@@ -46,6 +46,11 @@ RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
     && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.lock
 
+# Detector de rosto YuNet (OpenCV Zoo, 2023mar, ~230 KB) para o enquadramento guiado por rosto
+ARG YUNET_URL=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+ARG YUNET_SHA256=8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4
+RUN mkdir -p /opt/models     && curl -fsSL -o /opt/models/face_detection_yunet_2023mar.onnx "$YUNET_URL"     && echo "$YUNET_SHA256  /opt/models/face_detection_yunet_2023mar.onnx" | sha256sum -c -
+
 # ── Diretórios graváveis pelo usuário não-root (uid 1000 = "node") ─────────────
 RUN mkdir -p /models /workspace /scratch/tmp && chown -R node:node /models /workspace /scratch
 

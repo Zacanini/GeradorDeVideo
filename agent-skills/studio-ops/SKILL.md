@@ -21,6 +21,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio candidates <slug>` | Janelas 25–60 s com score explicável → `analysis/candidates.md` | segundos |
 | `.\studio captions <slug> [--clip id]` | Legenda large-v3 só nos clips do `plan/edit_plan.json` | ~5× a duração dos clips (reaproveita se só mover o corte) |
 | `.\studio draft <slug> [--clip id] [--quality draft]` | Enquadra 9:16 (FFmpeg), compõe legenda/título (HyperFrames), QC + folha de contato | ~3,5 min por clip de 45 s |
+| `.\studio framing <slug> [--clip id] [--force]` | Com `"framing": "face-auto"` no plano: decide por cena rosto (recorte) × blur-fill → `plan/clips/<id>/framing.json` | ~5 s por clip |
 | `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
 | `.\studio models list` / `models pull <nome>` | Modelos locais / download (rede: **pedir aprovação**) | GBs |
 | `.\studio status <slug>` | Etapas concluídas, tempos, RAM | instantâneo |
@@ -48,6 +49,16 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 8. `.\studio draft <slug>` → leia `qc.json` e olhe `output/<clip>_contact.png` (5 quadros) antes de
    apresentar ao usuário. Saídas: `output/<clip>.mp4` + `.srt`.
 9. Apresente os cortes ao usuário para revisão humana. Nunca publique.
+
+## Acabamento (Fase 2)
+
+- **Enquadramento**: `"framing": "face-auto"` no `edit_plan.json` recorta no rosto nas cenas com apresentador
+  e mantém blur-fill em drone/paisagem. Rode `.\studio framing <slug>` e confira a lista de cenas; para corrigir,
+  edite `mode` (`face`/`blur`) ou `cx` (0–1, centro do recorte) em `plan/clips/<id>/framing.json` e rode `draft`.
+- **Legenda**: `"caption_style"`: `word-highlight` (padrão), `karaoke` (2 palavras, caixa alta, pílula) ou
+  `minimal` (frase curta discreta). Pode ser definido por clip para sobrescrever o do plano.
+- **Marca**: `"brand": "<nome>"` usa `brands/<nome>.json` (cores e fonte). Veja `brands/README.md`.
+- Pedidos do usuário como "estilo karaoke", "sem recorte no rosto", "cor da marca X" viram esses campos.
 
 ## Regras de economia de tokens
 

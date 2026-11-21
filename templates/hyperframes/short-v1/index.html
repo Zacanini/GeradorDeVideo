@@ -3,7 +3,10 @@
   short-v1: corte vertical 1080x1920.
   - assets/base.mp4: vídeo já enquadrado pelo FFmpeg (blur-fill), sem áudio
   - assets/audio.m4a: áudio normalizado (-14 LUFS)
-  - clip-data.js: window.__CLIP__ = { title, duration, groups:[{start_ms,end_ms,words:[{text,start_ms,end_ms}]}] }
+  - clip-data.js: window.__CLIP__ = { title, duration, style, brand:{accent,ink,panel,font},
+                                      groups:[{start_ms,end_ms,words:[{text,start_ms,end_ms}]}] }
+  Estilos de legenda (style): word-highlight (3 palavras, palavra falada na cor de destaque),
+  karaoke (2 palavras em caixa alta, pílula colorida atrás da palavra falada), minimal (frase curta, sem efeito).
   Placeholders __DURATION__ e __TITLE__ são preenchidos pelo studio (studio draft).
   Layout: título acima do vídeo, legenda abaixo, tudo fora da faixa inferior (UI das plataformas).
 -->
@@ -17,6 +20,7 @@
       :root {
         --ink: #ffffff;
         --accent: #ffd400;
+        --accent-ink: #111111;
         --panel: rgba(8, 10, 20, 0.72);
         --font: "Noto Sans", "DejaVu Sans", sans-serif;
         --safe-x: 80px;
@@ -46,7 +50,17 @@
       }
       .grp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
              flex-wrap: wrap; gap: 6px 22px; opacity: 0; }
-      .w { display: inline-block; transform-origin: 50% 80%; }
+      .w { display: inline-block; transform-origin: 50% 80%; border-radius: 14px; }
+
+      /* karaoke: caixa alta, pílula atrás da palavra falada */
+      .style-karaoke #caption { font-size: 84px; text-transform: uppercase; letter-spacing: 0.01em; }
+      .style-karaoke .w { padding: 2px 16px; }
+      .style-karaoke .w[data-on="1"] { background: var(--accent); color: var(--accent-ink); -webkit-text-stroke: 0;
+                             text-shadow: none; }
+
+      /* minimal: frase curta, peso menor, mais baixa, sem contorno pesado */
+      .style-minimal #caption { top: 1420px; font-size: 58px; font-weight: 700; -webkit-text-stroke: 0;
+                                text-shadow: 0 3px 14px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9); }
 
       #bar { position: absolute; left: 0; top: 0; height: 10px; width: 1080px; background: var(--accent);
              transform-origin: 0 50%; transform: scaleX(0); opacity: 0.9; }
@@ -67,6 +81,17 @@
     </div>
     <script>
       const CLIP = window.__CLIP__;
+      const STYLE = CLIP.style || "word-highlight";
+      const B = CLIP.brand || {};
+      const rootStyle = document.documentElement.style;
+      if (B.accent) rootStyle.setProperty("--accent", B.accent);
+      if (B.accent_ink) rootStyle.setProperty("--accent-ink", B.accent_ink);
+      if (B.ink) rootStyle.setProperty("--ink", B.ink);
+      if (B.panel) rootStyle.setProperty("--panel", B.panel);
+      if (B.font) rootStyle.setProperty("--font", B.font);
+      document.body.classList.add("style-" + STYLE);
+      const ACCENT = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      const INK = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
       const box = document.getElementById("caption");
       const tl = gsap.timeline({ paused: true });
 
@@ -86,12 +111,23 @@
         box.appendChild(el);
         const gs = g.start_ms / 1000, ge = g.end_ms / 1000;
         tl.set(el, { opacity: 1 }, gs);
-        tl.fromTo(el, { scale: 0.92 }, { scale: 1, duration: 0.12, ease: "back.out(2)" }, gs);
+        if (STYLE === "minimal") {
+          tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, gs);
+        } else {
+          tl.fromTo(el, { scale: 0.92 }, { scale: 1, duration: 0.12, ease: "back.out(2)" }, gs);
+        }
         tl.set(el, { opacity: 0 }, ge);
-        g.words.forEach((w, i) => {
-          tl.set(spans[i], { color: "#ffd400" }, w.start_ms / 1000);
-          if (i < g.words.length - 1) tl.set(spans[i], { color: "#ffffff" }, g.words[i + 1].start_ms / 1000);
-        });
+        if (STYLE === "word-highlight") {
+          g.words.forEach((w, i) => {
+            tl.set(spans[i], { color: ACCENT }, w.start_ms / 1000);
+            if (i < g.words.length - 1) tl.set(spans[i], { color: INK }, g.words[i + 1].start_ms / 1000);
+          });
+        } else if (STYLE === "karaoke") {
+          g.words.forEach((w, i) => {
+            tl.set(spans[i], { attr: { "data-on": "1" } }, w.start_ms / 1000);
+            if (i < g.words.length - 1) tl.set(spans[i], { attr: { "data-on": "0" } }, g.words[i + 1].start_ms / 1000);
+          });
+        }
       });
 
       window.__timelines = window.__timelines || {};

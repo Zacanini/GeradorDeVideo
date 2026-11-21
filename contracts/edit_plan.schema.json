@@ -56,6 +56,24 @@
           ],
           "title": "Status",
           "type": "string"
+        },
+        "caption_style": {
+          "anyOf": [
+            {
+              "enum": [
+                "word-highlight",
+                "karaoke",
+                "minimal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "sobrescreve o estilo de legenda do plano só neste clip",
+          "title": "Caption Style"
         }
       },
       "required": [
@@ -87,17 +105,38 @@
       "type": "string"
     },
     "framing": {
-      "const": "blur-fill",
       "default": "blur-fill",
-      "description": "vídeo 16:9 centralizado sobre fundo desfocado",
+      "description": "blur-fill: 16:9 sobre fundo desfocado; face-auto: recorte no rosto por cena, blur-fill nas cenas sem rosto (decisão em plan/clips/<id>/framing.json)",
+      "enum": [
+        "blur-fill",
+        "face-auto"
+      ],
       "title": "Framing",
       "type": "string"
     },
     "caption_style": {
-      "const": "word-highlight",
       "default": "word-highlight",
+      "description": "word-highlight: 3 palavras, falada em destaque; karaoke: 2 palavras em caixa alta com pílula; minimal: frase curta discreta",
+      "enum": [
+        "word-highlight",
+        "karaoke",
+        "minimal"
+      ],
       "title": "Caption Style",
       "type": "string"
+    },
+    "brand": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "nome de brands/<nome>.json (cores e fonte); None = padrão",
+      "title": "Brand"
     },
     "loudness_target_lufs": {
       "default": -14.0,

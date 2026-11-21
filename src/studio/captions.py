@@ -50,8 +50,11 @@ def clip_words(tr: Transcript, start_ms: int, end_ms: int) -> list[dict]:
     return words
 
 
-def group_words(words: list[dict]) -> list[dict]:
-    """Agrupa em blocos curtos de legenda (até 3 palavras / 18 caracteres), quebrando em pausas e pontuação."""
+STYLE_GROUPING = {"word-highlight": (3, 18), "karaoke": (2, 14), "minimal": (5, 30)}
+
+
+def group_words(words: list[dict], max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS) -> list[dict]:
+    """Agrupa em blocos curtos de legenda (padrão 3 palavras / 18 caracteres), quebrando em pausas e pontuação."""
     groups: list[dict] = []
     cur: list[dict] = []
 
@@ -66,7 +69,7 @@ def group_words(words: list[dict]) -> list[dict]:
             gap = w["start_ms"] - cur[-1]["end_ms"]
             # maiúscula no meio da fala = começo de frase (o Whisper às vezes omite o ponto)
             new_sentence = w["text"][:1].isupper() and w["text"] not in ("Enem", "ENEM", "Newton")
-            if len(cur) >= MAX_WORDS or chars > MAX_CHARS or gap > GAP_BREAK_MS or new_sentence:
+            if len(cur) >= max_words or chars > max_chars or gap > GAP_BREAK_MS or new_sentence:
                 flush()
         cur.append(w)
         if re.search(r"[.?!…]$", w["text"]) or (w["text"].endswith(",") and len(cur) >= 2):

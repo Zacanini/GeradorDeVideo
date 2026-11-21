@@ -80,6 +80,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--force", action="store_true")
 
+    p = sub.add_parser("framing", help="Enquadramento por rosto/cena (face-auto) -> plan/clips/<id>/framing.json.")
+    p.add_argument("slug")
+    p.add_argument("--clip", default=None)
+    p.add_argument("--force", action="store_true")
+
     p = sub.add_parser("transcript-derive", help="Regenera srt/txt/hyperframes dos transcripts (sem modelo).")
     p.add_argument("slug")
 
@@ -184,6 +189,10 @@ def main(argv: list[str] | None = None) -> int:
                             force=args.force)
             _emit(summary)
             return 0 if summary["all_ok"] else 1
+        elif args.command == "framing":
+            from studio.draft import framing
+
+            _emit(framing(args.slug, clip_id=args.clip, force=args.force))
         elif args.command == "transcript-derive":
             from studio.transcribe import transcript_derive
 

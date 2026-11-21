@@ -37,6 +37,8 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 018 | Seleção de cortes = agente lendo `transcript.txt`; `candidates` é pré-filtro | v1 (contagens absolutas) saturava em conversas: todas as janelas 86–96. **v2**: cada medida (energia vocal p75 e variação em dB do `audio_16k.wav`, fala contínua, ritmo, ganchos, resolução, perguntas, números) vira percentil dentro do próprio vídeo (posto médio nos empates); 50 = média. No ENEM, os 3 cortes escolhidos à mão caíram nas posições 2, 7 e 15 do top 15. |
 | 019 | `captions` reaproveita a transcrição large-v3 se o novo corte cabe no trecho já transcrito | Ajustar pontos de corte é comum; não deve custar minutos de modelo. |
 | 020 | Loudness do corte em **duas passadas** (`loudnorm` mede o trecho e aplica em modo linear) | Uma passada ficava 1,5–2 LU abaixo do alvo em cortes curtos (−16,1 LUFS num corte de 25 s, reprovado no QC). Com duas passadas: −14,1 a −14,5. |
+| 021 | Enquadramento `face-auto` **por cena**: `scdet` (cortes secos) + mudanças de presença de rosto (YuNet a 5 fps, maioria em 1 s, pega dissolves) definem as cenas; cena com rosto ≥ 50% das amostras e ≥ 8% da altura recebe recorte fixo no rosto, as demais ficam em blur-fill | Recorte fixo por cena imita um operador de câmera e não treme. Tudo vira um único filtro FFmpeg com expressões no tempo (sem concatenar). Decisão salva em `plan/clips/<id>/framing.json`, editável. Fonte < 720p usa painel 4:5 em vez de 9:16 cheio, para não ampliar demais. |
+| 022 | Estilos de legenda (`word-highlight`, `karaoke`, `minimal`) e marca (`brands/<nome>.json`) no mesmo template | Um template parametrizado é mais fácil de manter que três. O estilo muda o agrupamento (2/3/5 palavras) e a animação; a marca muda cores e fonte. Estilo por clip pode sobrescrever o do plano. |
 | 008 | Laya adiada para Fase 4 | Requer torch + modelo 0.8B por padrão, PT-BR ~0.50 em benchmark próprio do projeto, não reduz tokens por si. Só entra após benchmark com golden set. |
 | 009 | Versões fixadas e atualização deliberada | HyperFrames é pré-1.0 com releases quase diárias. |
 | 010 | `AGENTS.md` como fonte única; `CLAUDE.md` importa | Evita divergência entre Codex e Claude Code. |
@@ -59,6 +61,8 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | faster-whisper | `1.2.1` (ctranslate2 4.9.0) | `docker/studio/requirements.txt` (lock completo em `requirements.lock`) |
 | pydantic | `2.14.4` | idem |
 | GSAP | `3.15.0` | Dockerfile (`GSAP_VERSION`) |
+| OpenCV (headless) | `4.11.0.86` | `requirements.txt` / `requirements.lock` |
+| Detector de rosto | YuNet `face_detection_yunet_2023mar.onnx` (sha256 verificado, 230 KB) | Dockerfile (`YUNET_URL`) |
 | Modelos Whisper | `Systran/faster-whisper-large-v3` (2,88 GB), `large-v3-turbo` (1,51 GB) | volume `models` |
 
 ## Riscos conhecidos
