@@ -36,6 +36,7 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 017 | Enquadramento 9:16 "blur-fill" no FFmpeg; HyperFrames só para título/legenda/barra | FFmpeg faz o pesado (escala, blur em baixa resolução, loudnorm -14 LUFS) de forma rápida; o Chrome só desenha gráficos. Crop guiado por rosto fica para a Fase 2. |
 | 018 | Seleção de cortes = agente lendo `transcript.txt`; `candidates` é pré-filtro | v1 (contagens absolutas) saturava em conversas: todas as janelas 86–96. **v2**: cada medida (energia vocal p75 e variação em dB do `audio_16k.wav`, fala contínua, ritmo, ganchos, resolução, perguntas, números) vira percentil dentro do próprio vídeo (posto médio nos empates); 50 = média. No ENEM, os 3 cortes escolhidos à mão caíram nas posições 2, 7 e 15 do top 15. |
 | 019 | `captions` reaproveita a transcrição large-v3 se o novo corte cabe no trecho já transcrito | Ajustar pontos de corte é comum; não deve custar minutos de modelo. |
+| 020 | Loudness do corte em **duas passadas** (`loudnorm` mede o trecho e aplica em modo linear) | Uma passada ficava 1,5–2 LU abaixo do alvo em cortes curtos (−16,1 LUFS num corte de 25 s, reprovado no QC). Com duas passadas: −14,1 a −14,5. |
 | 008 | Laya adiada para Fase 4 | Requer torch + modelo 0.8B por padrão, PT-BR ~0.50 em benchmark próprio do projeto, não reduz tokens por si. Só entra após benchmark com golden set. |
 | 009 | Versões fixadas e atualização deliberada | HyperFrames é pré-1.0 com releases quase diárias. |
 | 010 | `AGENTS.md` como fonte única; `CLAUDE.md` importa | Evita divergência entre Codex e Claude Code. |
@@ -92,3 +93,7 @@ Vídeo de teste: `enem-matematica` — 29:17, 640×360 AV1 29,97 fps (VFR), AAC 
 | Transcrição completa 29 min, large-v3-turbo | 1758 s (1,00× tempo real), 924 segmentos, 5074 palavras | 2026-11-21 |
 | Legendas large-v3 dos 3 cortes (44 + 36 + 64 s, com margem) | 197 + 208 + 320 s (4,4–5,7× tempo real) | 2026-11-21 |
 | `draft` de 1 corte de 43 s | assets FFmpeg 29 s + render HyperFrames 116 s (2,7×) + QC; 22 MB | 2026-11-21 |
+| `engenho-cajaiba` (22:36, 640×360 H.264 30 fps, direitos confirmados): ingest | 2,3 min (proxy 117 s) | 2026-11-21 |
+| idem: transcrição completa large-v3-turbo | 1529 s (1,13× tempo real), 459 segmentos, 4137 palavras | 2026-11-21 |
+| idem: legendas large-v3 dos 3 cortes (25 + 43 + 44 s) | 236 + 250 + 188 s | 2026-11-21 |
+| idem: `draft` dos 3 cortes com loudnorm 2 passadas | render 85 + 140 + 129 s; QC OK nos 3 (−14,1 a −14,5 LUFS) | 2026-11-21 |

@@ -49,11 +49,33 @@ def build_assets(project: Project, plan: EditPlan, clip: Clip, comp: Path, log: 
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-g", str(FPS),
                 str(assets / "base.mp4")], log)
     fade_out = max(0.0, dur_s - 0.15)
+    target = f"I={plan.loudness_target_lufs}:TP={plan.true_peak_dbtp}:LRA=11"
+    m = _loudnorm_measure(src, start, dur_s, target, log)
+    # 2ª passada linear com as medidas do próprio trecho: acerta o alvo mesmo em cortes curtos
+    norm = (f"loudnorm={target}:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
+            f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}"
+            f":offset={m['target_offset']}:linear=true")
     run_ffmpeg(["-ss", f"{start / 1000:.3f}", "-t", f"{dur_s:.3f}", "-i", str(src), "-vn",
-                "-af", (f"loudnorm=I={plan.loudness_target_lufs}:TP={plan.true_peak_dbtp}:LRA=11,"
-                        f"afade=t=in:d=0.08,afade=t=out:st={fade_out:.3f}:d=0.15"),
+                "-af", f"{norm},afade=t=in:d=0.08,afade=t=out:st={fade_out:.3f}:d=0.15",
                 "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", str(assets / "audio.m4a")], log)
     return end - start
+
+
+def _loudnorm_measure(src: Path, start: int, dur_s: float, target: str, log: Path) -> dict:
+    """1ª passada do loudnorm: mede o trecho e devolve o JSON que o FFmpeg imprime no stderr (log)."""
+    before = log.stat().st_size if log.exists() else 0
+    run_ffmpeg(["-ss", f"{start / 1000:.3f}", "-t", f"{dur_s:.3f}", "-i", str(src), "-vn",
+                "-af", f"loudnorm={target}:print_format=json", "-f", "null", "-"], log)
+    with log.open("rb") as fh:
+        fh.seek(before)
+        text = fh.read().decode("utf-8", errors="replace")
+    found = re.findall(r"\{[^{}]*\"input_i\"[^{}]*\}", text)
+    if not found:
+        raise StudioError("loudnorm: medição não encontrada no log")
+    data = json.loads(found[-1])
+    if data["input_i"] in ("-inf", "inf"):
+        raise StudioError("loudnorm: trecho sem áudio mensurável")
+    return data
 
 
 def write_composition(comp: Path, clip: Clip, duration_ms: int, groups: list[dict]) -> None:
@@ -141,7 +163,8 @@ def draft(slug: str, clip_id: str | None = None, quality: str = "standard", work
         out = project.path("output", f"{clip.id}.mp4")
         params = {"clip": clip.model_dump(exclude={"status", "rationale", "context_risk", "candidate_id"}),
                   "plan": plan.model_dump(exclude={"clips", "project"}), "quality": quality,
-                  "template": TEMPLATE, "template_hash": template_hash}
+                  "template": TEMPLATE, "template_hash": template_hash,
+                  "audio": "loudnorm-2pass"}
         inputs = {project.rel(src): src_hash, project.rel(cap): file_hash(cap)}
         key = cache_key(inputs, params, tools)
         step = f"draft:{clip.id}"
