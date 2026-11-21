@@ -48,7 +48,7 @@ def origin_from_info(info: dict, url: str) -> dict:
 
 
 def fetch(url: str, slug: str, rights: str, max_height: int = DEFAULT_MAX_HEIGHT, language: str = "pt",
-          notes: str = "") -> dict:
+          notes: str = "", mode: str = "long-to-shorts") -> dict:
     url = validate_url(url)
     if not SLUG_RE.fullmatch(slug):
         raise StudioError("slug inválido: use minúsculas, números e hífens")
@@ -81,7 +81,7 @@ def fetch(url: str, slug: str, rights: str, max_height: int = DEFAULT_MAX_HEIGHT
     origin = origin_from_info(info, url)
     size_mb = round(src.stat().st_size / 1024**2, 1)
     note = (notes + " | " if notes else "") + f"baixado de {origin['url']}"
-    result = create_project(slug, src, "long-to-shorts", rights, language, note, move=True, origin=origin)
+    result = create_project(slug, src, mode, rights, language, note, move=True, origin=origin)
     proj = Project(slug)
     shutil.copy2(log, proj.path("logs", "fetch.log"))
     shutil.rmtree(work, ignore_errors=True)

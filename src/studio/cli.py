@@ -51,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rights", required=True, choices=["confirmed", "test-only"],
                    help="confirmed = vídeo próprio/licenciado; test-only = proibido publicar")
     p.add_argument("--max-height", type=int, default=2160)
+    p.add_argument("--mode", default="long-to-shorts", choices=["long-to-shorts", "short-polish", "brief-to-video"])
     p.add_argument("--language", default="pt")
     p.add_argument("--notes", default="")
 
@@ -88,6 +89,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("polish", help="short-polish: legenda do vídeo todo + cortes de pausas/vícios/repetições no edit_plan.")
+    p.add_argument("slug")
+    p.add_argument("--clip", default=None)
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("compare", help="Vídeo antes/depois lado a lado de cada clip renderizado.")
+    p.add_argument("slug")
+    p.add_argument("--clip", default=None)
 
     p = sub.add_parser("framing", help="Enquadramento por rosto/cena (face-auto) -> plan/clips/<id>/framing.json.")
     p.add_argument("slug")
@@ -174,7 +184,15 @@ def main(argv: list[str] | None = None) -> int:
             from studio.fetch import fetch
 
             _emit(fetch(args.url, args.slug, args.rights, max_height=args.max_height, language=args.language,
-                        notes=args.notes))
+                        notes=args.notes, mode=args.mode))
+        elif args.command == "polish":
+            from studio.polish import polish
+
+            _emit(polish(args.slug, clip_id=args.clip, force=args.force))
+        elif args.command == "compare":
+            from studio.draft import compare
+
+            _emit(compare(args.slug, clip_id=args.clip))
         elif args.command == "ingest":
             from studio.ingest import ingest
 

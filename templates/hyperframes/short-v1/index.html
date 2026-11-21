@@ -8,7 +8,10 @@
   Estilos de legenda (style): word-highlight (3 palavras, palavra falada na cor de destaque),
   karaoke (2 palavras em caixa alta, pílula colorida atrás da palavra falada), minimal (frase curta, sem efeito).
   Placeholders __DURATION__ e __TITLE__ são preenchidos pelo studio (studio draft).
-  Layout: título acima do vídeo, legenda abaixo, tudo fora da faixa inferior (UI das plataformas).
+  Layout: título acima do vídeo, legenda abaixo, tudo fora das zonas de UI das plataformas
+  (topo 220 px, rodapé a partir de 1520 px, coluna de botões à direita) — conferido pelo QC (probe no Chrome).
+  Extras (Fase 2): zooms [{t(ms), scale, dur(s)}] no vídeo base com origem zoom_origin; title_until (s) tira o
+  título depois de N s; B-roll entra no lugar de <!--__BROLL__--> (vídeos .broll-full / .broll-pip).
 -->
 <html lang="pt-BR" data-resolution="portrait">
   <head>
@@ -24,11 +27,17 @@
         --panel: rgba(8, 10, 20, 0.72);
         --font: "Noto Sans", "DejaVu Sans", sans-serif;
         --safe-x: 80px;
+        --safe-right: 150px; /* coluna de botões (curtir/comentar) do TikTok/Reels */
       }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; font-family: var(--font); }
       #root { position: relative; width: 100%; height: 100%; }
-      #base { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      #base { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 38%; }
+      .broll { position: absolute; z-index: 1; object-fit: cover; }
+      .broll-full { inset: 0; width: 100%; height: 100%; }
+      .broll-pip { left: 90px; top: 620px; width: 900px; height: 506px; border-radius: 26px;
+                   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); }
+      #title-wrap, #caption, #bar { z-index: 5; }
 
       #title-wrap {
         position: absolute; top: 300px; left: var(--safe-x); right: var(--safe-x);
@@ -42,7 +51,7 @@
       #title b { color: var(--accent); font-weight: 800; }
 
       #caption {
-        position: absolute; top: 1310px; left: var(--safe-x); right: var(--safe-x); height: 190px;
+        position: absolute; top: 1310px; left: var(--safe-x); right: var(--safe-right); height: 190px;
         display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 22px;
         font-size: 76px; font-weight: 900; color: var(--ink); text-align: center; line-height: 1.05;
         -webkit-text-stroke: 3px rgba(0, 0, 0, 0.85); paint-order: stroke fill;
@@ -59,7 +68,7 @@
                              text-shadow: none; }
 
       /* minimal: frase curta, peso menor, mais baixa, sem contorno pesado */
-      .style-minimal #caption { top: 1420px; font-size: 58px; font-weight: 700; -webkit-text-stroke: 0;
+      .style-minimal #caption { top: 1330px; font-size: 58px; font-weight: 700; -webkit-text-stroke: 0;
                                 text-shadow: 0 3px 14px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9); }
 
       #bar { position: absolute; left: 0; top: 0; height: 10px; width: 1080px; background: var(--accent);
@@ -71,6 +80,7 @@
          data-width="1080" data-height="1920">
       <video id="base" class="clip" src="assets/base.mp4" muted playsinline
              data-start="0" data-duration="__DURATION__" data-track-index="0"></video>
+<!--__BROLL__-->
       <audio id="voice" src="assets/audio.m4a" data-start="0" data-duration="__DURATION__"
              data-track-index="1" data-volume="1"></audio>
       <div id="title-wrap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2">
@@ -97,6 +107,33 @@
 
       tl.fromTo("#title-wrap", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.05);
       tl.to("#bar", { scaleX: 1, duration: CLIP.duration, ease: "none" }, 0);
+      if (CLIP.caption_top) box.style.top = CLIP.caption_top + "px";
+      if (CLIP.video_box) {  // slide cheio de texto: vídeo vira cartão acima da legenda
+        const vb = CLIP.video_box, vw = Math.round(vb.height * 9 / 16);
+        Object.assign(document.getElementById("base").style, {
+          top: vb.top + "px", height: vb.height + "px", width: vw + "px", left: Math.round((1080 - vw) / 2) + "px",
+          borderRadius: "28px", boxShadow: "0 20px 60px rgba(0,0,0,0.6)" });
+        document.body.style.background = "var(--panel)";
+      }
+      if (CLIP.title_until === 0) document.getElementById("title-wrap").style.display = "none";
+      else if (CLIP.title_until) {
+        tl.to("#title-wrap", { opacity: 0, y: -20, duration: 0.35, ease: "power2.in" }, CLIP.title_until);
+      }
+
+      // zoom: troca seca nas emendas (dur 0) e empurrão suave nas palavras de ênfase
+      const base = document.getElementById("base");
+      if (CLIP.zoom_origin) base.style.transformOrigin = CLIP.zoom_origin;
+      tl.set(base, { scale: 1 }, 0);
+      (CLIP.zooms || []).forEach((k) => {
+        if (k.dur > 0) tl.to(base, { scale: k.scale, duration: k.dur, ease: "power2.out" }, k.t / 1000);
+        else tl.set(base, { scale: k.scale }, k.t / 1000);
+      });
+      document.querySelectorAll(".broll").forEach((el) => {
+        const s = parseFloat(el.dataset.start), d = parseFloat(el.dataset.duration);
+        tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, s);
+        tl.to(el, { opacity: 0, duration: 0.2, ease: "none" }, s + d - 0.2);
+        if (el.classList.contains("broll-image")) tl.fromTo(el, { scale: 1 }, { scale: 1.06, duration: d, ease: "none" }, s);
+      });
 
       CLIP.groups.forEach((g) => {
         const el = document.createElement("div");

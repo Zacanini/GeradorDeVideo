@@ -14,7 +14,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 |---|---|---|
 | `.\studio doctor` | Verifica FFmpeg, Chromium, HyperFrames, Whisper, RAM, disco | segundos |
 | `.\studio new <slug> --source inbox/<arquivo> --rights confirmed\|test-only` | Cria `projects/<slug>/`, copia o original para `source/` (somente leitura) | cópia do arquivo |
-| `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
+| `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160] [--mode short-polish]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
 | `.\studio transcribe <slug> --start 5:00 --end 7:00 [--model large-v3]` | Trecho → `analysis/bench/`. Use large-v3 para legenda final de um corte | large-v3 ≈ 5× tempo real |
@@ -23,6 +23,8 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio captions <slug> [--clip id]` | Legenda large-v3 só nos clips do `plan/edit_plan.json` | ~5× a duração dos clips (reaproveita se só mover o corte) |
 | `.\studio draft <slug> [--clip id] [--quality draft]` | Enquadra 9:16 (FFmpeg), compõe legenda/título (HyperFrames), QC + folha de contato | ~3,5 min por clip de 45 s |
 | `.\studio framing <slug> [--clip id] [--force]` | Com `"framing": "face-auto"` no plano: decide por cena rosto (recorte) × blur-fill → `plan/clips/<id>/framing.json` | ~5 s por clip |
+| `.\studio polish <slug>` | short-polish: cria o plano (vídeo todo), legenda large-v3 e calcula `remove` (pausas, vícios, repetições) | ~5× a duração do vídeo (1ª vez) |
+| `.\studio compare <slug> [--clip id]` | Vídeo antes/depois lado a lado → `output/<clip>_antes_depois.mp4` | ~10 s por clip |
 | `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
 | `.\studio models list` / `models pull <nome>` | Modelos locais / download (rede: **pedir aprovação**) | GBs |
 | `.\studio status <slug>` | Etapas concluídas, tempos, RAM | instantâneo |
@@ -52,14 +54,32 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
    apresentar ao usuário. Saídas: `output/<clip>.mp4` + `.srt`.
 9. Apresente os cortes ao usuário para revisão humana. Nunca publique.
 
+## Fluxo short-polish (vídeo curto cru → editado)
+
+1. `.\studio new <slug> --source inbox/<arquivo> --mode short-polish --rights ...` (ou `fetch ... --mode short-polish`).
+2. `.\studio ingest <slug>` → `.\studio polish <slug>`: confira `by_reason`, `before_s`/`after_s` e as palavras
+   cortadas. O plano já vem com `face-auto`, `karaoke` e `zoom: auto`.
+3. Edite `title` (curto, com `*destaque*`) e, se algum corte estiver errado, apague o item de `remove`.
+4. `.\studio draft <slug>` → leia `qc.json` (`layout.safe_zones`, `layout.face`, `finish`) e o contact sheet.
+5. `.\studio compare <slug>` para mostrar o antes/depois ao usuário.
+
 ## Acabamento (Fase 2)
 
 - **Enquadramento**: `"framing": "face-auto"` no `edit_plan.json` recorta no rosto nas cenas com apresentador
   e mantém blur-fill em drone/paisagem. Rode `.\studio framing <slug>` e confira a lista de cenas; para corrigir,
   edite `mode` (`face`/`blur`) ou `cx` (0–1, centro do recorte) em `plan/clips/<id>/framing.json` e rode `draft`.
-- **Legenda**: `"caption_style"`: `word-highlight` (padrão), `karaoke` (2 palavras, caixa alta, pílula) ou
+- **Legenda**: `"caption_style"`: `karaoke` (padrão; 2 palavras, caixa alta, pílula), `word-highlight` (3 palavras) ou
   `minimal` (frase curta discreta). Pode ser definido por clip para sobrescrever o do plano.
-- **Marca**: `"brand": "<nome>"` usa `brands/<nome>.json` (cores e fonte). Veja `brands/README.md`.
+- **Marca**: `"brand": "<nome>"` usa `brands/<nome>.json` (cores, fonte, `look`, `lut`). Veja `brands/README.md`.
+- **Cortes internos**: `remove: [{start_ms, end_ms, reason}]` em ms do original; vale em qualquer modo.
+- **Zoom**: `"zoom": "auto"` → punch-in alternado nas emendas + empurrão suave nas palavras mais fortes.
+- **Cor**: `"color": "auto"` (padrão) corrige exposição/saturação de leve; `"off"` desliga.
+- **Áudio**: `"audio_cleanup": "light"` (padrão) tira ruído; `"music": "library/music/x.mp3"` + `"music_db": -20`
+  (a trilha abaixa sozinha sob a fala). Só mídia com `<arquivo>.license.json` (veja `library/README.md`).
+- **B-roll**: no clip, `"broll": [{"file": "library/broll/x.mp4", "at_ms": 8000, "duration_ms": 3000, "layout": "full"|"pip"}]`
+  (tempos na linha final, depois dos cortes).
+- **QC**: `text_in_safe_zones` (caixas reais medidas no Chrome contra topo/rodapé/botões do TikTok/Reels/Shorts) e
+  `face_clear_of_text`. Se falhar, encurte o título/legenda ou ajuste o corte; não desligue o check.
 - Pedidos do usuário como "estilo karaoke", "sem recorte no rosto", "cor da marca X" viram esses campos.
 
 ## Regras de economia de tokens

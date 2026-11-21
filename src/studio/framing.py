@@ -114,6 +114,9 @@ def plan_shots(boundaries: list[int], samples: list[dict], dur_ms: int) -> list[
         cx = statistics.median(f["cx"] for f in faces) if faces else 0.5
         shot = {"start_ms": a, "end_ms": b, "mode": "face" if face else "blur", "cx": round(cx, 3),
                 "face_ratio": round(ratio, 2)}
+        if faces:  # altura do rosto no quadro: usada no QC (rosto x título/legenda) e na origem do zoom
+            shot["cy"] = round(statistics.median(f["cy"] for f in faces), 3)
+            shot["fh"] = round(statistics.median(f["h"] for f in faces), 3)
         prev = shots[-1] if shots else None
         if prev and prev["mode"] == shot["mode"] and (shot["mode"] == "blur" or abs(prev["cx"] - shot["cx"]) <= MERGE_CX):
             prev["end_ms"] = b  # mesma composição: uma cena só (menos troca de enquadramento)
@@ -157,11 +160,12 @@ def blur_fill_chain(inp: str, out: str, W: int, H: int) -> str:
             f"[bfbg][bffg]overlay=(W-w)/2:(H-h)/2{out}")
 
 
-def build_filter(framing: dict | None, W: int, H: int, fps: int) -> str:
-    """Filtro completo [0:v] -> [v]. Sem cenas de rosto: blur-fill puro."""
+def build_filter(framing: dict | None, W: int, H: int, fps: int, pre: str = "") -> str:
+    """Filtro completo [0:v] -> [v]. Sem cenas de rosto: blur-fill puro. `pre`: correção de cor antes de tudo."""
+    pre = f"{pre}," if pre else ""
     faces = [s for s in (framing or {}).get("shots", []) if s["mode"] == "face"]
     if not faces:
-        return blur_fill_chain(f"[0:v]fps={fps},", "[bf]", W, H) + ";[bf]format=yuv420p[v]"
+        return blur_fill_chain(f"[0:v]fps={fps},{pre}", "[bf]", W, H) + ";[bf]format=yuv420p[v]"
     src_w, src_h = framing["source_size"]
     ow, oh = (W, H) if framing.get("layout") == "full" else (W, W * 5 // 4)
     crop_h = src_h
@@ -173,7 +177,7 @@ def build_filter(framing: dict | None, W: int, H: int, fps: int) -> str:
         x = min(max(int(s["cx"] * src_w - crop_w / 2), 0), src_w - crop_w)
         expr = f"if(between(t\\,{s['start_ms'] / 1000:.3f}\\,{s['end_ms'] / 1000 - 0.001:.3f})\\,{x}\\,{expr})"
     enable = "+".join(f"between(t\\,{s['start_ms'] / 1000:.3f}\\,{s['end_ms'] / 1000 - 0.001:.3f})" for s in faces)
-    return (f"[0:v]fps={fps},split=2[src_bf][src_fc];"
+    return (f"[0:v]fps={fps},{pre}split=2[src_bf][src_fc];"
             + blur_fill_chain("[src_bf]", "[bf]", W, H) + ";"
             f"[src_fc]crop={crop_w}:{crop_h}:{expr}:(ih-{crop_h})/2,"
             f"scale={ow}:{oh}:flags=lanczos,unsharp=5:5:0.6,setsar=1[fc];"

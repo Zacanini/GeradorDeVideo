@@ -110,6 +110,23 @@ class Transcript(_Model):
 
 
 # ── plan/edit_plan.json ───────────────────────────────────────────────────────
+class Cut(_Model):
+    """Trecho removido de dentro do clip (ms do original). Gerado por `studio polish`; editável."""
+    start_ms: int = Field(ge=0)
+    end_ms: int = Field(gt=0)
+    reason: str = Field("", description="pausa | vicio:<palavra> | repeticao:<palavra> | manual")
+
+
+class BRoll(_Model):
+    """Inserção de B-roll licenciado. `file` relativo à raiz do repositório (ex.: library/broll/x.mp4),
+    com licença em `<arquivo>.license.json`. Tempos na linha do tempo FINAL do clip (depois dos cortes)."""
+    file: str
+    at_ms: int = Field(ge=0)
+    duration_ms: int = Field(gt=0, le=15_000)
+    source_in_ms: int = Field(0, ge=0, description="de onde começar dentro do arquivo de B-roll")
+    layout: Literal["full", "pip"] = "full"
+
+
 class Clip(_Model):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,40}$")
     source_in_ms: int = Field(ge=0)
@@ -121,6 +138,8 @@ class Clip(_Model):
     status: Literal["planned", "approved", "rejected", "rendered"] = "planned"
     caption_style: Literal["word-highlight", "karaoke", "minimal"] | None = Field(
         None, description="sobrescreve o estilo de legenda do plano só neste clip")
+    remove: list[Cut] = Field([], description="trechos cortados de dentro do clip (pausas, vícios, repetições)")
+    broll: list[BRoll] = []
 
 
 class EditPlan(_Model):
@@ -131,7 +150,15 @@ class EditPlan(_Model):
         "blur-fill", description="blur-fill: 16:9 sobre fundo desfocado; face-auto: recorte no rosto por cena, blur-fill nas cenas sem rosto (decisão em plan/clips/<id>/framing.json)")
     caption_style: Literal["word-highlight", "karaoke", "minimal"] = Field(
         "karaoke", description="padrão karaoke (escolhido pelo usuário em 2026-11-21); word-highlight: 3 palavras, falada em destaque; karaoke: 2 palavras em caixa alta com pílula; minimal: frase curta discreta")
-    brand: str | None = Field(None, description="nome de brands/<nome>.json (cores e fonte); None = padrão")
+    brand: str | None = Field(None, description="nome de brands/<nome>.json (cores, fonte, look, lut); None = padrão")
+    zoom: Literal["off", "auto"] = Field(
+        "off", description="auto: punch-in alternado a cada corte interno + zoom suave nas palavras de ênfase")
+    color: Literal["off", "auto"] = Field(
+        "auto", description="auto: correção leve de exposição/saturação medida no trecho + look/LUT da marca")
+    audio_cleanup: Literal["off", "light"] = Field(
+        "light", description="light: passa-alta 80 Hz + redução de ruído adaptativa (afftdn)")
+    music: str | None = Field(None, description="trilha licenciada (ex.: library/music/x.mp3, com .license.json); abaixa sozinha sob a fala")
+    music_db: float = Field(-20.0, ge=-40, le=-6, description="volume da trilha relativo à voz, em dB")
     loudness_target_lufs: float = -14.0
     true_peak_dbtp: float = -1.5
     pad_in_ms: int = 150

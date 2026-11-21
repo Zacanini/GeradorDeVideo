@@ -1,5 +1,49 @@
 {
   "$defs": {
+    "BRoll": {
+      "additionalProperties": false,
+      "description": "Inserção de B-roll licenciado. `file` relativo à raiz do repositório (ex.: library/broll/x.mp4),\ncom licença em `<arquivo>.license.json`. Tempos na linha do tempo FINAL do clip (depois dos cortes).",
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "at_ms": {
+          "minimum": 0,
+          "title": "At Ms",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "exclusiveMinimum": 0,
+          "maximum": 15000,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "source_in_ms": {
+          "default": 0,
+          "description": "de onde começar dentro do arquivo de B-roll",
+          "minimum": 0,
+          "title": "Source In Ms",
+          "type": "integer"
+        },
+        "layout": {
+          "default": "full",
+          "enum": [
+            "full",
+            "pip"
+          ],
+          "title": "Layout",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "at_ms",
+        "duration_ms"
+      ],
+      "title": "BRoll",
+      "type": "object"
+    },
     "Clip": {
       "additionalProperties": false,
       "properties": {
@@ -74,6 +118,23 @@
           "default": null,
           "description": "sobrescreve o estilo de legenda do plano só neste clip",
           "title": "Caption Style"
+        },
+        "remove": {
+          "default": [],
+          "description": "trechos cortados de dentro do clip (pausas, vícios, repetições)",
+          "items": {
+            "$ref": "#/$defs/Cut"
+          },
+          "title": "Remove",
+          "type": "array"
+        },
+        "broll": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/BRoll"
+          },
+          "title": "Broll",
+          "type": "array"
         }
       },
       "required": [
@@ -84,6 +145,34 @@
         "rationale"
       ],
       "title": "Clip",
+      "type": "object"
+    },
+    "Cut": {
+      "additionalProperties": false,
+      "description": "Trecho removido de dentro do clip (ms do original). Gerado por `studio polish`; editável.",
+      "properties": {
+        "start_ms": {
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "end_ms": {
+          "exclusiveMinimum": 0,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "reason": {
+          "default": "",
+          "description": "pausa | vicio:<palavra> | repeticao:<palavra> | manual",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_ms",
+        "end_ms"
+      ],
+      "title": "Cut",
       "type": "object"
     }
   },
@@ -135,8 +224,59 @@
         }
       ],
       "default": null,
-      "description": "nome de brands/<nome>.json (cores e fonte); None = padrão",
+      "description": "nome de brands/<nome>.json (cores, fonte, look, lut); None = padrão",
       "title": "Brand"
+    },
+    "zoom": {
+      "default": "off",
+      "description": "auto: punch-in alternado a cada corte interno + zoom suave nas palavras de ênfase",
+      "enum": [
+        "off",
+        "auto"
+      ],
+      "title": "Zoom",
+      "type": "string"
+    },
+    "color": {
+      "default": "auto",
+      "description": "auto: correção leve de exposição/saturação medida no trecho + look/LUT da marca",
+      "enum": [
+        "off",
+        "auto"
+      ],
+      "title": "Color",
+      "type": "string"
+    },
+    "audio_cleanup": {
+      "default": "light",
+      "description": "light: passa-alta 80 Hz + redução de ruído adaptativa (afftdn)",
+      "enum": [
+        "off",
+        "light"
+      ],
+      "title": "Audio Cleanup",
+      "type": "string"
+    },
+    "music": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "trilha licenciada (ex.: library/music/x.mp3, com .license.json); abaixa sozinha sob a fala",
+      "title": "Music"
+    },
+    "music_db": {
+      "default": -20.0,
+      "description": "volume da trilha relativo à voz, em dB",
+      "maximum": -6,
+      "minimum": -40,
+      "title": "Music Db",
+      "type": "number"
     },
     "loudness_target_lufs": {
       "default": -14.0,
