@@ -31,9 +31,10 @@
 
       /* fundo: gradiente + manchas de luz que se movem devagar + grade de pontos */
       #bg { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 0%, var(--bg2), var(--bg1) 70%); }
-      .blob { position: absolute; width: 900px; height: 900px; border-radius: 50%; filter: blur(140px); opacity: 0.35; }
-      #blob1 { background: var(--accent); left: -300px; top: 200px; }
-      #blob2 { background: #4f7cff; right: -350px; top: 1000px; opacity: 0.28; }
+      /* manchas de luz: gradiente radial (sem filter: blur, que custa caro no render por software) */
+      .blob { position: absolute; width: 1500px; height: 1500px; border-radius: 50%; opacity: 0.30; }
+      #blob1 { background: radial-gradient(circle, var(--accent) 0%, transparent 62%); left: -600px; top: -100px; }
+      #blob2 { background: radial-gradient(circle, #4f7cff 0%, transparent 62%); right: -650px; top: 700px; opacity: 0.26; }
       #dots { position: absolute; inset: 0; opacity: 0.10;
               background-image: radial-gradient(rgba(255,255,255,0.9) 1.5px, transparent 1.6px);
               background-size: 44px 44px; }

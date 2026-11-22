@@ -50,6 +50,9 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 031 | Callouts animados (lower-third, keyword, counter) no template, decididos pelo agente | GSAP puro, sem registry: determinístico e leve. Tempos em ms do original (como `remove`, B-roll e transcript), remapeados pelos cortes. Keyword/counter escolhem altura fora do rosto da cena (framing.json `cy`/`fh`). |
 | 032 | Legenda já gravada no original: faixa desfocada (`backdrop-filter`) + nossa legenda por cima | Detecção automática só quando há UMA faixa baixa de texto presente em ≥ 30% dos quadros (não confunde com slide); senão o agente define `cover_band`. Custo: render ~2× mais lento (desfoque em software). |
 | 033 | `fetch` limita resolução pelo lado menor (`-S res:N`) | Vídeo vertical 4K tem altura 3840: filtrar por `height<=2160` descartava o 4K. |
+| 034 | Narração: **Kokoro-82M** via `kokoro-onnx` (Python), não pelo `hyperframes tts` | É o mesmo motor que o HyperFrames usa, mas chamado direto: cache por cena (hash de texto+voz+velocidade), controle de pt-br e sem depender do cache em `~/.cache` (efêmero no container). Modelo no volume `/models/kokoro` (`kokoro-v1.0.onnx` sha256 `7d5df8ec…a6c5`, `voices-v1.0.bin` sha256 `bca610b8…f7d`), sobrevive a rebuilds. Tempos das palavras: Whisper turbo na narração limpa. |
+| 035 | Vídeo do zero = roteiro por cenas (`plan/script.json`) + template `explainer-v1` | O agente escreve cenas com narração, visual tipado e fontes; o render é determinístico. Itens de lista entram quando a narração fala a palavra deles. Storyboard (Chrome, um quadro por cena) antes de narrar, para aprovação barata. |
+| 036 | Sem `filter: blur` grande em elementos animados | Render por software (WSL sem GPU): manchas com `blur(140px)` deixaram o render em 9× o tempo real; gradiente radial dá o mesmo visual a 2×. Vale também para `backdrop-filter` (faixa sobre legenda gravada). |
 | 008 | Laya adiada para Fase 4 | Requer torch + modelo 0.8B por padrão, PT-BR ~0.50 em benchmark próprio do projeto, não reduz tokens por si. Só entra após benchmark com golden set. |
 | 009 | Versões fixadas e atualização deliberada | HyperFrames é pré-1.0 com releases quase diárias. |
 | 010 | `AGENTS.md` como fonte única; `CLAUDE.md` importa | Evita divergência entre Codex e Claude Code. |
@@ -73,6 +76,8 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | pydantic | `2.14.4` | idem |
 | GSAP | `3.15.0` | Dockerfile (`GSAP_VERSION`) |
 | yt-dlp | `2026.10.26` (+ `yt-dlp-ejs 0.8.0`) | `requirements.txt` / `requirements.lock` |
+| kokoro-onnx | `0.6.1` (+ `soundfile 0.13.1`, `espeakng-loader 0.2.4`) | `requirements.txt` / `requirements.lock` |
+| Kokoro-82M | `v1.0` (onnx + voices) | volume `/models/kokoro`, sha256 no ADR-034 |
 | OpenCV (headless) | `4.11.0.86` | `requirements.txt` / `requirements.lock` |
 | Detector de rosto | YuNet `face_detection_yunet_2023mar.onnx` (sha256 verificado, 230 KB) | Dockerfile (`YUNET_URL`) |
 | Modelos Whisper | `Systran/faster-whisper-large-v3` (2,88 GB), `large-v3-turbo` (1,51 GB) | volume `models` |

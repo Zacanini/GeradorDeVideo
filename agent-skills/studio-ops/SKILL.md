@@ -24,6 +24,10 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio draft <slug> [--clip id] [--quality draft]` | Enquadra 9:16 (FFmpeg), compõe legenda/título (HyperFrames), QC + folha de contato | ~3,5 min por clip de 45 s |
 | `.\studio framing <slug> [--clip id] [--force]` | Com `"framing": "face-auto"` no plano: decide por cena rosto (recorte) × blur-fill → `plan/clips/<id>/framing.json` | ~5 s por clip |
 | `.\studio polish <slug>` | short-polish: cria o plano (vídeo todo), legenda large-v3 e calcula `remove` (pausas, vícios, repetições) | ~5× a duração do vídeo (1ª vez) |
+| `.\studio brief <slug> --title "..."` | Projeto de vídeo do zero (roteiro em `plan/script.json`) | instantâneo |
+| `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
+| `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
+| `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |
 | `.\studio compare <slug> [--clip id]` | Vídeo antes/depois lado a lado → `output/<clip>_antes_depois.mp4` | ~10 s por clip |
 | `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
 | `.\studio models list` / `models pull <nome>` | Modelos locais / download (rede: **pedir aprovação**) | GBs |
@@ -62,6 +66,19 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 3. Edite `title` (curto, com `*destaque*`) e, se algum corte estiver errado, apague o item de `remove`.
 4. `.\studio draft <slug>` → leia `qc.json` (`layout.safe_zones`, `layout.face`, `finish`) e o contact sheet.
 5. `.\studio compare <slug>` para mostrar o antes/depois ao usuário.
+
+## Fluxo brief-to-video (vídeo do zero, Fase 3)
+
+1. `.\studio brief <slug> --title "..."` cria o projeto (sem vídeo de origem).
+2. Pesquise o tema e anote fontes rastreáveis (título, editora, URL, data de acesso). Fato sem fonte não entra.
+3. Escreva `plan/script.json` (schema `contracts/script.schema.json`): 6–12 cenas de 4–12 s, cada uma com
+   `narration` (frases curtas, números por extenso), `visual` (`title`, `kinetic`, `bullets`, `stat`, `quote`,
+   `image`, `compare`; `*palavra*` = destaque) e `sources`. Para `bullets`/`compare`, cada item deve repetir
+   uma palavra (≥ 4 letras) que a narração fala, assim o item aparece no instante em que é dito.
+4. `.\studio storyboard <slug>` → olhe `previews/storyboard.png` e ajuste antes de narrar (barato).
+5. `.\studio narrate <slug>` (Kokoro pt-br; voz `pf_dora`, `pm_alex` ou `pm_santa`; cache por cena).
+6. `.\studio produce <slug>` → `output/<slug>.mp4`, `.srt`, `creditos.txt`, `qc.json`, contact sheet.
+   `facts_have_sources` falha se uma cena `stat`/`quote` não tiver fonte.
 
 ## Acabamento (Fase 2)
 
