@@ -38,7 +38,7 @@ body.look-cinema .photo::after { content: ""; position: absolute; inset: 0; poin
                                  background: linear-gradient(rgba(96, 54, 22, 0.14), rgba(50, 26, 10, 0.26)); }
 body.look-cinema .back img { filter: sepia(0.35) saturate(0.7); }
 body.look-cinema .back::after { background: radial-gradient(90% 90% at 50% 50%, rgba(14, 9, 6, 0.62), rgba(10, 6, 4, 0.9)); }
-body.look-cinema .lower { left: 0; right: 0; bottom: auto; top: 42%; max-width: none; text-align: center; }
+body.look-cinema .lower { left: 160px; right: 160px; bottom: auto; top: 42%; max-width: none; text-align: center; }
 body.look-cinema .lower .tag { background: none; color: var(--ink); font-family: var(--serif); font-weight: 400; font-size: 96px;
                                line-height: 1.05; padding: 0; text-shadow: 0 4px 34px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.6); }
 body.look-cinema .lower .line { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 46px; color: var(--ink);
@@ -57,3 +57,5 @@ body.look-cinema #vign { background: radial-gradient(115% 95% at 50% 50%, transp
 .scr { position: absolute; top: 0; bottom: 0; width: 1.5px; opacity: 0; background: rgba(255, 238, 214, 0.22); }
 body.look-cinema #chap { font-family: var(--serif); font-style: italic; }
 body.look-cinema #chap b { font-style: normal; background: none; color: var(--accent); padding: 0; letter-spacing: 0.08em; }
+body.look-cinema #finale { font-family: var(--serif); font-weight: 700; letter-spacing: 0.04em; }
+body.look-cinema #finale .fin-outro { font-style: italic; text-transform: none; font-weight: 400; letter-spacing: 0; }
