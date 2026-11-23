@@ -84,3 +84,43 @@ def test_license_filter(short, ok):
 def test_tidy_author_strips_wiki_signature():
     assert tidy_author("Coldeel ( talk ) 23:07, 26 March 2009 (UTC)") == "Coldeel"
     assert tidy_author("  Thomas   Cole ") == "Thomas Cole"
+
+
+def test_sfx_events_follow_scenes():
+    from studio.sfx import events
+
+    script = Script(project="t", title="T", format="wide", scenes=[
+        {"id": "a", "narration": "x", "visual": {"kind": "title", "heading": "T"}},
+        {"id": "b", "narration": "", "visual": {"kind": "chapter", "heading": "C"}},
+        {"id": "c", "narration": "x", "visual": {"kind": "image", "file": "f.jpg", "images": ["g.jpg"]}},
+        {"id": "d", "narration": "x", "visual": {"kind": "stat", "value": 5}},
+    ])
+    tl = [{"id": "a", "start_ms": 0, "dur_ms": 4000}, {"id": "b", "start_ms": 4000, "dur_ms": 2700},
+          {"id": "c", "start_ms": 6700, "dur_ms": 6000}, {"id": "d", "start_ms": 12700, "dur_ms": 3000}]
+    ev = events(script, tl, [])
+    assert (150, "boom") in ev                                   # abertura
+    assert (3450, "riser") in ev and (4450, "boom") in ev        # capítulo
+    assert (6200, "whoosh") in ev and (9350, "swish") in ev      # foto + 2º plano no meio da fala
+    assert (12700, "swish") in ev and (12900, "hit") in ev       # número
+    assert ev == sorted(ev)
+
+
+def test_sfx_mix_runs_in_ffmpeg(tmp_path):
+    from studio.media import run_ffmpeg
+    from studio.sfx import mix
+
+    voice = tmp_path / "v.wav"
+    run_ffmpeg(["-f", "lavfi", "-i", "sine=f=220:d=3", "-ar", "48000", str(voice)], tmp_path / "log")
+    info = mix(voice, [(0, "boom"), (500, "tick"), (900, "tick"), (1200, "whoosh")], -16, tmp_path / "o.wav",
+               tmp_path / "log")
+    assert info["events"] == 4 and info["by_kind"]["tick"] == 2
+    assert (tmp_path / "o.wav").stat().st_size > 48000 * 2 * 2
+
+
+def test_chunks_split_long_sentences():
+    from studio.tts_workers.common import chunks
+
+    text = "Frase curta. " + ", ".join(["trecho longo de teste"] * 20) + "."
+    parts = chunks(text, max_chars=120)
+    assert parts[0] == "Frase curta."
+    assert all(len(p) <= 120 for p in parts) and len(parts) > 2

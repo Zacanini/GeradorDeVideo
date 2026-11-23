@@ -60,11 +60,14 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
     ids = set(seg["ids"])
     idx = [i for i, sc in enumerate(script.scenes) if sc.id in ids]
     by_id = {t["id"]: t for t in timeline}
+    before = script.scenes[:idx[0]]
     counters = {"chapter": (seg["chapter"]["n"] - 1) if seg["chapter"] else 0,
-                "image": sum(1 for sc in script.scenes[:idx[0]] if sc.visual.kind == "image")}
+                "image": sum(1 for sc in before if sc.visual.kind == "image"),
+                "bleed": sum(1 for sc in before if _bleed(sc.visual))}
     scenes = [scene_item(project, script, i, by_id[script.scenes[i].id], words, comp, counters, shift) for i in idx]
     for a, b in zip(scenes, scenes[1:]):
         a["next_bleed"] = (b["kind"] == "image" and b["layout"] != "card") or b["kind"] == "map"
+    backs = backdrops(project, script, idx, scenes, comp) if script.backdrops == "auto" else []
     shift_ms = seg["f0"] * 1000 / FPS
     groups = []
     if words and script.caption_style != "none":
@@ -75,8 +78,50 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
                                "words": [{"text": w["text"], "start_ms": round(w["start_ms"] - shift_ms),
                                           "end_ms": round(w["end_ms"] - shift_ms)} for w in g["words"]]})
     return {"duration": round(seg["frames"] / FPS, 6), "offset": round(shift, 6), "total": total_ms / 1000,
-            "style": script.caption_style, "brand": brand, "chapter": seg["chapter"], "scenes": scenes,
+            "style": script.caption_style, "brand": brand, "chapter": seg["chapter"], "scenes": scenes, "backs": backs,
             "groups": groups, "title": script.title}
+
+
+def _bleed(v) -> bool:
+    return (v.kind == "image" and v.layout == "full") or v.kind == "map"
+
+
+def backdrops(project: Project, script: Script, idx: list[int], scenes: list[dict], comp: Path) -> list[dict]:
+    """Foto escurecida atrás das cenas de texto: a última foto vista no capítulo (ou a próxima, no início).
+    Cenas seguidas com a mesma foto viram uma camada só (sem piscar entre elas)."""
+    from studio.brief import MOTIONS, _media
+
+    photos = []  # (posição no segmento, arquivo)
+    for j, i in enumerate(idx):
+        v = script.scenes[i].visual
+        if v.kind == "image":
+            photos.append((j, (v.images or [v.file])[-1] if v.layout == "full" else v.file))
+    runs: list[dict] = []
+    for j, i in enumerate(idx):
+        v = script.scenes[i].visual
+        if _bleed(v):
+            continue
+        if v.backdrop == "none":
+            f = None
+        elif v.backdrop:
+            f = v.backdrop
+        else:
+            prev = [p for p in photos if p[0] < j]
+            nxt = [p for p in photos if p[0] > j]
+            f = prev[-1][1] if prev else (nxt[0][1] if nxt else None)
+        if not f:
+            continue
+        sc = scenes[j]
+        last = runs[-1] if runs else None
+        if last and last["file"] == f and abs(last["start"] + last["dur"] - sc["start"]) < 0.05:
+            last["dur"] = round(sc["start"] + sc["dur"] - last["start"], 4)
+        else:
+            runs.append({"file": f, "start": sc["start"], "dur": sc["dur"]})
+    for k, r in enumerate(runs):
+        r["image"] = _media(project, r.pop("file"), comp)
+        r["motion"] = MOTIONS[(k + 1) % len(MOTIONS)]
+        r["focus"] = None
+    return runs
 
 
 def _write(comp: Path, data: dict) -> None:
@@ -103,7 +148,7 @@ FIT_JS = r"""
     const lim = bleed ? [20, 20, 1900, 895] : [40, 100, 1880, 890];
     const pick = bleed ? sc.querySelectorAll(".lower, .pl, .credit") : sc.querySelectorAll("*");
     for (const el of pick) {
-      if (el.classList.contains("wipe") || el.closest(".photo") || el.closest(".card")) continue;
+      if (el.classList.contains("wipe") || el.classList.contains("flash") || el.closest(".photo") || el.closest(".card")) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if (r.left < lim[0] || r.top < lim[1] || r.right > lim[2] || r.bottom > lim[3]) {
@@ -242,7 +287,8 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")), **media_hash}
     brand = _brand(script.brand)
-    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 1, "brand": brand}
+    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 2, "brand": brand,
+              "sfx": sha256_file(Path(__file__).with_name("sfx.py")) if script.sfx else None}
     tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": __import__("os").environ.get("HYPERFRAMES_VERSION", "?")}
     key = cache_key(inputs, params, tools)
     out = project.path("output", f"{slug}.mp4")
@@ -261,7 +307,14 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         audio = work / "audio.m4a"
         mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
-        audio_info = build_audio(mix, narration, 0, total, audio, log)
+        voice_src, sfx_info = narration, None
+        if script.sfx:
+            from studio import sfx
+
+            voice_src = work / "narration_sfx.wav"
+            sfx_info = sfx.mix(narration, sfx.events(script, timeline, words), script.sfx_db, voice_src, log)
+        audio_info = build_audio(mix, voice_src, 0, total, audio, log)
+        audio_info["sfx"] = sfx_info
 
         cache_dir = project.scratch("segments")
         cache_dir.mkdir(parents=True, exist_ok=True)

@@ -105,6 +105,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("slug")
     p.add_argument("--chapter", type=int, default=None, help="wide: só este capítulo (1 = o primeiro)")
 
+    p = sub.add_parser("voices", help="Teste cego de vozes: mesmo texto em vários motores -> previews/vozes/.")
+    vsub = p.add_subparsers(dest="voices_cmd", required=True)
+    q = vsub.add_parser("test")
+    q.add_argument("slug")
+    q.add_argument("--text", default=None)
+    q.add_argument("--voices", default=None, help="lista motor:voz separada por vírgula (ex.: kokoro:pm_alex,qwen:Ryan)")
+
     p = sub.add_parser("images", help="Imagens do Wikimedia Commons com licença livre registrada.")
     isub = p.add_subparsers(dest="images_cmd", required=True)
     q = isub.add_parser("search", help="Lista candidatas e monta previews/images_<consulta>.png numerada.")
@@ -112,6 +119,7 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("query")
     q.add_argument("--limit", type=int, default=12)
     q.add_argument("--min-width", type=int, default=1200)
+    q.add_argument("--free-only", action="store_true", help="só domínio público/CC0/CC BY/CC BY-SA")
     q = isub.add_parser("get", help="Baixa 'File:...' para assets/media/<nome> + .license.json.")
     q.add_argument("slug")
     q.add_argument("title")
@@ -229,11 +237,16 @@ def main(argv: list[str] | None = None) -> int:
             from studio.brief import storyboard
 
             _emit(storyboard(args.slug, chapter=args.chapter))
+        elif args.command == "voices":
+            from studio.voices import DEFAULT_TEXT, voice_test
+
+            _emit(voice_test(args.slug, text=args.text or DEFAULT_TEXT,
+                             voices=args.voices.split(",") if args.voices else None))
         elif args.command == "images":
             from studio import images
 
             if args.images_cmd == "search":
-                _emit(images.search(args.slug, args.query, limit=args.limit, min_width=args.min_width))
+                _emit(images.search(args.slug, args.query, limit=args.limit, min_width=args.min_width, free_only=args.free_only))
             else:
                 _emit(images.get(args.slug, args.title, args.name))
         elif args.command == "narrate":

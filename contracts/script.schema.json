@@ -366,6 +366,28 @@
           ],
           "title": "Layout",
           "type": "string"
+        },
+        "images": {
+          "default": [],
+          "description": "image full (wide): fotos extras na mesma fala; a cena vira vários planos de ~3–4 s com fusão (ritmo de documentário)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Images",
+          "type": "array"
+        },
+        "backdrop": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "wide, cenas de texto: foto de fundo escurecida (arquivo licenciado) ou 'none'; vazio = automático (foto mais próxima do capítulo)",
+          "title": "Backdrop"
         }
       },
       "required": [
@@ -441,6 +463,30 @@
       ],
       "title": "Caption Style",
       "type": "string"
+    },
+    "backdrops": {
+      "default": "auto",
+      "description": "wide: foto escurecida atrás das cenas de texto",
+      "enum": [
+        "auto",
+        "off"
+      ],
+      "title": "Backdrops",
+      "type": "string"
+    },
+    "sfx": {
+      "default": true,
+      "description": "wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio",
+      "title": "Sfx",
+      "type": "boolean"
+    },
+    "sfx_db": {
+      "default": -16.0,
+      "description": "volume base dos efeitos sonoros",
+      "maximum": 0,
+      "minimum": -40,
+      "title": "Sfx Db",
+      "type": "number"
     },
     "music": {
       "anyOf": [

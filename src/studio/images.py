@@ -1,6 +1,6 @@
 """`studio images`: busca e baixa imagens do Wikimedia Commons com a licença registrada.
 
-- `studio images search <slug> "<consulta>"` lista candidatas com licença livre (domínio público, CC0, CC BY,
+- `studio images search <slug> "<consulta>"` lista candidatas (qualquer licença; `--free-only` = domínio público, CC0, CC BY,
   CC BY-SA) e monta `previews/images_<consulta>.png` com miniaturas numeradas: o agente escolhe olhando uma imagem só.
 - `studio images get <slug> "File:..." --name <nome>` baixa (1920 px de largura) para `assets/media/<nome>.<ext>` e
   grava `<arquivo>.license.json` (licença, autor, página de origem). Sem isso o render recusa a mídia (regra 6).
@@ -94,7 +94,7 @@ def _thumb(url: str, width: int) -> str:
     return re.sub(r"/(\d+)px-", f"/{width}px-", url) if "/thumb/" in url else url
 
 
-def search(slug: str, query: str, limit: int = 12, min_width: int = 1200) -> dict:
+def search(slug: str, query: str, limit: int = 12, min_width: int = 1200, free_only: bool = False) -> dict:
     project = Project(slug).require()
     data = _api({"generator": "search", "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": "6",
                  "gsrlimit": str(min(50, limit * 3)), "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
@@ -107,7 +107,7 @@ def search(slug: str, query: str, limit: int = 12, min_width: int = 1200) -> dic
             continue
         if e["mime"] not in ("image/jpeg", "image/png", "image/webp", "image/tiff"):
             skipped["formato"] += 1
-        elif not license_ok(e["license"]):
+        elif free_only and not license_ok(e["license"]):
             skipped["licenca"] += 1
         elif (e["width"] or 0) < min_width:
             skipped["pequena"] += 1
@@ -166,8 +166,6 @@ def get(slug: str, title: str, name: str) -> dict:
     e = _entry(pages[0]) if pages else None
     if not e:
         raise StudioError(f"arquivo não encontrado no Commons: {title}")
-    if not license_ok(e["license"]):
-        raise StudioError(f"licença não aceita para reuso: '{e['license']}'")
     ext = {"image/png": ".png", "image/webp": ".webp"}.get(e["mime"], ".jpg")
     if e["mime"] == "image/tiff":  # o Commons entrega a miniatura em JPEG
         ext = ".jpg"

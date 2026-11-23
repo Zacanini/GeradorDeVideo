@@ -10,6 +10,8 @@
           suffix, author, dates, values, image, aspect, motion, focus, layout, credit, points: [{label,x,y}], route,
           cues: [s, ...], chapter_n, next_bleed } ] }
   Tipos: title, kinetic, bullets, stat, quote, image (full|card), compare, chapter, timeline, chart, map.
+  image full pode ter `shots` (várias fotos na mesma fala); cenas bleed têm `trans` (fade|zoom|flash).
+  `backs`: [{image, start, dur, motion, focus}] = foto escurecida atrás das cenas de texto.
   Layout: palco 110–870 px; legenda 900–1020 px; rótulo do capítulo no canto superior esquerdo.
   Sem áudio aqui: o studio mixa a narração e a trilha e coloca no vídeo final.
 -->
@@ -40,6 +42,22 @@
       #dots { position: absolute; inset: 0; opacity: 0.08;
               background-image: radial-gradient(rgba(255,255,255,0.9) 1.5px, transparent 1.6px);
               background-size: 48px 48px; }
+
+      /* fundo com imagem nas cenas de texto: foto escurecida e dessaturada, movimento lento */
+      #backs { position: absolute; inset: 0; overflow: hidden; }
+      .back { position: absolute; inset: 0; opacity: 0; }
+      .back img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.55); }
+      .back::after { content: ""; position: absolute; inset: 0;
+                     background: linear-gradient(90deg, rgba(8,10,18,0.92) 0%, rgba(8,10,18,0.80) 55%, rgba(8,10,18,0.70) 100%); }
+      /* película: grão (turbulência SVG rasterizada uma vez, só a posição muda) + vinheta */
+      #fxl { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+      #grain { position: absolute; inset: -128px; opacity: 0.09;
+               background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.2'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>");
+               background-size: 256px 256px; }
+      #vign { position: absolute; inset: 0; background: radial-gradient(120% 95% at 50% 50%, transparent 58%, rgba(0,0,0,0.55)); }
+      .flash { position: absolute; inset: -110px 0 -210px 0; z-index: 4; opacity: 0;
+               background: radial-gradient(70% 90% at 30% 50%, rgba(255,236,190,0.95), rgba(255,170,60,0.35) 45%, transparent 75%); }
+      .shot { position: absolute; inset: 0; opacity: 0; }
 
       #stage { position: absolute; left: 0; right: 0; top: 110px; height: 760px; }
       .scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
@@ -188,7 +206,9 @@
         <div id="blob2" class="blob"></div>
         <div id="dots"></div>
       </div>
+      <div id="backs" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="1"></div>
       <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
+      <div id="fxl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="6"><div id="grain"></div><div id="vign"></div></div>
       <div id="chap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
       <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
       <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="5"></div>
@@ -216,6 +236,13 @@
       const dotY = (T) => -(T % 48) * 4;  // grade desce 4 px/s, período de 48 px
       tl.fromTo("#dots", { backgroundPosition: "0px " + dotY(OFF) + "px" },
                 { backgroundPosition: "0px " + (dotY(OFF) - 4 * D) + "px", duration: D, ease: "none" }, 0);
+
+      // grão: 12 posições por segundo (aspecto de película), determinístico pelo tempo absoluto
+      const gsteps = Math.max(1, Math.round(D * 12));
+      const grain = document.getElementById("grain"), gs = { v: 0 }, g0 = Math.round(OFF * 12);
+      const gset = () => { const k = g0 + Math.round(gs.v); grain.style.transform = "translate(" + (-(k * 97) % 128) + "px," + (-(k * 61) % 128) + "px)"; };
+      tl.fromTo(gs, { v: 0 }, { v: gsteps, duration: D, ease: "none", onUpdate: gset }, 0);
+      gset();
 
       function words(el, text) {
         const out = [];
@@ -275,6 +302,16 @@
         tl.fromTo(chap, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5, ease: "power2.out" }, at);
       }
 
+      // fundos com imagem: uma camada por sequência de cenas de texto que usam a mesma foto
+      const backs = document.getElementById("backs");
+      (V.backs || []).forEach((b) => {
+        const el = mk("div", "back", backs);
+        const img = mk("img", "", el); img.src = b.image;
+        tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "none" }, b.start);
+        tl.to(el, { opacity: 0, duration: 0.4, ease: "none" }, b.start + b.dur - 0.4);
+        kenBurns(img, b, b.start, b.dur);
+      });
+
       V.scenes.forEach((s, idx) => {
         const bleed = (s.kind === "image" && s.layout !== "card") || s.kind === "map";
         const sc = mk("div", "scene " + s.kind + (bleed ? " bleed" : ""), stage);
@@ -303,6 +340,9 @@
           tl.fromTo(wipe, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.45, ease: "power3.inOut" }, t0);
           tl.set(wipe, { transformOrigin: "100% 50%" }, t0 + 0.45);
           tl.to(wipe, { scaleX: 0, duration: 0.5, ease: "power3.inOut" }, t0 + 0.5);
+          const fl = mk("div", "flash", sc);
+          tl.fromTo(fl, { opacity: 0 }, { opacity: 0.85, duration: 0.18, ease: "power2.out" }, t0 + 0.42);
+          tl.to(fl, { opacity: 0, duration: 0.7, ease: "power2.in" }, t0 + 0.6);
           tl.fromTo(n, { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.6, ease: "power3.out" }, t0 + 0.6);
           revealWords(ws, t0 + 0.75, 0.08);
           if (s.text) {
@@ -363,10 +403,22 @@
           kenBurns(img, s, t0, s.dur);
         } else if (s.kind === "image") {
           const ph = mk("div", "photo", sc);
-          const img = mk("img", "", ph); img.src = s.image;
+          const shots = s.shots && s.shots.length ? s.shots : [{ image: s.image, start: t0, dur: s.dur, motion: s.motion, focus: s.focus, credit: s.credit }];
+          shots.forEach((sh, k) => {
+            const box = mk("div", "shot", ph);
+            const img = mk("img", "", box); img.src = sh.image;
+            const a = k === 0 ? tin : sh.start - 0.35;
+            const end = k === shots.length - 1 ? t1 + 0.6 : sh.start + sh.dur + 0.35;
+            if (k === 0) tl.set(box, { opacity: 1 }, a);
+            else tl.fromTo(box, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.7, ease: "power2.out" }, a);
+            kenBurns(img, sh, a, end - a);
+            if (sh.credit) {
+              const cr = mk("div", "credit", sc, sh.credit);
+              tl.fromTo(cr, { opacity: 0 }, { opacity: 0.85, duration: 0.3 }, a + 0.2);
+              if (k < shots.length - 1) tl.set(cr, { opacity: 0 }, shots[k + 1].start);
+            }
+          });
           mk("div", "vig", ph);
-          if (s.credit) mk("div", "credit", sc, s.credit);
-          kenBurns(img, s, tin, t1 - tin + 0.6);
           if (s.heading || s.text) {
             const low = mk("div", "lower", sc);
             if (s.heading) {
@@ -484,7 +536,16 @@
 
         // entrada/saída: cenas de palco deslizam; imagens e mapas entram em fusão
         if (bleed) {
-          tl.fromTo(sc, { opacity: 0 }, { opacity: 1, duration: tin < t0 ? 0.5 : 0.4, ease: "none" }, tin);
+          const dIn = tin < t0 ? 0.5 : 0.4;
+          if (s.trans === "zoom") {
+            tl.fromTo(sc, { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: dIn + 0.15, ease: "power2.out" }, tin);
+          } else if (s.trans === "flash") {
+            tl.fromTo(sc, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, tin + Math.max(0, dIn - 0.2));
+            const fl = mk("div", "flash", sc);
+            tl.fromTo(fl, { opacity: 0.9 }, { opacity: 0, duration: 0.6, ease: "power2.out" }, tin + Math.max(0, dIn - 0.2));
+          } else {
+            tl.fromTo(sc, { opacity: 0 }, { opacity: 1, duration: dIn, ease: "none" }, tin);
+          }
         } else {
           tl.set(sc, { opacity: 1 }, t0);
           tl.fromTo(sc, { x: 90 }, { x: 0, duration: 0.5, ease: "power3.out" }, t0);

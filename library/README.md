@@ -1,8 +1,8 @@
 # library
 
-Somente mídia própria ou licenciada (música, sfx, fontes, LUTs, b-roll). Não versionada.
+Mídia de apoio (música, sfx, fontes, LUTs, b-roll): própria, licenciada ou de terceiros escolhida pelo usuário. Não versionada.
 
-Cada arquivo usado pelo render precisa de uma licença ao lado: `<arquivo>.license.json`, por exemplo
+Cada arquivo usado pelo render leva a origem ao lado (para créditos e rastreio): `<arquivo>.license.json`, por exemplo
 `music/trilha.mp3.license.json`:
 
 ```json

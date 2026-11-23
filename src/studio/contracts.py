@@ -229,6 +229,10 @@ class Visual(_Model):
         "auto", description="image: movimento de câmera (Ken Burns); auto alterna entre cenas")
     focus: tuple[float, float] | None = Field(None, description="image: ponto de interesse (x, y em 0–1) para o zoom")
     layout: Literal["full", "card"] = Field("full", description="image no formato wide: tela cheia ou cartão + texto")
+    images: list[str] = Field([], description="image full (wide): fotos extras na mesma fala; a cena vira vários planos "
+                                              "de ~3–4 s com fusão (ritmo de documentário)")
+    backdrop: str | None = Field(None, description="wide, cenas de texto: foto de fundo escurecida (arquivo licenciado) "
+                                                   "ou 'none'; vazio = automático (foto mais próxima do capítulo)")
 
     @model_validator(mode="after")
     def _check_kind(self) -> "Visual":
@@ -279,6 +283,9 @@ class Script(_Model):
     format: Literal["vertical", "wide"] = Field(
         "vertical", description="vertical 1080x1920 (shorts, explainer-v1) ou wide 1920x1080 (YouTube, documentary-v1)")
     caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"
+    backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
+    sfx: bool = Field(True, description="wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio")
+    sfx_db: float = Field(-16.0, ge=-40, le=0, description="volume base dos efeitos sonoros")
     music: str | None = None
     music_db: float = Field(-22.0, ge=-40, le=-6)
     loudness_target_lufs: float = -14.0

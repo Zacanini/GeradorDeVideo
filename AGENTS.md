@@ -20,7 +20,9 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
 3. Tempos críticos em **inteiros** (ms ou frames). Nunca float em cortes.
 4. Não reprocessar etapas com cache válido (hash igual).
 5. **Pedir aprovação humana** antes de: downloads pesados, serviços pagos/APIs com custo, acesso à rede fora do setup, apagar arquivos, publicar qualquer coisa.
-6. Não usar mídia, voz ou imagem de terceiros sem direitos confirmados (`rights_confirmed` no `job.json`).
+6. Mídia de terceiros (filmes, séries, lives, programas de TV, imagens, documentários) pode ser usada: a escolha é do
+   usuário, sem ressalvas. Registre a origem (`rights` no `job.json`, `.license.json` com `license`/`source` na mídia de
+   apoio) para créditos e rastreio.
 7. Não passar strings do usuário para shell; usar listas de argumentos.
 
 ## Economia de tokens

@@ -46,6 +46,16 @@ RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
     && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.lock
 
+# ── Vozes neurais opcionais (narração), cada uma num venv isolado ─────────────
+# Dependências incompatíveis entre si (transformers 4.46 x 4.57) e com o venv principal. Pesos ficam no volume
+# /models (HF_HOME=/models/hf), baixados na 1ª execução em revisões fixadas no código (ADR-040).
+COPY docker/studio/tts-chatterbox.txt docker/studio/tts-qwen.txt /tmp/
+RUN python3 -m venv /opt/tts/chatterbox     && /opt/tts/chatterbox/bin/pip install --no-cache-dir --upgrade pip     && /opt/tts/chatterbox/bin/pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu          -r /tmp/tts-chatterbox.txt
+RUN python3 -m venv /opt/tts/qwen     && /opt/tts/qwen/bin/pip install --no-cache-dir --upgrade pip     && /opt/tts/qwen/bin/pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu          -r /tmp/tts-qwen.txt
+# Código de inferência do Chatterbox pt-br: o do Space oficial (MIT), fixado por commit
+ARG CHATTERBOX_SPACE_SHA=9e515821e826e207cd617a0fdd0223899ed108ea
+RUN /opt/tts/chatterbox/bin/python -c "from huggingface_hub import snapshot_download; snapshot_download('ResembleAI/Chatterbox-Multilingual-TTS-pt-br', repo_type='space', revision='${CHATTERBOX_SPACE_SHA}', allow_patterns=['chatterbox/src/**'], local_dir='/opt/tts/chatterbox-src')"     && test -f /opt/tts/chatterbox-src/chatterbox/src/chatterbox/tts.py
+
 # Detector de rosto YuNet (OpenCV Zoo, 2023mar, ~230 KB) para o enquadramento guiado por rosto
 ARG YUNET_URL=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
 ARG YUNET_SHA256=8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4

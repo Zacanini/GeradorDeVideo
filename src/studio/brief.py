@@ -212,6 +212,7 @@ def _media(project: Project, rel: str, comp: Path) -> str:
 
 
 MOTIONS = ("in", "left", "out", "right")
+TRANSITIONS = ("fade", "zoom", "fade", "zoom", "flash")  # entrada das cenas de imagem/mapa, em rodízio
 WIDE_KINDS = {"chapter", "timeline", "chart", "map"}
 
 
@@ -280,6 +281,21 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
         n = counters.get("image", 0)
         counters["image"] = n + 1
         item["motion"] = MOTIONS[n % len(MOTIONS)] if v.motion == "auto" else v.motion
+        if v.images and v.layout == "full":
+            files = [v.file, *v.images]
+            k = len(files)
+            step = t["dur_ms"] / k
+            item["shots"] = []
+            for j, f in enumerate(files):
+                m = item["motion"] if j == 0 else MOTIONS[(n + j) % len(MOTIONS)]
+                item["shots"].append({"image": item["image"] if j == 0 else _media(project, f, comp),
+                                      "start": round(start + j * step / 1000, 4), "dur": round(step / 1000, 4),
+                                      "motion": m, "focus": item["focus"] if j == 0 else None,
+                                      "credit": (v.credit or _auto_credit(f)) if j == 0 else _auto_credit(f)})
+    if (v.kind == "image" and v.layout == "full") or v.kind == "map":
+        b = counters.get("bleed", 0)
+        counters["bleed"] = b + 1
+        item["trans"] = TRANSITIONS[b % len(TRANSITIONS)]
     if v.kind == "map":
         from studio.finish import licensed_file
 

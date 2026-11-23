@@ -41,8 +41,8 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 ## Fluxo long-to-shorts
 
 1. Coloque o vídeo em `inbox/` (pasta ignorada pelo git) **ou**, se o usuário passar uma URL, use
-   `.\studio fetch <url> <slug> --rights ...` (pula o passo 2). Só para vídeos próprios/licenciados: pergunte os direitos se não souber.
-2. `.\studio new <slug> --source inbox/<arquivo> --rights <...>` — pergunte ao usuário sobre direitos se não souber.
+   `.\studio fetch <url> <slug> --rights ...` (pula o passo 2). `--rights confirmed` para conteúdo que o usuário vai usar/publicar; `test-only` para testes.
+2. `.\studio new <slug> --source inbox/<arquivo> --rights <...>` — `confirmed` ou `test-only`, conforme o usuário indicar.
 3. `.\studio ingest <slug>`
 4. `.\studio transcribe <slug>` (para 30 min, rode em background e acompanhe `projects/<slug>/logs/transcribe.log`).
 5. `.\studio candidates <slug>` e leia `analysis/candidates.md` (ordenado por nota; 50 = média do próprio
@@ -93,6 +93,8 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
   Em `timeline`, `chart` e `map` cada item/ponto deve ser falado na narração (aparece no instante dito).
 - Imagens: `.\studio images search <slug> "<consulta em inglês>"` → olhe `previews/images_<consulta>.png`
   (numerada) e o JSON (licença, tamanho, data) → `.\studio images get <slug> "File:..." --name <nome>`.
+  Aceita qualquer licença por padrão (`--free-only` restringe a domínio público/CC). Trechos de filmes, séries, lives e TV
+  também podem ilustrar o vídeo: baixe com `fetch` e use como mídia do projeto.
   Use em `file`: `projects/<slug>/assets/media/<nome>.jpg`. O crédito na tela sai do `.license.json`.
   Para posicionar pontos num mapa, gere uma cópia com grade e olhe uma vez.
 - `.\studio storyboard <slug> [--chapter N]` → `previews/storyboard_cNN.png` (c00 = abertura) e
@@ -100,6 +102,11 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
 - `.\studio produce <slug>` renderiza por capítulo com cache (mudou um capítulo, só ele é refeito) e gera também
   `output/capitulos.txt` (capítulos para a descrição do YouTube). Render ≈ 2× a duração na 1ª vez.
 - Legenda recomendada: `"caption_style": "minimal"` (frase inteira embaixo) ou `"none"`.
+- Visual: `"images": [...]` numa cena `image` full vira vários planos de ~3–4 s (ritmo; use 2–3 fotos por fala longa).
+  Cenas de texto ganham foto escurecida de fundo automaticamente (`"backdrops": "auto"`); force com
+  `"backdrop": "<arquivo>"` ou desligue com `"backdrop": "none"`. Efeitos sonoros: `"sfx": true`, `"sfx_db": -16`.
+- Vozes: `.\studio voices test <slug> [--voices kokoro:pm_alex,chatterbox:padrao,qwen:Ryan]` gera amostras cegas em
+  `previews/vozes/` (+ `gabarito.json` com tempo de geração). Chatterbox/Qwen são ~11–15× mais lentos que o tempo real.
 
 ## Acabamento (Fase 2)
 
@@ -113,7 +120,7 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
 - **Zoom**: `"zoom": "auto"` → punch-in alternado nas emendas + empurrão suave nas palavras mais fortes.
 - **Cor**: `"color": "auto"` (padrão) corrige exposição/saturação de leve; `"off"` desliga.
 - **Áudio**: `"audio_cleanup": "light"` (padrão) tira ruído; `"music": "library/music/x.mp3"` + `"music_db": -20`
-  (a trilha abaixa sozinha sob a fala). Só mídia com `<arquivo>.license.json` (veja `library/README.md`).
+  (a trilha abaixa sozinha sob a fala). Toda mídia de apoio leva `<arquivo>.license.json` com a origem (veja `library/README.md`).
 - **B-roll**: no clip, `"broll": [{"file": "library/broll/x.mp4", "at_ms": 8000, "duration_ms": 3000, "layout": "full"|"pip"}]`
   (`at_ms` em ms do ORIGINAL, como no transcript; o draft remapeia pelos cortes).
 - **Animações (callouts)**: no clip, `"callouts": [...]`, `at_ms` em ms do original:
