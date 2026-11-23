@@ -85,7 +85,9 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - fotos na palavra (`shots`) e ênfases (`say`);
   - 30 cenários `set`;
   - 39 blocos HyperFrames vendorizados.
-- **Em teste:** demo do Newton (`projects/newton`, wide cinema) com os cenários macieira, quadro-negro e detetive.
+- **Em teste:** demo do Newton (`projects/newton`, wide cinema) com os cenários macieira, quadro-negro e detetive;
+  prévia enviada em 2026-11-23, aguardando a opinião.
+- **Envio ao celular:** o usuário quer receber TUDO o que for gerado (vídeos e imagens de conferência) (2026-11-23).
 - **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
   de transição e texto nos templates.
 

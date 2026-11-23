@@ -113,8 +113,9 @@ Feito nesta etapa:
    - `leis` virou quadro-negro: 2× escrever, fórmula da gravidade, sublinhar;
    - `rivais` virou detetive: cartões Hooke e Leibniz, fio, carimbo EMPATE.
 
-   Narração refeita; storyboard sem problemas de layout; ritmo de 22,8 visuais/min (antes 19,7). Prévia de vídeo só
-   quando o usuário pedir.
+   Narração refeita; storyboard sem problemas de layout; ritmo de 22,8 visuais/min (antes 19,7).
+   Prévia gerada a pedido (`previews/newton_previa_celular.mp4`, QC ok, render 345 s) e enviada; aguardando a opinião
+   do usuário.
 4. Depois, com o ok do usuário:
    - usar `set` no Newton (cena `maca` com macieira e `leis` com quadro-negro);
    - vendorizar three/lottie;
