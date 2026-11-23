@@ -204,6 +204,18 @@
                     text-shadow: 0 6px 22px rgba(0,0,0,0.7); }
       #finale .fw.on, #finale .fw.hl { color: var(--accent); }
       #finale .fin-outro { margin-top: 26px; opacity: 0; font-size: 46px; line-height: 1.1; }
+      /* ênfase (scene.say): texto grande no centro na palavra falada, com soco de câmera e clarão */
+      #sayl { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+      .saydim { position: absolute; inset: 0; opacity: 0; background: radial-gradient(70% 60% at 50% 45%, rgba(0,0,0,0.55), rgba(0,0,0,0.25)); }
+      .sayflash { position: absolute; inset: 0; opacity: 0; background: #fff6e6; }
+      .say { position: absolute; left: 140px; right: 140px; top: 300px; height: 420px; display: flex; align-items: center;
+             justify-content: center; text-align: center; opacity: 0; }
+      .say .say-in { font-family: var(--serif, var(--font)); color: var(--ink); text-shadow: 0 6px 40px rgba(0,0,0,0.9), 0 0 3px rgba(0,0,0,0.6); }
+      .say.big .say-in { font-size: 124px; line-height: 1.02; font-weight: 700; }
+      .say.date .say-in { font-size: 250px; line-height: 1; color: var(--accent); font-weight: 700; letter-spacing: -0.01em; }
+      .say.name .say-in { font-size: 112px; line-height: 1.05; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+      .say .hl { background: none !important; color: var(--accent); padding: 0; }
+      .shot-low .tag { opacity: 0; }
       #guide { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
       #gfx { position: absolute; inset: 0; pointer-events: none; }
       .gprop { font-family: "Noto Color Emoji", var(--font); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; font-weight: 900; }
@@ -229,6 +241,7 @@
       <div id="chap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
       <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
       <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="5"></div>
+      <div id="sayl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="9"><div class="saydim"></div><div class="sayflash"></div></div>
       <div id="finale" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="8"></div>
       <div id="gwrap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="7"><svg id="guide"></svg><div id="gfx"></div></div>
     </div>
@@ -438,6 +451,20 @@
             if (k === 0) tl.set(box, { opacity: 1 }, a);
             else tl.fromTo(box, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.7, ease: "power2.out" }, a);
             kenBurns(img, sh, a, end - a);
+            const nextStart = k < shots.length - 1 ? shots[k + 1].start : t1;
+            if (sh.heading) {   // palavra-chave da foto: entra com ela, sai antes da próxima
+              const low = mk("div", "lower shot-low", sc), tag = mk("div", "tag", low);
+              words(tag, sh.heading);
+              const a0 = k === 0 ? t0 + 0.3 : sh.start + 0.3;
+              tl.fromTo(tag, { opacity: 0, y: 22, scale: 1.08 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out" }, a0);
+              tl.to(low, { opacity: 0, duration: 0.25, ease: "power2.in" }, Math.max(a0 + 0.5, nextStart - 0.3));
+            }
+            (sh.points || []).forEach((p) => {
+              const lb = mk("div", "plabel", sc, p.label);
+              lb.style.left = (p.x * 1920) + "px"; lb.style.top = (p.y * 1080) + "px";
+              tl.fromTo(lb, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, (k === 0 ? t0 : sh.start) + 0.6);
+              tl.to(lb, { opacity: 0, duration: 0.25 }, Math.max((k === 0 ? t0 : sh.start) + 1.2, nextStart - 0.3));
+            });
             if (sh.credit) {
               const cr = mk("div", "credit", sc, sh.credit);
               tl.fromTo(cr, { opacity: 0 }, { opacity: 0.85, duration: 0.3 }, a + 0.2);
@@ -597,6 +624,21 @@
                           : { opacity: 0, x: -90, duration: 0.3, ease: "power2.in" }, t1 - 0.3);
         }
       });
+
+      // ── ênfases (scene.say) ───────────────────────────────────────────────────────────────────────────
+      const sayL = document.getElementById("sayl"), sayDim = sayL.querySelector(".saydim"), sayFlash = sayL.querySelector(".sayflash");
+      const NIR = { immediateRender: false };
+      V.scenes.forEach((s) => (s.say || []).forEach((x) => {
+        const el = mk("div", "say " + x.style, sayL), inner = mk("div", "say-in", el);
+        words(inner, x.text);
+        x.el = el; x.ta = x.t + (V.guide && x.style === "date" ? 0.3 : 0);   // data: espera sair da mão do boneco
+        tl.fromTo(el, { opacity: 0, scale: x.style === "date" ? 0.6 : 1.35 }, { opacity: 1, scale: 1, duration: 0.38, ease: "back.out(1.7)", ...NIR }, x.ta);
+        tl.to(el, { opacity: 0, scale: 0.96, duration: 0.3, ease: "power2.in" }, x.ta + x.hold);
+        tl.fromTo(stage, { scale: 1.07 }, { scale: 1, duration: 0.8, ease: "power3.out", ...NIR }, x.ta);       // soco de câmera
+        tl.fromTo(sayFlash, { opacity: x.style === "name" ? 0.1 : 0.26 }, { opacity: 0, duration: 0.45, ease: "power2.out", ...NIR }, x.ta);
+        tl.fromTo(sayDim, { opacity: 0 }, { opacity: 1, duration: 0.2, ...NIR }, x.ta);
+        tl.to(sayDim, { opacity: 0, duration: 0.3 }, x.ta + x.hold);
+      }));
 
       // legenda
       const box = document.getElementById("caption");

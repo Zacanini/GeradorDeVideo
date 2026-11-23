@@ -94,7 +94,8 @@ def _thumb(url: str, width: int) -> str:
     return re.sub(r"/(\d+)px-", f"/{width}px-", url) if "/thumb/" in url else url
 
 
-def search(slug: str, query: str, limit: int = 12, min_width: int = 1200, free_only: bool = False) -> dict:
+def search(slug: str, query: str, limit: int = 12, min_width: int = 1200, free_only: bool = False,
+           sheet: bool = True) -> dict:
     project = Project(slug).require()
     data = _api({"generator": "search", "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": "6",
                  "gsrlimit": str(min(50, limit * 3)), "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
@@ -115,7 +116,7 @@ def search(slug: str, query: str, limit: int = 12, min_width: int = 1200, free_o
             found.append(e)
         if len(found) >= limit:
             break
-    sheet = _sheet(project, query, found) if found else None
+    sheet = _sheet(project, query, found) if found and sheet else None
     return {"project": slug, "query": query, "sheet": sheet, "skipped": skipped,
             "results": [{"n": i + 1, "title": e["title"], "size": f"{e['width']}x{e['height']}",
                          "license": e["license"], "author": e["author"][:60], "date": e["date"],
@@ -153,6 +154,35 @@ def _sheet(project: Project, query: str, items: list[dict]) -> str:
     out.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(out), np.vstack(rows))
     return project.rel(out)
+
+
+def find(slug: str, queries: list[str], limit: int = 6, sheets: bool = False) -> dict:
+    """Várias buscas de uma vez (um container, sem subir o Docker a cada consulta). Saída compacta."""
+    out = {}
+    for q in queries:
+        try:
+            r = search(slug, q, limit=limit, sheet=sheets)
+            out[q] = [f"{x['n']}|{x['title'][5:]}|{x['size']}|{x['date'][:10]}" for x in r["results"]]
+            if sheets and r["sheet"]:
+                out[q].append("sheet: " + r["sheet"])
+        except StudioError as exc:
+            out[q] = [f"erro: {exc}"]
+    return {"project": slug, "results": out}
+
+
+def fetch(slug: str, picks: list[dict]) -> dict:
+    """Baixa várias de uma vez. pick = {name, title: "File:..."} ou {name, query, n (1 = 1º resultado)}."""
+    done, failed = [], []
+    for p in picks:
+        try:
+            title = p.get("title")
+            if not title:
+                res = search(slug, p["query"], limit=max(6, int(p.get("n", 1))), sheet=False)["results"]
+                title = res[int(p.get("n", 1)) - 1]["title"]
+            done.append(get(slug, title, p["name"])["file"])
+        except (StudioError, IndexError, KeyError) as exc:
+            failed.append({"name": p.get("name"), "erro": str(exc)[:120]})
+    return {"project": slug, "fetched": done, "failed": failed}
 
 
 def get(slug: str, title: str, name: str) -> dict:

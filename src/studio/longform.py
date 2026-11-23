@@ -111,16 +111,22 @@ def _speech(project: Project, script: Script, timeline: list[dict], words: list[
     return sp
 
 
-def pacing(script: Script, timeline: list[dict], max_hold_s: float = 6.5) -> dict:
+def pacing(script: Script, timeline: list[dict], max_hold_s: float = 6.5, words: list[dict] | None = None) -> dict:
     """Ritmo visual: quantos visuais novos por minuto (cena ou foto extra) e quais ficam parados tempo demais.
     Referência estudada (documentário histórico de canal grande): ~18 cortes/min, plano mediano de 2,6 s."""
     total = sum(t["dur_ms"] for t in timeline) / 1000
     visuals, holds = 0, []
     for sc, t in zip(script.scenes, timeline):
         v, dur = sc.visual, t["dur_ms"] / 1000
-        n = 1 + (len(v.images) if v.kind == "image" else 0)
-        visuals += n
-        each = dur / n
+        if v.kind == "image" and v.shots:   # fotos na palavra: mede cada uma de verdade
+            from studio.brief import shot_times
+
+            spans = [d for _, d in shot_times(v, t, words or [])]
+            n, each = len(spans), max(spans)
+        else:
+            n = 1 + (len(v.images) if v.kind == "image" else 0)
+            each = dur / n
+        visuals += n + len(sc.say)   # ênfase grande também é troca de visual
         if v.kind != "chapter" and each > max_hold_s:
             holds.append({"scene": sc.id, "kind": v.kind, "hold_s": round(each, 1),
                           "fix": "mais fotos em `images`" if v.kind == "image" else "quebre a fala ou troque por imagem"})
@@ -270,7 +276,7 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
         grid(shots, board, log, tile=(480, 270), per_row=4)
         boards.append({"chapter": seg["chapter"], "file": project.rel(board), "scenes": seg["ids"]})
     return {"project": project.slug, "format": "wide", "timing": timing, "storyboards": boards,
-            "layout_problems": problems, "pacing": pacing(script, timeline), "duration_s": round(total / 1000, 1),
+            "layout_problems": problems, "pacing": pacing(script, timeline, words=words), "duration_s": round(total / 1000, 1),
             "chapters": [{"n": (s["chapter"] or {}).get("n", 0), "start_s": round(s["start_ms"] / 1000, 1),
                           "dur_s": round((s["end_ms"] - s["start_ms"]) / 1000, 1), "scenes": len(s["ids"])}
                          for s in segments(script, timeline)]}
@@ -322,7 +328,9 @@ def _frames(path: Path) -> int:
     return round(float(probe["format"]["duration"]) * FPS)
 
 
-def produce_wide(project: Project, script: Script, nar: dict, quality: str, workers: int, force: bool) -> dict:
+def produce_wide(project: Project, script: Script, nar: dict, quality: str, workers: int, force: bool,
+                 preview: bool = False) -> dict:
+    """Render final, ou prévia rápida (`preview`: draft a 15 fps em previews/<slug>_previa.mp4, ~2x mais rápido)."""
     from studio.brief import _brand, credits_text
     from studio.draft import _loudness, build_audio
     from studio.finish import WORKSPACE
@@ -336,19 +344,23 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")), **media_hash}
     brand = _brand(script.brand)
-    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 2, "brand": brand,
+    if preview:
+        quality = "draft"
+    step, rfps = ("preview", 15) if preview else ("produce", FPS)
+    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 2, "brand": brand, "fps": rfps,
               "sfx": sha256_file(Path(__file__).with_name("sfx.py")) if script.sfx or script.guide else None,
               "guide": script.guide, "guide_sfx": script.guide_sfx}
     tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": __import__("os").environ.get("HYPERFRAMES_VERSION", "?")}
     key = cache_key(inputs, params, tools)
-    out = project.path("output", f"{slug}.mp4")
-    if not force and step_is_fresh(project, "produce", key):
-        qc = json.loads(project.path("qc.json").read_text(encoding="utf-8"))
+    out = project.path("previews", f"{slug}_previa.mp4") if preview else project.path("output", f"{slug}.mp4")
+    qc_path = project.path("qc_preview.json" if preview else "qc.json")
+    if not force and step_is_fresh(project, step, key):
+        qc = json.loads(qc_path.read_text(encoding="utf-8"))
         return {"project": slug, "cached": True, "output": project.rel(out), "qc_ok": qc["ok"]}
 
-    log = project.log_path("produce")
+    log = project.log_path(step)
     log.unlink(missing_ok=True)
-    with record_step(project, "produce", key, inputs, params, tools) as ctx:
+    with record_step(project, step, key, inputs, params, tools) as ctx:
         t0 = time.monotonic()
         timeline, words, total = nar["scenes"], nar["words"], nar["duration_ms"]
         segs = segments(script, timeline)
@@ -363,7 +375,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         speech = _speech(project, script, timeline, words, segs)
         guide_evs: list = []
 
-        cache_dir = project.scratch("segments")
+        cache_dir = project.scratch("segments_preview" if preview else "segments")
         cache_dir.mkdir(parents=True, exist_ok=True)
         rendered, reused, render_s, problems, seg_files, frame_errors = 0, 0, 0.0, [], [], []
         for seg in segs:
@@ -384,13 +396,13 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
             if force or not dst.exists():
                 tmp = work / f"seg{seg['index']:02d}.mp4"
                 tmp.unlink(missing_ok=True)
-                render_s += hyperframes_render(comp, tmp, log, quality, workers, fps=str(FPS))
+                render_s += hyperframes_render(comp, tmp, log, quality, workers, fps=str(rfps))
                 shutil.move(tmp, dst)
                 rendered += 1
             else:
                 reused += 1
             got = _frames(dst)
-            if got != seg["frames"]:
+            if not preview and got != seg["frames"]:
                 frame_errors.append({"segment": seg["index"], "expected": seg["frames"], "got": got})
             seg_files.append(dst)
         keep = {p.name for p in seg_files}
@@ -457,7 +469,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
               "total_seconds": round(time.monotonic() - t0, 1), "contact_sheet": project.rel(contact),
               "credits": project.rel(credits), "chapters": project.rel(chapters),
               "size_mb": round(out.stat().st_size / 1024**2, 2)}
-        write_json(project.path("qc.json"), qc)
+        write_json(qc_path, qc)
         ctx["outputs"] = [project.rel(out), project.rel(credits), project.rel(contact), project.rel(chapters)]
         ctx["notes"] = (f"dur={got_ms / 1000:.1f}s segs={len(segs)} (render {rendered}, cache {reused}) "
                         f"render={render_s:.0f}s qc={'OK' if qc['ok'] else 'FALHOU'}")

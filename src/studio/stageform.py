@@ -29,11 +29,12 @@ PLACE = {"left": 300, "center": 540, "right": 780}
 
 def resolve_beats(sc, t: dict, words: list[dict]) -> list[dict]:
     """Ações do boneco de uma cena -> instantes absolutos (palavra `at` falada, ou início + offset)."""
-    from studio.brief import item_cues
+    from studio.brief import item_cues, word_cue
 
     s0, out = t["start_ms"] / 1000, []
     for b in sc.guide:
-        at = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [b.at])[0] if b.at and words else None
+        at = (word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], b.at)
+              or item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [b.at])[0]) if b.at and words else None
         t0 = (at - 0.15) if at is not None else s0 + b.offset_s
         out.append({"t": round(max(0.0, t0), 3), "act": b.act, "hold": b.hold, "prop": b.prop, "show": b.show,
                     "to": TO[b.to], "place": PLACE.get(b.place), "point_to": b.point_to,

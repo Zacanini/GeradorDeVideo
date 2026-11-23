@@ -159,3 +159,21 @@ def test_look_cinema_and_image_labels():
         {"id": "a", "narration": "César e Cleópatra.", "visual": {"kind": "image", "file": "f.jpg",
          "points": [{"label": "Júlio César", "x": 0.3, "y": 0.4}]}}])
     assert s.look == "cinema" and s.scenes[0].visual.points[0].label == "Júlio César"
+
+
+def test_shots_cut_on_spoken_word_and_say_times():
+    from studio.brief import say_times, shot_times, word_cue
+
+    s = Script(project="t", title="T", format="wide", scenes=[
+        {"id": "a", "narration": "O bebê cresceu para explicar a Lua e a luz.",
+         "visual": {"kind": "image", "shots": [{"file": "a.jpg"}, {"file": "b.jpg", "at": "Lua"}, {"file": "c.jpg", "at": "luz"}]},
+         "say": [{"at": "bebê", "text": "o *bebê*"}]}])
+    assert s.scenes[0].visual.file == "a.jpg"
+    words = [{"text": w, "start_ms": 1000 + i * 400, "end_ms": 1300 + i * 400}
+             for i, w in enumerate("O bebê cresceu para explicar a Lua e a luz.".split())]
+    t = {"start_ms": 1000, "dur_ms": 5000}
+    assert word_cue(words, 1000, 6000, "Lua") == 3.4            # palavra curta também vale
+    st = shot_times(s.scenes[0].visual, t, words)
+    assert [a for a, _ in st] == [1.0, round(3.4 - 0.25, 4), round(4.6 - 0.25, 4)]
+    assert round(sum(d for _, d in st), 3) == 5.0
+    assert say_times(s.scenes[0], t, words) == [1.4]

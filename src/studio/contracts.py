@@ -239,6 +239,25 @@ class GeoStep(_Model):
     card_caption: str = Field("", description="legenda curta sob o cartão")
 
 
+class Shot(_Model):
+    """Uma foto de uma cena image (wide) que entra quando a palavra `at` é falada."""
+    file: str = Field(description="imagem licenciada (projects/<slug>/assets/media/...)")
+    at: str = Field("", description="palavra da narração da cena em que esta foto entra (vazio = divide o tempo)")
+    heading: str = Field("", description="palavra-chave grande sobre esta foto (1–3 palavras)")
+    focus: tuple[float, float] | None = None
+    motion: Literal["auto", "in", "out", "left", "right", "up", "down"] = "auto"
+    points: list[MapPoint] = Field([], description="rótulos de nome sobre esta foto (x/y em fração da tela)")
+
+
+class Say(_Model):
+    """Texto grande de ênfase no centro da tela, no instante em que a palavra `at` é falada (zoom de impacto + som)."""
+    at: str = Field(description="palavra da narração que dispara (ex.: '1642', 'caneca')")
+    text: str = Field(description="o que aparece (curto: 1–5 palavras; *palavra* = destaque dourado)")
+    style: Literal["big", "date", "name"] = Field(
+        "big", description="big: frase de impacto | date: data/número enorme (sai da mão do boneco) | name: nome em versais")
+    hold: float = Field(1.6, ge=0.5, le=6)
+
+
 class Visual(_Model):
     """O que aparece na cena. Campos usados por tipo:
     title: heading, text | kinetic: text (use *palavra* p/ destaque) | bullets: heading, items |
@@ -272,6 +291,8 @@ class Visual(_Model):
         "auto", description="image: movimento de câmera (Ken Burns); auto alterna entre cenas")
     focus: tuple[float, float] | None = Field(None, description="image: ponto de interesse (x, y em 0–1) para o zoom")
     layout: Literal["full", "card"] = Field("full", description="image no formato wide: tela cheia ou cartão + texto")
+    shots: list[Shot] = Field([], description="image full (wide): fotos da cena, cada uma entrando na palavra `at` "
+                                               "(substitui file/images/heading; a 1ª foto vale também como `file`)")
     images: list[str] = Field([], description="image full (wide): fotos extras na mesma fala; a cena vira vários planos "
                                               "de ~3–4 s com fusão (ritmo de documentário)")
     backdrop: str | None = Field(None, description="wide, cenas de texto: foto de fundo escurecida (arquivo licenciado) "
@@ -282,6 +303,8 @@ class Visual(_Model):
 
     @model_validator(mode="after")
     def _check_kind(self) -> "Visual":
+        if self.shots and not self.file:
+            self.file = self.shots[0].file
         if self.kind == "chart" and (not self.items or len(self.values) != len(self.items)):
             raise ValueError("chart: `values` precisa ter um número por item de `items`")
         if self.kind == "timeline" and (not self.items or len(self.dates) != len(self.items)):
@@ -332,6 +355,7 @@ class Scene(_Model):
     sources: list[str] = Field([], description="ids de `sources` que sustentam os fatos desta cena")
     hold_ms: int = Field(350, ge=0, le=3000, description="respiro depois da fala antes da próxima cena")
     guide: list[GuideBeat] = Field([], description="ações do boneco apresentador nesta cena (formatos do zero)")
+    say: list[Say] = Field([], description="textos grandes de ênfase sincronizados com a fala (abertura, revelações)")
     mood: Literal["neutral", "happy", "excited", "curious", "tense", "serious", "sad"] = Field(
         "neutral", description="clima da cena: ajusta ritmo e pausas da voz e a expressão do boneco (sem exagero)")
 

@@ -95,12 +95,25 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
             ev += [(max(0, t0 - 550), "riser"), (t0 + 450, "boom")]
         elif bleed:
             ev.append((max(0, t0 - (500 if k else 0)), "whoosh"))
-            n = 1 + len(v.images) if v.kind == "image" else 1
-            ev += [(round(t0 + j * dur / n - 350), "swish") for j in range(1, n)]
+            if v.kind == "image" and v.shots:
+                from studio.brief import shot_times
+
+                ev += [(round(a * 1000) - 150, "swish") for a, _ in shot_times(v, t, words)[1:]]
+            else:
+                n = 1 + len(v.images) if v.kind == "image" else 1
+                ev += [(round(t0 + j * dur / n - 350), "swish") for j in range(1, n)]
         elif k:
             ev.append((t0, "swish"))
         if k == 0 and v.kind == "title":
             ev.append((t0 + 150, "boom"))
+        if sc.say:   # ênfases: impacto nas datas/frases, whoosh nos nomes
+            from studio.brief import say_times
+
+            late = 300 if getattr(script, "guide", False) else 0
+            for s, c in zip(sc.say, say_times(sc, t, words)):
+                ms = round(c * 1000)
+                ev += [(ms + late, "hit"), (ms + late, "boom")] if s.style == "date" else \
+                      [(ms, "hit")] if s.style == "big" else [(ms, "swish")]
         if v.kind == "stat":   # com o boneco, o número voa da mão e pousa ~0,95 s depois: o impacto vai junto
             ev.append((t0 + (950 if getattr(script, "guide", False) and not sc.guide else 200), "hit"))
         seq = {"bullets": v.items, "timeline": v.items, "chart": v.items,

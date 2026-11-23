@@ -145,22 +145,49 @@ política, geografia, curiosidades, ciência e matemática; muda só o `look`.
    sincronizado na tela). Chamada curta no `outro`.
 - Nunca deixe uma afirmação sem imagem: cada nome, lugar, data ou objeto falado ganha visual NA HORA em que é dito.
 
-**Edição (o que o sistema faz e o que você pede no roteiro):**
-- Troque de visual a cada 2–4 s:
-  - `image` full com 2–4 fotos em `images`, uma por ideia da fala;
-  - cenas de 4–8 s; nada parado mais de 6,5 s;
-  - o storyboard do wide devolve `pacing` (`visuals_per_min`, alvo ≥ 15, e `long_holds` para corrigir).
-- O apresentador (boneco) é o "host": ele reage, aponta e solta objetos entre as imagens. Use `guide` nos momentos
-  de pergunta, revelação e humor.
-- Palavra-chave na tela: `heading` curto (1–3 palavras: "influência egípcia", "44 a.C.", "Octavius") sobre a pintura;
-  no `look` cinema ele vira título centralizado em serifa.
-- Nomes de pessoas numa pintura: `points` com `label` e `x`/`y` (fração da tela) na cena `image`. O rótulo entra
-  quando o nome é falado.
+**Edição: a imagem casa com a palavra (o que mais pesa na qualidade)**
+- `image` full com `shots`: cada foto entra na palavra que ela mostra. Exemplo:
+  `{"shots": [{"file": ".../newton1689.jpg", "heading": "Isaac Newton"}, {"file": ".../orbita.png", "at": "Lua"},
+  {"file": ".../prisma.jpg", "at": "luz"}]}`.
+  - A 1ª foto abre a cena; as outras cortam ~0,25 s antes da palavra `at`, com whoosh.
+  - Cada foto pode ter `heading` (palavra-chave grande em serifa, só enquanto ela está na tela) e `points` (nomes).
+  - Regra: NENHUM substantivo concreto falado (pessoa, lugar, objeto, evento) fica sem a imagem dele. Foto
+    "genérica bonita" não serve; se não houver imagem do que é dito, use `say` (texto grande) em vez de foto aleatória.
+- `say` na cena: ênfase grande no centro, na palavra, com soco de câmera + clarão + impacto sonoro.
+  - `date` (ano/número): ele SAI DA MÃO do boneco e vira o número gigante.
+  - `big` (frase de impacto, 2–5 palavras, `*palavra*` em dourado): o boneco aponta.
+  - `name` (nome em versais).
+  - Use 1 a cada 6–10 s; na abertura, 2–3 nos primeiros 15 s.
+- Ritmo: o storyboard do wide devolve `pacing` (`visuals_per_min`, que conta fotos + ênfases; alvo 15–20) e
+  `long_holds` (foto parada > 6,5 s). Corrija antes de renderizar.
+
+**Abertura (os primeiros 20 s decidem o vídeo):**
+- Primeira imagem = o lugar/tempo da história (mapa antigo, cidade), com um `say` `date` no ano.
+- Até 20 s: 5+ fotos e 2–3 `say`.
+- A pergunta-gancho em `say` `big` ("o maior *cientista* da história?").
+- Uma imagem forte do protagonista quando ele é nomeado (`heading` com o nome).
+- Trilha épica desde o 1º segundo:
+  - `music` `heroic-age`, `crusade` ou `lord-of-the-land`, com `music_db` −16 a −18;
+  - o ducking abaixa sozinho sob a voz, não precisa ficar em −22;
+  - `sfx_db` −15.
+
+**Boneco interagindo:** sem `guide`, ele já solta as datas, aponta as ênfases e as fotos novas e pensa nas perguntas.
+Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado (`prop`: "🍎"), soltar uma fórmula
+(`show`), dar de ombros na piada, se assustar na reviravolta.
+
+**Mais recursos:**
 - Capítulos: `chapter` com título curto e forte ("Casos de família", "O segundo triunvirato").
 - Mapas para todo deslocamento ou divisão de território (`map` com pontos, ou o formato `map`).
-- Datas e números grandes: `stat` (o número sai da mão do boneco).
+- Números com contexto: `stat` (o número sai da mão do boneco).
 - Violência e morte: gravura P&B de domínio público em vez de imagem explícita.
-- Trilha contínua por baixo (`music`, `music_db` ≈ −22) + efeitos (`sfx`): whoosh nas fotos, impacto nos números.
+
+**Fluxo rápido (meta: primeira prévia em ~15 min):**
+1. Imagens em lote, num container só:
+   - `.\studio images find <slug> --queries projects/<slug>/plan/queries.json` (lista de consultas);
+   - depois `.\studio images fetch <slug> --picks projects/<slug>/plan/picks.json` (`[{name, query, n}]`).
+2. `storyboard` → corrija `layout_problems` e `pacing`.
+3. `narrate` → `produce --preview` (draft, 15 fps: ~metade do tempo) → mostre a prévia ao usuário.
+4. Só depois do ok: `produce` final.
 
 **Identidade visual (`"look"`):**
 - `cinema`: história, política, biografias, guerras, mitologia.

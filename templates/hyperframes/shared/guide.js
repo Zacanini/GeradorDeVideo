@@ -415,6 +415,18 @@
     V.scenes.forEach((s, k) => {
       const t0 = s.start + O, cue = (i) => (s.cues && s.cues[i] != null ? s.cues[i] + O : t0 + 0.5 + i * 0.9);
       if (k === 0 && opts.start) B(0.25, "wave", { hold: 1.2 });
+      // ênfases: data sai da mão e vira o texto grande; frase de impacto, ele aponta; nome, ele apresenta
+      (s.say || []).forEach((x) => {
+        if (!x.el) return;
+        if (x.style === "date") B(x.t + O - 0.55, "present", { show: x.text.replace(/\*/g, ""), to: center(x.el), until: x.ta + O + 0.05, hold: 1.1 });
+        else if (x.style === "big") B(x.ta + O - 0.1, "point", { target: center(x.el), hold: 1.2 });
+        else B(x.ta + O - 0.1, "present", { hold: 1.2 });
+      });
+      // fotos que entram na palavra: a cada duas, ele aponta para a nova foto (olha para a cena)
+      (s.shots || []).forEach((sh, k) => {
+        if (k % 2 === 1 && !(s.say || []).some((x) => Math.abs(x.t - sh.start) < 1.5) &&
+            !(s.beats || []).some((b) => Math.abs(b.t - O - sh.start) < 1.5)) B(sh.start + O + 0.2, "point", { target: () => [1150, 430], hold: 0.9 });
+      });
       if ((s.beats || []).length) {           // o roteiro mandou: segue o roteiro
         s.beats.forEach((b) => {
           const nb = { t: b.t, act: b.act, hold: b.hold, prop: b.prop || undefined, show: b.show || undefined,

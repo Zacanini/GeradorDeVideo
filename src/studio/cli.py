@@ -124,6 +124,14 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("--limit", type=int, default=12)
     q.add_argument("--min-width", type=int, default=1200)
     q.add_argument("--free-only", action="store_true", help="só domínio público/CC0/CC BY/CC BY-SA")
+    q = isub.add_parser("find", help="Várias buscas num container: --queries arquivo.json (lista de consultas).")
+    q.add_argument("slug")
+    q.add_argument("--queries", required=True, help="JSON com lista de consultas (caminho no repositório)")
+    q.add_argument("--limit", type=int, default=6)
+    q.add_argument("--sheets", action="store_true", help="também monta as grades numeradas")
+    q = isub.add_parser("fetch", help="Baixa várias: --picks arquivo.json [{name, title} | {name, query, n}].")
+    q.add_argument("slug")
+    q.add_argument("--picks", required=True)
     q = isub.add_parser("get", help="Baixa 'File:...' para assets/media/<nome> + .license.json.")
     q.add_argument("slug")
     q.add_argument("title")
@@ -142,6 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--force", action="store_true")
+    p.add_argument("--preview", action="store_true", help="prévia rápida: draft a 15 fps em previews/<slug>_previa.mp4")
 
     p = sub.add_parser("compare", help="Vídeo antes/depois lado a lado de cada clip renderizado.")
     p.add_argument("slug")
@@ -261,7 +270,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "images":
             from studio import images
 
-            if args.images_cmd == "search":
+            if args.images_cmd in ("find", "fetch"):
+                from studio.finish import WORKSPACE
+
+                src = json.loads((WORKSPACE / (args.queries if args.images_cmd == "find" else args.picks)).read_text(encoding="utf-8"))
+                _emit(images.find(args.slug, src, args.limit, args.sheets) if args.images_cmd == "find"
+                      else images.fetch(args.slug, src))
+            elif args.images_cmd == "search":
                 _emit(images.search(args.slug, args.query, limit=args.limit, min_width=args.min_width, free_only=args.free_only))
             else:
                 _emit(images.get(args.slug, args.title, args.name))
@@ -272,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "produce":
             from studio.brief import produce
 
-            res = produce(args.slug, quality=args.quality, workers=args.workers, force=args.force)
+            res = produce(args.slug, quality=args.quality, workers=args.workers, force=args.force, preview=args.preview)
             _emit(res)
             return 0 if res["qc_ok"] else 1
         elif args.command == "compare":

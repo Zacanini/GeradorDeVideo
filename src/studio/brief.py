@@ -143,6 +143,59 @@ def item_cues(words: list[dict], start_ms: int, end_ms: int, items: list[str]) -
     return cues
 
 
+def word_cue(words: list[dict], start_ms: int, end_ms: int, word: str, after_ms: int | None = None) -> float | None:
+    """Instante (s) em que `word` (1ª palavra do trecho, qualquer tamanho) é falada na cena, a partir de `after_ms`."""
+    keys = [_norm(x) for x in word.split() if _norm(x)]
+    if not keys or not words:
+        return None
+    lo = max(start_ms, after_ms or start_ms)
+    for i, w in enumerate(words):
+        if lo <= w["start_ms"] < end_ms and _norm(w["text"]) == keys[0]:
+            if all(i + j < len(words) and _norm(words[i + j]["text"]) == k for j, k in enumerate(keys)):
+                return w["start_ms"] / 1000
+    for w in words:   # tolerância: prefixo ("Newton," / "Newtons")
+        if lo <= w["start_ms"] < end_ms and _norm(w["text"]).startswith(keys[0]) and len(keys[0]) >= 3:
+            return w["start_ms"] / 1000
+    return None
+
+
+def shot_times(v, t: dict, words: list[dict]) -> list[tuple[float, float]]:
+    """(início, duração) em s absolutos de cada foto de uma cena image com `shots`: a foto entra ~0,25 s antes da
+    palavra `at` (o corte antecipa a fala, como na edição de documentário); sem `at`, divide o tempo que sobra."""
+    t0, t1 = t["start_ms"] / 1000, (t["start_ms"] + t["dur_ms"]) / 1000
+    n = len(v.shots)
+    starts: list[float | None] = [t0] + [None] * (n - 1)
+    after = t["start_ms"]
+    for j in range(1, n):
+        c = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], v.shots[j].at, after) if v.shots[j].at else None
+        if c is not None:
+            starts[j] = max(t0 + 0.6, c - 0.25)
+            after = round(c * 1000) + 1
+    for j in range(1, n):   # sem palavra: interpola entre os vizinhos conhecidos
+        if starts[j] is None:
+            k = next((m for m in range(j + 1, n) if starts[m] is not None), None)
+            nxt = starts[k] if k is not None else t1
+            gaps = (k if k is not None else n) - (j - 1)
+            starts[j] = starts[j - 1] + (nxt - starts[j - 1]) / gaps
+    for j in range(1, n):
+        starts[j] = max(starts[j], starts[j - 1] + 0.7)
+    ends = starts[1:] + [t1]
+    return [(round(a, 4), round(max(0.4, b - a), 4)) for a, b in zip(starts, ends)]
+
+
+def say_times(sc, t: dict, words: list[dict]) -> list[float]:
+    """Instante (s absolutos) de cada `say` da cena: quando a palavra é falada (sem palavra: início + 0,3 s)."""
+    out, after = [], t["start_ms"]
+    for s in sc.say:
+        c = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], s.at, after)
+        if c is None:
+            c = t["start_ms"] / 1000 + 0.3 + 0.9 * len(out)
+        else:
+            after = round(c * 1000) + 1
+        out.append(round(c, 4))
+    return out
+
+
 def narrate(slug: str, force: bool = False) -> dict:
     project = Project(slug).require()
     script = load_script(project)
@@ -288,11 +341,26 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
         item["image"] = _media(project, v.file, comp)
         if not v.credit:
             item["credit"] = _auto_credit(v.file)
+    if sc.say:
+        item["say"] = [{"text": s.text, "style": s.style, "hold": s.hold, "t": round(c - t_shift, 4)}
+                       for s, c in zip(sc.say, say_times(sc, t, words))]
     if v.kind == "image":
         n = counters.get("image", 0)
         counters["image"] = n + 1
         item["motion"] = MOTIONS[n % len(MOTIONS)] if v.motion == "auto" else v.motion
-        if v.images and v.layout == "full":
+        if v.shots and v.layout == "full":   # fotos sincronizadas com a palavra falada
+            item["shots"] = []
+            for j, (sh, (a, d)) in enumerate(zip(v.shots, shot_times(v, t, words))):
+                m = sh.motion if sh.motion != "auto" else (item["motion"] if j == 0 else MOTIONS[(n + j) % len(MOTIONS)])
+                item["shots"].append({"image": item["image"] if j == 0 else _media(project, sh.file, comp),
+                                      "start": round(a - t_shift, 4), "dur": d, "motion": m,
+                                      "focus": list(sh.focus) if sh.focus else (item["focus"] if j == 0 else None),
+                                      "credit": (v.credit or _auto_credit(sh.file)) if j == 0 else _auto_credit(sh.file),
+                                      "heading": sh.heading or (v.heading if j == 0 else ""),
+                                      "points": [{"label": p.label, "x": p.x if p.x is not None else 0.5,
+                                                  "y": p.y if p.y is not None else 0.2} for p in sh.points]})
+            item["heading"] = ""   # cada foto tem o seu título
+        elif v.images and v.layout == "full":
             files = [v.file, *v.images]
             k = len(files)
             step = t["dur_ms"] / k
@@ -467,7 +535,7 @@ def credits_text(script: Script) -> str:
     return "\n".join(lines) + "\n"
 
 
-def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool = False) -> dict:
+def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool = False, preview: bool = False) -> dict:
     from studio.draft import _loudness, build_audio
     from studio.finish import probe_layout, safe_zone_report
 
@@ -487,7 +555,7 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
     if script.format == "wide":
         from studio.longform import produce_wide
 
-        return produce_wide(project, script, nar, quality, workers, force)
+        return produce_wide(project, script, nar, quality, workers, force, preview)
     narration = project.path("analysis", "narration.wav")
     template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
                                  for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
