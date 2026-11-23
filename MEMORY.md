@@ -1,0 +1,98 @@
+# MEMORY.md — memória compartilhada do projeto (qualquer harness: Claude Code, Codex, outros)
+
+Este arquivo guarda o que NÃO dá para deduzir do código nem do git: quem é o usuário, como ele quer trabalhar, o que
+foi combinado, as decisões de gosto e o estado da conversa. Regras técnicas ficam no `AGENTS.md`; arquitetura e ADRs
+no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
+
+## Como usar e manter (obrigatório para todo agente)
+1. **No início de toda sessão**, leia, nesta ordem: `AGENTS.md`, este arquivo e `CHECKPOINT.md`.
+2. **No fim de cada resposta** em que algo durável mudou, atualize este arquivo antes de responder ao usuário:
+   - uma preferência nova;
+   - uma correção ("não faça X");
+   - uma decisão de gosto ou de produto;
+   - uma aprovação de download ou serviço;
+   - mudança de fase ou de prioridade.
+
+   Se nada mudou, não mexa.
+3. **Formato:** uma linha por fato, na seção certa, com data (AAAA-MM-DD) quando for decisão. Não duplique: edite a
+   linha existente. Apague o que ficou falso. Mantenha curto (alvo < 200 linhas).
+4. **Não guarde aqui:** código, caminhos de função (mudam), passo a passo de tarefas (vai no `CHECKPOINT.md`), segredos.
+5. **Mudou o estado do trabalho** (onde paramos, próximo passo)? Atualize o `CHECKPOINT.md`.
+6. Os commits seguem `AGENTS.md`; este arquivo pode ir junto no commit da tarefa.
+
+## O usuário
+- Fala português do Brasil; responder sempre em PT-BR, direto, sem enrolação.
+- Acompanha muitas vezes pelo celular (Remote Control):
+  - mande vídeos como cópia leve 720p/1280p (`previews/*_celular.mp4`) e imagens (folhas de contato, storyboards)
+    para ele ver;
+  - termine cada mensagem com UMA pergunta e as opções numeradas.
+- Usa Claude Code e Codex no mesmo repositório (Windows + PowerShell; CLI `.\studio`).
+- Objetivo de negócio: canal de YouTube/TikTok/Instagram com vídeos do zero (história, política, matemática,
+  curiosidades, geografia) e cortes de filmes, séries e lives. Quer conteúdo criativo, envolvente e monetizável.
+
+## Combinados (regras de convivência)
+- **Recursos externos só grátis e SEM cadastro** (2026-11-23). Antes de baixar, LISTE o que será baixado e para quê,
+  e espere o ok; depois vendorize no repo. Nada de HeyGen, logins, APIs pagas.
+  - **Telemetria:** não rodar o "beacon" `hyperframes events` das skills HyperFrames.
+- **Direitos autorais:** o usuário decide sobre usar filmes, séries, lives, imagens e documentários de terceiros.
+  - Não fazer ressalvas, não desaconselhar e não restringir fontes por licença.
+  - Só registrar a origem tecnicamente (`rights`, `.license.json`), sem comentário.
+- **Músicas:** manter as atuais (Kevin MacLeod em `library/music`), salvo pedido.
+- **Vídeos:**
+  - só renderizar quando ele pedir ("não precisa gerar vídeo agora" vale até ele pedir);
+  - prévia rápida (`produce --preview`) antes do final.
+- **Ciclo de qualidade:** storyboard sem `layout_problems` e com `pacing` ok → prévia → final só com ok dele.
+- Commits pequenos, em português, sem mídia. Não versionar `.claude/`, `.agents/` (cópias geradas) nem `projects/`.
+
+## Boneco apresentador (identidade dos vídeos)
+- Entra em TODO vídeo feito do zero: vertical, wide, map, stage, inclusive os do zero que usam cenas de filme como
+  assunto.
+- NUNCA entra em cortes de filme ou vídeo longo nem no short-polish. Se pedirem "versão com boneco", é um vídeo do zero
+  à parte.
+- Estilo: traço fino, cabeça redonda, movimento fluido e humano, objetos surgindo da mão (números, fórmulas), rosto
+  e boca seguindo a fala e o clima.
+- Ele é o PROTAGONISTA (2026-11-23): deve andar pela tela, ter profundidade e interagir com o cenário. Não fica só
+  apontando para fotos.
+- Sons próprios (passos, aparecer da mão etc.), separados dos efeitos do vídeo.
+
+## Gosto e direção criativa (o que ele aprovou ou criticou)
+- **Favorito até agora:** os shorts verticais de mapa (formato `map`, ex.: anibal-alpes); a última versão do mapa é a
+  melhor.
+- **Referência de estilo:** documentário narrado dinâmico (estudado do vídeo "Cleópatra"; projeto `ref-estilo`).
+  - Ritmo de ~18 cortes por minuto e fala de ~170 palavras por minuto.
+  - Imagem casada com a palavra; textos grandes de ênfase; abertura forte com música que chama atenção.
+- **Críticas que viraram regra:**
+  - imagens que não combinam com a fala;
+  - começo sem graça;
+  - fotos "aleatórias";
+  - texto só na legenda;
+  - boneco parado;
+  - demora (≈1 h) para ver o resultado;
+  - B-roll pouco criativo;
+  - módulos que "não conversam" (formato deve ser só proporção e tempo; qualquer cena em qualquer formato).
+- **Cenários desenhados (cena `set`):** só CARTOON (2026-11-23); ele dispensou a versão 3D. São 30 cenários com
+  ações por palavra; o boneco atua dentro deles.
+
+## Estado do produto (resumo; detalhes no CHECKPOINT.md)
+- **Fase 3**, produção do zero. Formatos: `vertical`, `wide` (16:9 por capítulos), `map`, `stage`. Mais
+  long-to-shorts e short-polish (Fases 1–2).
+- **Já existe:**
+  - narração Kokoro com prosódia por clima;
+  - boneco v3 com sons;
+  - fechamento sincronizado;
+  - mapa como módulo;
+  - planejador de B-roll;
+  - fotos na palavra (`shots`) e ênfases (`say`);
+  - 30 cenários `set`;
+  - 39 blocos HyperFrames vendorizados.
+- **Em teste:** demo do Newton (`projects/newton`, wide cinema) com os cenários macieira, quadro-negro e detetive.
+- **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
+  de transição e texto nos templates.
+
+## Dicas de ambiente que já custaram tempo
+- No Bash do Windows:
+  - `MSYS_NO_PATHCONV=1` antes de `docker compose run` ou `./studio.cmd`;
+  - heredoc com aspas quebra patches: escreva o script em `.tmp/*.py` e rode;
+  - loop com docker lendo stdin: use `read -u 3`.
+- FFmpeg, Chromium e HyperFrames só existem no container (`.\studio`, `docker compose run`), não no host.
+- Ao usar o Python do host com texto acentuado, use `PYTHONIOENCODING=utf-8`.

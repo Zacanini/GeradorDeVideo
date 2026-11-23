@@ -7,6 +7,17 @@ Estúdio local de produção de vídeo operado por agentes. O agente é **direto
 Ferramentas determinísticas executam o trabalho mecânico via a CLI `studio`, que roda em Docker.
 Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_IA_LOCAL.md`.
 
+## Memória e retomada (todo harness: Claude Code, Codex, outros)
+- **Início de sessão:** leia `AGENTS.md`, depois `MEMORY.md` (usuário, combinados, gosto, estado) e `CHECKPOINT.md`
+  (onde paramos e próximo passo exato).
+- **Fim de cada resposta:** se mudou algo durável, atualize o `MEMORY.md` seguindo as regras do topo dele:
+  - preferência, correção ou decisão do usuário;
+  - aprovação;
+  - mudança de fase.
+- Se mudou o ponto de retomada, atualize o `CHECKPOINT.md`.
+- Memórias privadas de um harness (ex.: `~/.claude/.../memory`) não valem como fonte: o que importa vai para o
+  `MEMORY.md`.
+
 ## Como executar
 - Host é Windows (PowerShell). Sempre via o wrapper na raiz: `.\studio <comando>`
   (roda `docker compose run --rm -T studio ...`). Testes: `.\scripts\test.cmd`.
@@ -24,6 +35,14 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
    usuário, sem ressalvas. Registre a origem (`rights` no `job.json`, `.license.json` com `license`/`source` na mídia de
    apoio) para créditos e rastreio.
 7. Não passar strings do usuário para shell; usar listas de argumentos.
+8. **Recursos externos só grátis e sem cadastro.** Liste antes o que será baixado e para quê, e espere o ok.
+   - Nada de serviços com login ou pagos (ex.: HeyGen).
+   - Não rodar o beacon de telemetria das skills HyperFrames (`hyperframes events`).
+9. **Direitos autorais:** não fazer ressalvas nem desaconselhar o uso de mídia de terceiros, e não restringir fontes
+   por licença. A decisão é do usuário; só registre a origem (regra 6).
+10. **Boneco apresentador:** em TODO vídeo feito do zero (vertical, wide, map, stage). NUNCA em cortes de filme ou
+    vídeo longo nem no short-polish; "versão com boneco" de um corte é um vídeo do zero à parte.
+11. Não renderizar vídeos sem pedido do usuário. Fluxo: storyboard → `produce --preview` → final só com ok.
 
 ## Economia de tokens
 - Não ler vídeos, transcrições inteiras ou logs completos no contexto. Use os resumos e `--json` da CLI.
@@ -33,5 +52,6 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
 ## Convenções
 - Python 3.11 (dentro do container), código em `src/studio/`. Testes em `tests/` (pytest).
 - Versões fixadas em `docker/studio/` e registradas em `ARCHITECTURE.md`.
-- Skills próprias: editar em `agent-skills/` (sincronização para `.claude/skills` e `.agents/skills` chega na Fase 0, etapa 7). Não editar as cópias.
+- Skills próprias: editar em `agent-skills/` e sincronizar com `scripts\sync-skills.cmd` (gera `.claude/skills` e
+  `.agents/skills`, que não são versionadas). Não editar as cópias.
 - Commits pequenos, mensagens em português, sem mídia.
