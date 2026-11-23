@@ -137,6 +137,27 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
                 "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear,
                 "date": g.date, "card_caption": g.card_caption, "token": g.token, "token_count": g.token_count,
                 "weather": g.weather, "guide_action": g.guide_action, "guide_show": g.guide_show}
+        # a viagem acontece quando a fala fala dela: chega ao destino quando o destino é falado
+        def said(ref: str, after: float | None = None) -> float | None:
+            if not words:
+                return None
+            lab = place(ref)["label"]
+            c = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [lab])[0]
+            if c is None and ref in script.places and script.places[ref].label:
+                c = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [script.places[ref].label])[0]
+            return c
+        if len(g.route) > 1:
+            from studio.brief import word_cue
+
+            end = said(g.route[-1])
+            start = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], g.route_at) if g.route_at and words else None
+            if start is None:
+                first = [c for c in (said(r) for r in g.route[:-1]) if c is not None and (end is None or c < end - 0.8)]
+                start = first[0] if first else (end - 2.6 if end is not None else None)
+            if end is not None or start is not None:
+                t0 = max(s0 + 0.25, start if start is not None else s0 + 0.25)
+                t1 = min(s0 + dur - 0.2, max(t0 + 1.2, (end + 0.35) if end is not None else t0 + 2.6))
+                item["route_t"] = [round(t0, 3), round(t1, 3)]
         if sc.guide:
             from studio.stageform import resolve_beats
 
@@ -152,7 +173,9 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
                 raise StudioError(f"cena {sc.id}: cartão sem lugar (card_at, pins ou route)")
             item["card_at"] = px(at)
             pin = next((p for p in pins if p["key"] == at), None)
-            item["card_cue"] = pin["cue"] + 0.25 if pin else round(s0 + min(1.2, dur * 0.3), 3)
+            sc_at = said(at)
+            item["card_cue"] = (pin["cue"] + 0.25 if pin else round(sc_at + 0.2, 3) if sc_at is not None
+                                else item["route_t"][1] if "route_t" in item else round(s0 + min(1.2, dur * 0.3), 3))
         for kind, names in (("outline", g.outline), ("fill", g.fill)):
             if not names:
                 continue

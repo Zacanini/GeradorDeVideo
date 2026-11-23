@@ -17,6 +17,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160] [--mode short-polish]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
 | `.\studio study <slug>` | Estuda o estilo de um vídeo de referência (baixe com `fetch --rights test-only`; transcreva antes para ter a fala): cortes/min, duração dos planos, paleta, ritmo da fala; grades de quadros em `previews/study_NN.png` | ~10 min para 20 min de vídeo (decodificação) |
 | `.\studio sets` / `sets gallery [--names a,b]` | Catálogo dos cenários desenhados (ações, pontos do boneco) / renderiza a galeria de conferência (`library/sets-gallery/galeria.mp4` + `galeria.png`) | instantâneo / ~10 min os 30 |
+| `.\studio sync <slug>` | Sincronia fala × visual: frase por frase o que entra na tela, alertas (frase sem visual, fala fora do mapa, palavra não achada) → `plan/sync.md`; também sai no storyboard | segundos |
 | `.\studio broll <slug>` | Planejador de B-roll: lugares (com lat/lon, propõe mapa `geo`), datas, números e pessoas da narração → `plan/broll.json` + pendências por cena | segundos |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
@@ -228,6 +229,51 @@ Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado
   - Capítulo "*capítulo N* / TÍTULO EM VERSAIS". Imagens: pinturas e gravuras clássicas, mapas antigos, estátuas.
 - `classic`: ciência, matemática, tecnologia, curiosidades modernas.
   - Sans pesada, marca-texto amarelo, fundo azul. Mesmo ritmo e mesma estrutura de roteiro.
+
+## Sincronia fala × visual (a lapidação — faça SEMPRE)
+
+O espectador ouve uma frase e precisa VER aquela frase. Regra de ouro: **cada frase com ideia nova ganha um visual
+novo no instante da palavra-chave**. Um visual "genérico" segurando várias frases de assuntos diferentes é erro, e
+foi a crítica do usuário: o boneco andava no mapa enquanto se falava da mãe e dos relógios, e quando chegou a
+Cambridge nada lembrava colégio.
+
+### Roteiro em batidas (antes de escrever o JSON)
+1. Quebre a narração em frases curtas. Cada frase é uma **batida**.
+2. Para cada batida, escreva:
+   - o assunto (quem, o quê, onde, quando, quanto);
+   - a palavra-chave;
+   - a ferramenta da tabela abaixo.
+3. **Uma cena = um assunto.** Se a fala muda de assunto, divida a cena. Ex.: "a mãe casou de novo e o deixou com a
+   avó" (foto ou `set`) | "construía relógios de sol e moinhos" (foto ou cenário) | "em 1661 entrou no Trinity
+   College, em Cambridge" (mapa curto com a viagem + cartão do Trinity, ou `set` biblioteca).
+4. **Mapa (`geo`) só para a frase que fala do lugar ou da viagem.** A rota começa e termina nas palavras dos lugares
+   (automático; `route_at` força o início). Frases sem lugar vão para outra cena. O mapa fica curto: 4–8 s.
+5. **Destino nomeado = elemento do destino na tela:** cartão (`card`), foto ou cenário. Universidade/escola → `set`
+   biblioteca ou quadro-negro; batalha → campo-batalha; descoberta → laboratório ou macieira...
+6. Rode `.\studio sync <slug>` depois do `narrate`; o storyboard também mostra os alertas em `sync`. Corrija TODOS
+   antes da prévia:
+   - **frase sem visual** → dê uma foto, ênfase, ação de cenário ou do boneco nessa frase;
+   - **fala fora do mapa** → tire a frase da cena geo;
+   - **palavra não encontrada** → use a palavra como o Whisper escreveu (veja `plan/sync.md`) ou uma vizinha;
+   - **cena com muitas ideias** → divida a cena.
+
+### Qual ferramenta para cada tipo de frase (use sem medo; misture)
+| A frase fala de… | Use | Exemplo |
+|---|---|---|
+| lugar, viagem, fronteira, guerra no mapa | `geo` curto (rota/alfinete/cartão) | "chegou a Cambridge" |
+| pessoa com rosto conhecido | `shots` com `at` no nome + rótulo `points` | "Edmond Halley" |
+| acontecimento físico, ação, piada visual | `set` com a ação no verbo | "a maçã caiu" → `cair` |
+| conceito abstrato (ideia, energia, economia, justiça) | `set` (mente, átomo, bolsa, balança) | "uma bolha estourou" |
+| data | `say` `date` (sai da mão do boneco) | "em 1665" |
+| número | `stat` ou `say big` | "cem mil mortos" |
+| lista, etapas | `bullets`/`timeline` ou `set` estrada-tempo/quadro-negro | "três leis" |
+| comparação, dilema | `set` balança ou `compare` | "ouro ou penas" |
+| emoção, tom (perda, ameaça, euforia) | `mood` + ação do boneco (`guide`) | "sozinho" → `sad` |
+| pergunta ao público | boneco `think` + `say big` | "mas como?" |
+| frase de impacto | `say big` (texto grande, soco de câmera) | "ela *cai*." |
+
+Ritmo-alvo: algo novo na tela a cada 2–4 s; nenhum visual parado por mais de ~6 s. Não economize ferramentas: um
+mesmo trecho pode ter foto + ênfase + ação do boneco.
 
 ## Cenários desenhados (cena `set`) — o diretor de cena
 

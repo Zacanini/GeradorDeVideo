@@ -223,7 +223,9 @@
         s.end = s.start + s.dur;
         if (s.route.length > 1) {
           const pts = smooth(s.route);
-          s.r = { pts, L: measure(pts), t0: s.start + 0.25, t1: s.start + clamp(s.dur * 0.78, 1.0, s.dur - 0.25), scene: i };
+          // a viagem segue a fala (route_t: começa/termina nas palavras dos lugares); sem fala, ocupa a cena
+          const rt = s.route_t || [s.start + 0.25, s.start + clamp(s.dur * 0.78, 1.0, s.dur - 0.25)];
+          s.r = { pts, L: measure(pts), t0: rt[0], t1: rt[1], scene: i };
         }
         if (s.look.length) s.cam = fit(s.look, s.span);
         else if (s.r && !s.follow) s.cam = fit(s.route, s.span);

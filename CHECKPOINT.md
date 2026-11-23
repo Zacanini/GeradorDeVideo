@@ -116,7 +116,13 @@ Feito nesta etapa:
    Narração refeita; storyboard sem problemas de layout; ritmo de 22,8 visuais/min (antes 19,7).
    Prévia gerada a pedido (`previews/newton_previa_celular.mp4`, QC ok, render 345 s) e enviada; aguardando a opinião
    do usuário.
-4. Depois, com o ok do usuário:
+4. Feedback da prévia (o vídeo NÃO deve ser reeditado; vale para os próximos):
+   - legenda coberta pelo cenário: corrigido, a legenda agora fica acima;
+   - mapa sem sincronia com a fala: rota guiada pelas palavras e checador `studio sync` (ADR-052).
+
+   O `sync` do Newton aponta: abertura 12–15 s sem visual, infancia com 2 frases fora do mapa e "Hooke" não
+   reconhecido na fala.
+5. Depois, com o ok do usuário:
    - usar `set` no Newton (cena `maca` com macieira e `leis` com quadro-negro);
    - vendorizar three/lottie;
    - adotar blocos de transição e texto nos templates.

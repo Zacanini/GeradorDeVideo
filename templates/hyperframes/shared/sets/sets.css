@@ -4,6 +4,8 @@
 /* a frente do cenário fica sobre o boneco (#guide tem z-index 6 no vertical) e sob os objetos da mão (#gfx) */
 #setfronts { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
 #gfx { z-index: 7; }
+/* a legenda fica sempre acima de cenário e boneco (nunca coberta pela mesa, tribuna, arbusto...) */
+#caption { z-index: 9; }
 .setroot, .setfront { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
 .setfront { overflow: hidden; }
 /* papel: grão fino e vinheta suave por cima do desenho (mesma receita do bloco grain-overlay, sem animação CSS) */

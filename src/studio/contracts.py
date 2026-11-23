@@ -219,6 +219,8 @@ class GeoStep(_Model):
     follow: bool = Field(True, description="câmera acompanha a ponta da rota enquanto ela é desenhada")
     pins: list[str] = Field([], description="lugares marcados nesta cena (entram quando o nome é falado)")
     route: list[str] = Field([], description="trajeto desenhado nesta cena (tracejado + veículo na ponta)")
+    route_at: str = Field("", description="palavra em que a viagem COMEÇA (vazio = automático: termina quando o destino "
+                                          "é falado e começa ~2,5 s antes, ou no 1º lugar falado da rota)")
     link: list[str] = Field([], description="[a, b]: linha pontilhada reta entre dois lugares (distância/comparação)")
     tag: str = Field("", description="etiqueta amarela no meio do link (ou da rota)")
     card: str | None = Field(None, description="imagem do cartão (arquivo com .license.json)")

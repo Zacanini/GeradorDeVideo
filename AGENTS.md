@@ -42,7 +42,12 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
    por licença. A decisão é do usuário; só registre a origem (regra 6).
 10. **Boneco apresentador:** em TODO vídeo feito do zero (vertical, wide, map, stage). NUNCA em cortes de filme ou
     vídeo longo nem no short-polish; "versão com boneco" de um corte é um vídeo do zero à parte.
-11. Não renderizar vídeos sem pedido do usuário. Fluxo: storyboard → `produce --preview` → final só com ok.
+11. Não renderizar vídeos sem pedido do usuário. Fluxo:
+    - roteiro em batidas (uma ideia por frase, um visual por ideia);
+    - `narrate` → storyboard;
+    - `studio sync` sem alertas;
+    - `produce --preview`;
+    - final só com ok.
 
 ## Economia de tokens
 - Não ler vídeos, transcrições inteiras ou logs completos no contexto. Use os resumos e `--json` da CLI.

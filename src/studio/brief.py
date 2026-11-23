@@ -464,6 +464,19 @@ SEEK_JS = """
 
 
 def storyboard(slug: str, chapter: int | None = None) -> dict:
+    """Storyboard + conferência da sincronia fala × visual (quando já há narração)."""
+    res = _storyboard(slug, chapter)
+    try:
+        from studio.sync import sync
+
+        sy = sync(slug)
+        res["sync"] = {"report": sy["report"], "alertas": sy["alertas"]}
+    except StudioError:
+        pass
+    return res
+
+
+def _storyboard(slug: str, chapter: int | None = None) -> dict:
     """Um quadro por cena (no ponto em que tudo já entrou), lado a lado em `previews/storyboard*.png`."""
     from studio.finish import _chrome
 

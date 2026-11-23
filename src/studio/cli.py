@@ -48,6 +48,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("broll", help="Planejador de B-roll: lugares (mapa), datas, números e pessoas da narração")
     p.add_argument("slug")
 
+    p = sub.add_parser("sync", help="Sincronia fala × visual: frase por frase o que entra na tela; alertas -> plan/sync.md")
+    p.add_argument("slug")
+
     p = sub.add_parser("sets", help="Cenários desenhados (cena set): catálogo de ações/pontos; `gallery` renderiza a conferência")
     p.add_argument("action", nargs="?", choices=["list", "gallery"], default="list")
     p.add_argument("--names", default="", help="gallery: cenários separados por vírgula (vazio = todos)")
@@ -250,6 +253,10 @@ def main(argv: list[str] | None = None) -> int:
             from studio.broll import broll
 
             _emit(broll(args.slug))
+        elif args.command == "sync":
+            from studio.sync import sync
+
+            _emit(sync(args.slug))
         elif args.command == "sets":
             from studio import sets
 

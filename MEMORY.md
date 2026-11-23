@@ -70,6 +70,11 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - demora (≈1 h) para ver o resultado;
   - B-roll pouco criativo;
   - módulos que "não conversam" (formato deve ser só proporção e tempo; qualquer cena em qualquer formato).
+- **Sincronia fala × visual (2026-11-23):** cada frase com ideia nova precisa de visual novo na palavra-chave.
+  - Mapa só enquanto se fala de lugar ou viagem (crítica do mapa do Newton: o boneco andava enquanto se falava da
+    mãe e dos relógios, e Cambridge chegou sem nada de colégio).
+  - Agentes devem usar as ferramentas sem medo e rodar `studio sync`.
+- **Legenda nunca pode ficar coberta** por cenário, boneco ou elemento (2026-11-23).
 - **Cenários desenhados (cena `set`):** só CARTOON (2026-11-23); ele dispensou a versão 3D. São 30 cenários com
   ações por palavra; o boneco atua dentro deles.
 

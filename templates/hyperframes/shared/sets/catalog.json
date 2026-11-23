@@ -26,7 +26,7 @@
   },
   "quadro-negro": {
     "titulo": "Sala de aula com quadro-negro", "temas": ["matemática", "explicação", "escola", "ciência", "fórmula"],
-    "palavras": ["formula", "equacao", "calculo", "matematica", "aula", "lei", "leis", "teorema", "professor", "escola", "explicar"],
+    "palavras": ["escola", "colegio", "universidade", "faculdade", "aluno", "formula", "equacao", "calculo", "matematica", "aula", "lei", "leis", "teorema", "professor", "escola", "explicar"],
     "spots": {"quadro": [600, 960, 2.15], "frente": [1280, 1000, 2.35], "mesa": [1150, 900, 1.8]}, "start": "quadro", "focus": [960, 400],
     "acoes": {
       "escrever": {"d": "escreve no quadro a frase do evento (texto) com giz, linha por linha", "r": "point", "a": 0.1, "som": "tick"},
@@ -50,7 +50,7 @@
   },
   "biblioteca": {
     "titulo": "Biblioteca antiga", "temas": ["história", "filosofia", "conhecimento", "literatura", "estudo"],
-    "palavras": ["livro", "livros", "biblioteca", "estudou", "estudar", "filosofo", "filosofia", "escreveu", "obra", "manuscrito", "conhecimento", "principia"],
+    "palavras": ["universidade", "faculdade", "colegio", "college", "estudante", "livro", "livros", "biblioteca", "estudou", "estudar", "filosofo", "filosofia", "escreveu", "obra", "manuscrito", "conhecimento", "principia"],
     "spots": {"mesa": [740, 990, 2.25], "estante": [1280, 860, 1.65]}, "start": "mesa", "focus": [1000, 560],
     "acoes": {
       "abrir-livro": {"d": "o livro na mesa abre, brilha e letras flutuam (texto = título na capa)", "r": "present", "a": 0.2, "som": "sparkle"},
