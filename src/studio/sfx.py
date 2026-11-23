@@ -4,6 +4,14 @@
 - hit: número (stat) | tick: cada item de lista/linha do tempo/pino/barra
 Gerados uma vez em `library/sfx/` com `.license.json` ("própria, gerada pelo studio"). Os eventos saem do roteiro
 e dos tempos da narração; a mixagem soma os efeitos à narração antes da trilha e do loudnorm final.
+
+Sons do boneco (canal próprio, mais baixo, com pan pela posição dele na tela): os instantes saem do próprio
+template (`guide.sounds()` em guide.js, lido no Chrome por `guide_events`), então batem com o quadro.
+- step / run_step: cada pé que toca o chão andando / correndo
+- appear: objeto surge da mão ("apareceu!") | fly: ele voa até o lugar | poof: objeto na mão
+- boing: susto | bubble: pensar / dar de ombros | sparkle + land: comemorar (brilho e cada pouso do pulo)
+`merge` junta os dois canais sem um atrapalhar o outro: som do boneco colado (< 180 ms) num efeito forte do
+vídeo é descartado (passos ficam), e sons do boneco não se empilham (mín. 250 ms entre eles, fora passos).
 """
 
 from __future__ import annotations
@@ -27,8 +35,32 @@ SOUNDS = {
     "hit": ("aevalsrc='0.8*sin(2*PI*95*t)*exp(-9*t)+0.25*sin(2*PI*1400*t)*exp(-60*t)':d=0.5:s=48000", 0.5),
     "tick": ("aevalsrc='0.5*sin(2*PI*2100*t)*exp(-90*t)':d=0.06:s=48000", 0.06),
     "pop": ("aevalsrc='0.8*sin(2*PI*(420*t+2600*t*t))*exp(-26*t)+0.2*sin(2*PI*1800*t)*exp(-70*t)':d=0.22:s=48000", 0.22),
+    # ── boneco ──
+    "step": ("aevalsrc='0.8*sin(2*PI*(125-55*t)*t)*exp(-40*t)+0.22*(2*random(0)-1)*exp(-110*t)':d=0.14:s=48000,"
+             "lowpass=f=2600", 0.14),
+    "run_step": ("aevalsrc='0.7*sin(2*PI*(160-60*t)*t)*exp(-60*t)+0.3*(2*random(0)-1)*exp(-150*t)':d=0.09:s=48000,"
+                 "lowpass=f=4200", 0.09),
+    "appear": ("aevalsrc='0.28*sin(2*PI*1320*t)*exp(-12*t)+0.25*sin(2*PI*1760*t)*exp(-12*(t-0.06))*gte(t,0.06)"
+               "+0.22*sin(2*PI*2349*t)*exp(-12*(t-0.12))*gte(t,0.12)+0.2*sin(2*PI*3136*t)*exp(-10*(t-0.18))*gte(t,0.18)"
+               "+0.35*sin(2*PI*(380*t+1400*t*t))*exp(-22*t)':d=0.8:s=48000", 0.8),
+    "fly": ("anoisesrc=d=0.5:c=white:a=0.5:r=48000:seed=23,highpass=f=1400,lowpass=f=7500,"
+            "afade=t=in:st=0:d=0.15:curve=exp,afade=t=out:st=0.15:d=0.35:curve=exp", 0.5),
+    "poof": ("aevalsrc='0.6*sin(2*PI*(300*t+1800*t*t))*exp(-30*t)+0.3*(2*random(0)-1)*exp(-28*t)':d=0.25:s=48000,"
+             "highpass=f=250", 0.25),
+    "boing": ("aevalsrc='0.55*sin(2*PI*240*t+4*sin(2*PI*9*t)*exp(-4*t))*exp(-5*t)':d=0.6:s=48000", 0.6),
+    "bubble": ("aevalsrc='0.45*sin(2*PI*(480*t+1700*t*t))*exp(-20*t)+0.35*sin(2*PI*(640*(t-0.12)+2000*(t-0.12)^2))"
+               "*exp(-20*(t-0.12))*gte(t,0.12)':d=0.32:s=48000", 0.32),
+    "sparkle": ("aevalsrc='0.22*sin(2*PI*2093*t)*exp(-9*t)+0.2*sin(2*PI*2637*t)*exp(-9*(t-0.07))*gte(t,0.07)"
+                "+0.2*sin(2*PI*3136*t)*exp(-9*(t-0.14))*gte(t,0.14)+0.18*sin(2*PI*4186*t)*exp(-8*(t-0.21))*gte(t,0.21)"
+                "':d=0.9:s=48000", 0.9),
+    "land": ("aevalsrc='0.9*sin(2*PI*(95-35*t)*t)*exp(-28*t)+0.15*(2*random(0)-1)*exp(-90*t)':d=0.2:s=48000,"
+             "lowpass=f=1800", 0.2),
 }
-GAIN = {"whoosh": -4, "swish": -12, "riser": -8, "boom": -2, "hit": -6, "tick": -14, "pop": -9}  # dB, relativo a sfx_db
+GAIN = {"whoosh": -4, "swish": -12, "riser": -8, "boom": -2, "hit": -6, "tick": -14, "pop": -9,  # dB, relativo à base
+        "step": -5, "run_step": -6, "appear": -3, "fly": -9, "poof": -5, "boing": -5, "bubble": -6, "sparkle": -5,
+        "land": -7}
+GUIDE_SOUNDS = {"step", "run_step", "appear", "fly", "poof", "boing", "bubble", "sparkle", "land"}
+LOUD = {"whoosh", "boom", "hit", "riser", "pop", "swish"}
 
 
 def library(log: Path) -> dict[str, Path]:
@@ -78,26 +110,74 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
     return sorted(ev)
 
 
-def mix(narration: Path, evs: list[tuple[int, str]], base_db: float, out: Path, log: Path) -> dict:
-    """Narração + efeitos (cada evento atrasado até o seu instante), sem normalizar: o loudnorm vem depois."""
+GUIDE_JS = ('<pre id="__gs"></pre><script>document.getElementById("__gs").textContent = '
+            'JSON.stringify(window.__guideSounds ? window.__guideSounds() : []);</script>')
+
+
+def guide_events(comp: Path, log: Path, size: tuple[int, int]) -> list[tuple[int, str, float]]:
+    """Sons do boneco calculados pelo próprio template (mesmos instantes do quadro): (ms, som, pan -1..1)."""
+    import html
+    import re
+    import subprocess
+
+    from studio.finish import _chrome
+
+    probe = comp / "_sounds.html"
+    probe.write_text((comp / "index.html").read_text(encoding="utf-8").replace("</body>", GUIDE_JS + "</body>"),
+                     encoding="utf-8")
+    cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", f"--window-size={size[0]},{size[1]}",
+           "--virtual-time-budget=8000", "--dump-dom", probe.as_uri()]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+    probe.unlink(missing_ok=True)
+    m = re.search(r'<pre id="__gs">(.*?)</pre>', proc.stdout, re.S)
+    if not m:
+        with log.open("a", encoding="utf-8") as fh:
+            fh.write(proc.stderr[-3000:])
+        raise StudioError("sons do boneco: leitura do template falhou (ver log)")
+    return [(round(e["t"] * 1000), e["kind"], max(-0.7, min(0.7, float(e.get("pan", 0)))))
+            for e in json.loads(html.unescape(m.group(1))) if e.get("kind") in GUIDE_SOUNDS]
+
+
+def merge(video: list[tuple[int, str]], guide: list[tuple[int, str, float]], video_db: float, guide_db: float,
+          gap_ms: int = 180, space_ms: int = 250) -> list[tuple[int, str, float, float]]:
+    """Junta efeitos do vídeo e do boneco (ms, som, pan, base dB) sem um cobrir o outro."""
+    out = [(ms, n, 0.0, video_db) for ms, n in video]
+    loud = [ms for ms, n in video if n in LOUD]
+    last = -10 ** 9
+    for ms, n, pan in sorted(guide):
+        step = n in ("step", "run_step")
+        if not step and (any(abs(ms - v) < gap_ms for v in loud) or ms - last < space_ms):
+            continue
+        if not step:
+            last = ms
+        out.append((ms, n, pan, guide_db))
+    return sorted(out)
+
+
+def mix(narration: Path, evs: list, base_db: float, out: Path, log: Path) -> dict:
+    """Narração + efeitos (cada evento atrasado até o seu instante), sem normalizar: o loudnorm vem depois.
+
+    Evento: (ms, som) no volume `base_db`, ou (ms, som, pan, base dB) vindo de `merge`."""
     if not evs:
         raise StudioError("sem eventos de efeito sonoro")
+    evs = [e if len(e) == 4 else (e[0], e[1], 0.0, base_db) for e in evs]
     lib = library(log)
-    names = sorted({n for _, n in evs})
+    names = sorted({e[1] for e in evs})
     args = ["-i", str(narration)]
     for n in names:
         args += ["-i", str(lib[n])]
     graph, labels = [], []
-    counts = {n: sum(1 for _, m in evs if m == n) for n in names}
+    counts = {n: sum(1 for e in evs if e[1] == n) for n in names}
     for j, n in enumerate(names):
         c = counts[n]
         graph.append(f"[{j + 1}:a]aresample={SR}" + (f",asplit={c}" + "".join(f"[{n}{i}]" for i in range(c)) if c > 1 else f"[{n}0]"))
     used = {n: 0 for n in names}
-    for i, (ms, n) in enumerate(evs):
+    for i, (ms, n, pan, base) in enumerate(evs):
         k = used[n]
         used[n] += 1
-        gain = base_db + GAIN[n]
-        graph.append(f"[{n}{k}]adelay={max(0, ms)}:all=1,volume={gain:.1f}dB[e{i}]")
+        gain = base + GAIN[n]
+        lr = f"pan=stereo|c0={min(1.0, 1 - pan):.2f}*c0|c1={min(1.0, 1 + pan):.2f}*c0"
+        graph.append(f"[{n}{k}]{lr},adelay={max(0, ms)}:all=1,volume={gain:.1f}dB[e{i}]")
         labels.append(f"[e{i}]")
     graph.append(f"[0:a]aresample={SR}[v]")
     graph.append("[v]" + "".join(labels) + f"amix=inputs={len(labels) + 1}:normalize=0:duration=first[o]")
@@ -105,4 +185,4 @@ def mix(narration: Path, evs: list[tuple[int, str]], base_db: float, out: Path, 
     script.write_text(";\n".join(graph), encoding="utf-8")
     run_ffmpeg([*args, "-/filter_complex", str(script), "-map", "[o]", "-ar", str(SR), "-c:a", "pcm_s16le",
                 str(out)], log)
-    return {"events": len(evs), "by_kind": counts}
+    return {"events": len(evs), "by_kind": counts, "guide_events": sum(1 for e in evs if e[1] in GUIDE_SOUNDS)}

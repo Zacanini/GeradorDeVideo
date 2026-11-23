@@ -55,7 +55,7 @@
       const beats = [{ t: 0.25, act: "wave", hold: 1.2 }];
       let lastShow = [540, 700];
       S.forEach((s) => s.beats.forEach((b) => {
-        const nb = { t: b.t, act: b.act, hold: b.hold, prop: b.prop || undefined, show: b.show || undefined, to: b.to };
+        const nb = { t: b.t, act: b.act, hold: b.hold, prop: b.prop || undefined, show: b.show || undefined, to: b.to, sound: b.sound || undefined };
         if (b.show) lastShow = b.to;
         if (b.place != null) nb.place = { x: b.place, y: FEET, s: SC };
         if (b.act === "point") {
@@ -85,6 +85,7 @@
             sp.className = "cw" + (t >= w.start_ms / 1000 && t < (nx ? nx.start_ms / 1000 : g.t1) ? " on" : ""); });
         });
       }
+      window.__guideSounds = () => guide.sounds(D);
       const tl = gsap.timeline({ paused: true });
       const clock = { t: 0 };
       tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => render(clock.t) }, 0);

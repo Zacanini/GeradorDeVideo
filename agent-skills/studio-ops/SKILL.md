@@ -127,6 +127,16 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
   - pernas com IK e pés no chão; caminhada sem deslizar; símbolos ? ! ♪ ✨; objetos na mão e objetos que voam;
   - rosto: boca com abertura (energia) e largura (agudo/grave) do áudio, sobrancelhas sobem na ênfase,
     olhos apertam no sorriso. Liga nos templates com `Guide(layer, {home, beats, ...Guide.speech(V)})`.
+- Sons do boneco (canal próprio, automático; `"guide_sfx": true`, volume `"guide_sfx_db": -20`):
+  - saem do próprio movimento do template: passo a cada pé que pousa (andando com `place`; `run` = passos rápidos),
+    `appear` + `fly` quando um objeto sai da mão (`show`), `poof` quando aparece na mão (`prop`), `boing` no susto,
+    `bubble` ao pensar/dar de ombros, `sparkle` + `land` (cada pouso) ao comemorar; acenar, apontar e falar são mudos;
+  - pan pela posição dele na tela; ficam abaixo dos efeitos do vídeo (`sfx_db`, padrão −16);
+  - convivência automática: som do boneco colado (< 180 ms) num efeito forte do vídeo (whoosh, boom, hit, riser,
+    pop, swish) é descartado, e dois sons dele não se empilham (mín. 250 ms; passos sempre ficam);
+  - no roteiro, pense nos dois: efeitos do vídeo marcam o que muda NA TELA (cena, número, mapa); os do boneco marcam
+    o que ELE faz. Para trocar ou calar o som de uma ação: `"sound": "appear|poof|boing|bubble|sparkle|fly|land|none"`
+    no item de `guide` (ex.: objeto que surge em silêncio num momento triste → `"sound": "none"`).
 - Clima por cena: `"mood"`: `neutral` (padrão), `happy`, `excited`, `curious`, `tense`, `serious`, `sad`. Ele muda
   a expressão e a energia dos gestos do boneco E o ritmo da voz. Use com parcimônia: a maioria das cenas fica
   `neutral`; marque só onde o texto muda de tom (abertura animada, pergunta, ameaça, perda, fechamento).

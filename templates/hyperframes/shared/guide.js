@@ -214,7 +214,8 @@
       let cur = o.home;
       for (const b of places) {
         if (t < b.t) break;
-        const dur = b.dur || 0.9, u = ease(clamp((t - b.t) / dur, 0, 1));
+        const dur = b.dur || clamp(Math.abs(b.place.x - cur.x) / Math.max(0.1, cur.s) / 55, 0.9, 3);   // passo natural
+        const u = ease(clamp((t - b.t) / dur, 0, 1));
         cur = { x: lerp(cur.x, b.place.x, u), y: lerp(cur.y, b.place.y, u), s: lerp(cur.s, b.place.s, u) };
       }
       return cur;
@@ -244,8 +245,8 @@
       }
       // caminhada: se o lugar está mudando, os pés andam (fase pela distância percorrida: sem deslizar)
       const pa = placeAt(t - 0.05), pb = placeAt(t + 0.05), vx = (pb.x - pa.x) / 0.1 / pl.s;
-      if (Math.abs(vx) > 25) {
-        const ph = pl.x / pl.s / 16, w = clamp((Math.abs(vx) - 25) / 40, 0, 1);
+      if (Math.abs(vx) > 25 && !(cur && cur.act === "run")) {   // correndo, as pernas já seguem o ciclo da corrida
+        const ph = pl.x / pl.s / 9, w = clamp((Math.abs(vx) - 25) / 40, 0, 1);
         p.lfx = lerp(p.lfx, -3 + 15 * Math.sin(ph), w); p.rfx = lerp(p.rfx, 3 - 15 * Math.sin(ph), w);
         p.lfy = lerp(p.lfy, -9 * Math.max(0, Math.cos(ph)), w); p.rfy = lerp(p.rfy, -9 * Math.max(0, -Math.cos(ph)), w);
         p.knee = Math.sign(vx) * w; p.lean = lerp(p.lean, 0.08 * Math.sign(vx), w);
@@ -366,7 +367,38 @@
         e.style.transform = "translate(" + (headP[0] - e.offsetWidth / 2 + 10 * Math.sin(u * 6)) + "px," + (headP[1] - (R + 16) * place.s - 40 * u * place.s) + "px) scale(" + (0.6 + 0.4 * back(Math.min(1, u * 3))) + ")";
       });
     }
-    return { render, hand: () => hand, place: () => place };
+    // sons do boneco, tirados do mesmo movimento que desenha: passos quando o pé toca o chão, e um som por ação
+    // (beat.sound: "" = automático, "none" = mudo, ou o nome de um som). pan pela posição x na tela.
+    const ACT_SOUND = { surprise: [["boing", 0.02]], think: [["bubble", 0.1]], shrug: [["bubble", 0.05]],
+                        cheer: [["sparkle", 0.1], ["land", 1 / 2.2], ["land", 2 / 2.2], ["land", 3 / 2.2]], kick: [["fly", 0.15]] };
+    function sounds(D) {
+      const W = o.width || 1080, ev = [], pan = (x) => clamp((x / W - 0.5) * 1.2, -0.6, 0.6);
+      const add = (t, kind) => { if (t >= 0 && t < D) ev.push({ t: +t.toFixed(3), kind, pan: +pan(placeAt(t).x).toFixed(2) }); };
+      let prev = null;
+      for (let t = 0; t < D; t += 1 / 60) {
+        let k = -1; while (k + 1 < beats.length && beats[k + 1].t <= t) k++;
+        const b = beats[k], pl = placeAt(t), pa = placeAt(t - 0.05), pb = placeAt(t + 0.05);
+        const vx = (pb.x - pa.x) / 0.1 / pl.s;
+        let ph = null, kind = "step";
+        if (b && b.act === "run") { ph = t * 13; kind = "run_step"; }
+        else if (Math.abs(vx) > 28) ph = pl.x / pl.s / 9;
+        if (ph === null) { prev = null; continue; }
+        const s = Math.cos(ph) > 0;
+        if (prev !== null && s !== prev) add(t, kind);          // um pé acabou de pousar
+        prev = s;
+      }
+      beats.forEach((b) => {
+        if (b.sound === "none") return;
+        const list = [];
+        if (b.show) list.push(["appear", 0.2], ["fly", 0.55]);
+        else if (b.prop) list.push(["poof", 0.12]);
+        (ACT_SOUND[b.act] || []).forEach((x) => list.push(x));
+        if (b.sound) list.splice(0, list.length ? 1 : 0, [b.sound, list.length ? list[0][1] : 0.1]);
+        list.forEach(([kind, dt]) => { if (!(kind === "land" && b.hold && dt > b.hold)) add(b.t + dt, kind); });
+      });
+      return ev.sort((a, b) => a.t - b.t);
+    }
+    return { render, hand: () => hand, place: () => place, sounds };
   };
 
   // liga boca e clima aos dados do vídeo: {mouth: [30/s], mouth_w: [30/s], moods: [[t_s, nome], ...]}

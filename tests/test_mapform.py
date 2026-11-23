@@ -133,6 +133,7 @@ def test_guide_beats_resolved_by_word():
                                                                               end_ms=w["end_ms"] + 1000) for w in words])
     assert b[0]["t"] == round(1000 / 1000 + 1.2 - 0.15, 3) and b[0]["to"] == [540, 330] and b[0]["show"] == "E = mc²"
     assert b[1]["t"] == 2.0 and b[1]["act"] == "wave"
+    assert b[0]["sound"] == "" and b[1]["sound"] == ""
 
 
 def test_prosody_plan_splits_and_paces():
@@ -154,3 +155,19 @@ def test_scene_mood_default_and_values():
     base = {"id": "a", "narration": "oi", "visual": {"kind": "title", "heading": "x"}}
     assert Scene.model_validate(base).mood == "neutral"
     assert Scene.model_validate({**base, "mood": "sad"}).mood == "sad"
+
+
+def test_guide_sfx_merge_keeps_both_channels_apart():
+    from studio.sfx import GAIN, GUIDE_SOUNDS, SOUNDS, merge
+
+    assert GUIDE_SOUNDS <= set(SOUNDS) and GUIDE_SOUNDS <= set(GAIN)
+    video = [(1000, "whoosh"), (3000, "tick")]
+    guide = [(1100, "appear", 0.3), (1150, "step", 0.3), (2000, "poof", 0.0), (2100, "bubble", 0.0), (3050, "boing", -0.2)]
+    out = merge(video, guide, -16, -20)
+    kinds = [(ms, n) for ms, n, _, _ in out]
+    assert (1100, "appear") not in kinds          # colado num efeito forte do vídeo: sai
+    assert (1150, "step") in kinds                # passo sempre fica
+    assert (2000, "poof") in kinds and (2100, "bubble") not in kinds   # sons do boneco não se empilham
+    assert (3050, "boing") in kinds               # tick do vídeo não é forte: convivem
+    assert all(db == -20 for ms, n, _, db in out if n in GUIDE_SOUNDS)
+    assert all(db == -16 and pan == 0 for ms, n, pan, db in out if n not in GUIDE_SOUNDS)

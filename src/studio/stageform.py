@@ -36,7 +36,8 @@ def resolve_beats(sc, t: dict, words: list[dict]) -> list[dict]:
         at = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [b.at])[0] if b.at and words else None
         t0 = (at - 0.15) if at is not None else s0 + b.offset_s
         out.append({"t": round(max(0.0, t0), 3), "act": b.act, "hold": b.hold, "prop": b.prop, "show": b.show,
-                    "to": TO[b.to], "place": PLACE.get(b.place), "point_to": b.point_to})
+                    "to": TO[b.to], "place": PLACE.get(b.place), "point_to": b.point_to,
+                    "sound": b.sound})
     return out
 
 
@@ -110,8 +111,10 @@ def produce_stage(project: Project, script: Script, nar: dict, quality: str, wor
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")),
               **({script.music: sha256_file(WORKSPACE / script.music)} if script.music else {})}
+    from studio import sfx
+
     params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 1,
-              "code": sha256_file(Path(__file__))}
+              "code": sha256_file(Path(__file__)), "sfx": sha256_file(Path(sfx.__file__)) if script.guide_sfx else None}
     tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": __import__("os").environ.get("HYPERFRAMES_VERSION", "?")}
     key = cache_key(inputs, params, tools)
     out = project.path("output", f"{slug}.mp4")
@@ -127,8 +130,14 @@ def produce_stage(project: Project, script: Script, nar: dict, quality: str, wor
         _write(comp, data)
         mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
+        voice, sfx_info = narration, None
+        if script.guide_sfx:   # palco: só os sons do boneco
+            evs = sfx.merge([], sfx.guide_events(comp, log, (W, H)), script.sfx_db, script.guide_sfx_db)
+            if evs:
+                voice = project.scratch("produce", "voice_sfx.wav")
+                sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)
         audio = project.scratch("produce", "audio.m4a")
-        audio_info = build_audio(mix, narration, 0, nar["duration_ms"], audio, log)
+        audio_info = build_audio(mix, voice, 0, nar["duration_ms"], audio, log)
         silent = project.scratch("produce", "video.mp4")
         silent.unlink(missing_ok=True)
         t_render = hyperframes_render(comp, silent, log, quality, workers, fps=str(FPS))
@@ -149,7 +158,7 @@ def produce_stage(project: Project, script: Script, nar: dict, quality: str, wor
         contact = project.path("output", f"{slug}_contact.png")
         _contact_sheet(out, contact, got_ms, log, project.scratch("produce"))
         qc = {"project": slug, "ok": all(checks.values()), "checks": checks, "duration_ms": got_ms, "loudness": loud,
-              "audio": audio_info, "render_seconds": round(t_render, 1), "total_seconds": round(time.monotonic() - t0, 1),
+              "audio": audio_info, "sfx": sfx_info, "render_seconds": round(t_render, 1), "total_seconds": round(time.monotonic() - t0, 1),
               "contact_sheet": project.rel(contact), "size_mb": round(out.stat().st_size / 1024**2, 2)}
         write_json(project.path("qc.json"), qc)
         ctx["outputs"] = [project.rel(out), project.rel(contact)]

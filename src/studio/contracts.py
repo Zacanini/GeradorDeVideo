@@ -320,6 +320,8 @@ class GuideBeat(_Model):
     to: Literal["top", "center", "left", "right"] = "center"
     place: Literal["", "left", "center", "right"] = Field("", description="anda até essa posição (caminhada automática)")
     point_to: Literal["", "show", "left", "right", "up"] = Field("", description="point: para onde aponta")
+    sound: Literal["", "none", "appear", "poof", "boing", "bubble", "sparkle", "fly", "land"] = Field(
+        "", description="som do boneco nesta ação: vazio = automático pela ação; none = mudo; ou um som específico")
 
 
 class Scene(_Model):
@@ -363,6 +365,8 @@ class Script(_Model):
     backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
     sfx: bool = Field(True, description="wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio")
     sfx_db: float = Field(-16.0, ge=-40, le=0, description="volume base dos efeitos sonoros")
+    guide_sfx: bool = Field(True, description="sons do boneco (passos, objeto surgindo da mão, susto...), canal próprio")
+    guide_sfx_db: float = Field(-20.0, ge=-40, le=0, description="volume base dos sons do boneco (abaixo dos do vídeo)")
     music: str | None = None
     music_db: float = Field(-22.0, ge=-40, le=-6)
     loudness_target_lufs: float = -14.0

@@ -405,7 +405,7 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
               "plan/script.json": file_hash(project.path("plan", "script.json")),
               **{rel: (sha256_file(WORKSPACE / rel) if (WORKSPACE / rel).exists() else "missing") for rel in media}}
     params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 1,
-              "code": sha256_file(Path(__file__)), "sfx": sha256_file(Path(sfx.__file__)) if script.sfx else None}
+              "code": sha256_file(Path(__file__)), "sfx": sha256_file(Path(sfx.__file__)) if script.sfx or script.guide_sfx else None}
     tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": __import__("os").environ.get("HYPERFRAMES_VERSION", "?")}
     key = cache_key(inputs, params, tools)
     out = project.path("output", f"{slug}.mp4")
@@ -425,11 +425,16 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
             layout = [{"erro": str(exc)}]
         voice = narration
         sfx_info = None
-        if script.sfx:
-            evs = sfx_events(script, data)
-            if evs:
-                voice = project.scratch("produce", "voice_sfx.wav")
-                sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)
+        guide_evs = []
+        if script.guide and script.guide_sfx:
+            try:
+                guide_evs = sfx.guide_events(comp, log, (W, H))
+            except StudioError:
+                guide_evs = []
+        evs = sfx.merge(sfx_events(script, data) if script.sfx else [], guide_evs, script.sfx_db, script.guide_sfx_db)
+        if evs:
+            voice = project.scratch("produce", "voice_sfx.wav")
+            sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)
         from types import SimpleNamespace
 
         swell = data["finale"][0]["s"] if data["finale"] else None
