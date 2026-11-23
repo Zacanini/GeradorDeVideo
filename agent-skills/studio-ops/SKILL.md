@@ -28,7 +28,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
 | `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
 | `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |
-| `.\studio geo pull [--tiles B1,C1]` | Mapa de satélite NASA (500 m/px, blocos de 90°) + Natural Earth em `/models/geo` | rede: ~160 MB (já baixado: B1, C1) |
+| `.\studio geo pull [--tiles B1,C1]` | Mapa de satélite NASA (500 m/px, blocos de 90°) + Natural Earth em `/models/geo` | rede: ~400 MB (já baixado: globo inteiro) |
 | `.\studio compare <slug> [--clip id]` | Vídeo antes/depois lado a lado → `output/<clip>_antes_depois.mp4` | ~10 s por clip |
 | `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
 | `.\studio models list` / `models pull <nome>` | Modelos locais / download (rede: **pedir aprovação**) | GBs |
@@ -124,9 +124,15 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
   a rota toda), `look` + `span_km` (enquadrar lugares; largura da vista em km), `link` `[a, b]` + `tag` (linha
   pontilhada + etiqueta, ex.: distância), `card` + `card_at` (imagem num cartão), `counter` + `counter_sub`
   ("20 ANOS", conta a partir do anterior), `outline` (mares: `"mediterraneo"` ou nomes em inglês do Natural Earth;
-  com `"outline_kind": "country"`, países), `fill` (países pintados de amarelo), `clear` (apaga rotas antigas).
-- Cobertura: blocos B1 (Atlântico Norte/Europa ocidental, lon −90..0) e C1 (Europa/África do Norte/Ásia ocidental,
-  lon 0..90), só hemisfério norte. Outras regiões (Brasil = B2, EUA = A1, Ásia = D1): `geo pull --tiles` (rede: pedir).
+  com `"outline_kind": "country"`, países), `fill` (países pintados de amarelo), `clear` (apaga rotas antigas),
+  `date` (selo "218 a.C." no canto, fica até mudar), `card_caption` (autor/ano sob o cartão).
+- Tipos de lugar (`places.<nome>.kind`): `city` (padrão), `battle` (espadas + explosão + tremor), `region` (nome
+  grande espaçado, sem alfinete: país, povo, mar) e `star` (destaque amarelo, ex.: capital/alvo).
+- Ritmo que prende: algo novo a cada 2–4 s (alfinete, rota, cartão, número, etiqueta); data em toda cena com época;
+  1 cartão a cada 2–3 cenas; batalhas como `battle`; feche com `outline`/`fill` e vista aberta.
+- Legenda: `"caption_style": "word-highlight"` (blocos de 3 palavras, palavra falada em amarelo; o texto sai do
+  roteiro, os tempos do Whisper). Som: `"sfx_db": -11` e `"music"` (trilha em `library/music`, `"music_db": -20`).
+- Cobertura: o globo inteiro (8 blocos 500 m/px). Regiões perto dos polos (|lat| > 80) não existem.
 - Revise com `storyboard` (1 quadro por cena) antes do `produce`. Matemática ("câmera sobre números") é o próximo passo.
 
 ## Acabamento (Fase 2)

@@ -106,7 +106,8 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
         lat, lon = _latlon(script, ref)
         p = script.places.get(ref)
         return {"key": ref, "label": ((p.label if p and p.label else ref) if p else "").upper(), "xy": px(ref),
-                "lat": round(lat, 4), "lon": round(lon, 4), "side": p.side if p else "auto"}
+                "lat": round(lat, 4), "lon": round(lon, 4), "side": p.side if p else "auto",
+                "kind": p.kind if p else "city"}
 
     outlines: dict[str, list[str]] = {}
     scenes, credits = [], []
@@ -121,7 +122,8 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
         item = {"id": sc.id, "start": round(s0, 4), "dur": dur, "heading": sc.visual.heading, "note": sc.visual.text,
                 "look": [px(r) for r in g.look], "span": (g.span_km / meta["km_per_px"]) if g.span_km else None,
                 "follow": g.follow, "pins": pins, "route": [px(r) for r in g.route], "link": [px(r) for r in g.link],
-                "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear}
+                "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear,
+                "date": g.date, "card_caption": g.card_caption}
         if g.card:
             item["card"] = _media(project, g.card, comp)
             credits.append(_auto_credit(g.card))
@@ -141,10 +143,42 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
             item[kind] = k
         scenes.append(item)
     total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
+    from studio.captions import STYLE_GROUPING, group_words
+
+    shown = script_spelling(script, timeline, words)
+    groups = group_words(shown, *STYLE_GROUPING[script.caption_style]) if words and script.caption_style != "none" else []
     return {"duration": total / 1000, "title": script.title, "vehicle": script.vehicle,
+            "style": script.caption_style, "groups": groups,
             "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"]},
             "outlines": outlines, "scenes": scenes, "credit": geo.CREDIT,
             "media_credits": sorted({c for c in credits if c})}
+
+
+def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> list[dict]:
+    """Legenda com a grafia do roteiro: alinha as palavras do Whisper às do texto narrado (mesma cena, em ordem).
+
+    O Whisper erra nomes próprios ("Galha" por "Gália"); os tempos vêm dele, o texto vem do roteiro."""
+    import difflib
+
+    from studio.brief import _norm
+
+    out = []
+    for sc, t in zip(script.scenes, timeline):
+        a, b = t["start_ms"], t["start_ms"] + t["dur_ms"]
+        heard = [dict(w) for w in words if a <= w["start_ms"] < b]
+        said = sc.narration.split()
+        sm = difflib.SequenceMatcher(a=[_norm(w["text"]) for w in heard], b=[_norm(x) for x in said], autojunk=False)
+        for op, i1, i2, j1, j2 in sm.get_opcodes():
+            if op == "equal" or (op == "replace" and i2 - i1 == j2 - j1):
+                for k in range(i2 - i1):
+                    heard[i1 + k]["text"] = said[j1 + k]
+            elif op == "replace" and i2 > i1:  # n palavras ouvidas -> m escritas: junta o texto na 1ª, apaga o resto
+                heard[i1]["text"] = " ".join(said[j1:j2])
+                heard[i1]["end_ms"] = heard[i2 - 1]["end_ms"]
+                for k in range(i1 + 1, i2):
+                    heard[k]["text"] = ""
+        out += [w for w in heard if w["text"].strip()]
+    return out
 
 
 def _write(comp: Path, data: dict) -> None:
@@ -189,18 +223,29 @@ def storyboard_map(project: Project, script: Script, timeline: list[dict], words
 
 
 def sfx_events(script: Script, data: dict) -> list[tuple[int, str]]:
+    """Efeitos sincronizados com o que o template anima (mesmos instantes)."""
     ev: list[tuple[int, str]] = []
     for k, s in enumerate(data["scenes"]):
         t0 = round(s["start"] * 1000)
-        if k and (s["look"] or s["span"] or s["route"]):
-            ev.append((max(0, t0 - 250), "whoosh"))
-        ev += [(round(p["cue"] * 1000), "tick") for p in s["pins"]]
+        if k == 0:
+            ev.append((0, "whoosh"))
+            if s["heading"]:
+                ev.append((t0 + 250, "boom"))
+        elif s["look"] or s["span"] or s["route"]:
+            ev.append((max(0, t0 - 200), "whoosh"))
+        for p in s["pins"]:
+            ev.append((round(p["cue"] * 1000), "hit" if p.get("kind") == "battle" else "pop"))
+        if s["route"]:
+            ev.append((t0 + 250, "swish"))
+        if s.get("tag"):
+            ev.append((t0 + 1100, "pop"))
         if s.get("card"):
             ev.append((round(s["card_cue"] * 1000), "swish"))
         if s["counter"]:
-            ev.append((t0 + 150, "hit"))
-        if k == 0 and s["heading"]:
-            ev.append((t0 + 100, "boom"))
+            ev += [(t0 + 100, "boom"), (t0 + 150, "hit")]
+        if s.get("outline") or s.get("fill"):
+            ev.append((max(0, t0 - 600), "riser"))
+            ev.append((t0 + 300, "boom"))
     return sorted(ev)
 
 

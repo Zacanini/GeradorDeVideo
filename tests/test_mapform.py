@@ -96,5 +96,15 @@ def test_sfx_events_from_data():
     ]}
     ev = mapform.sfx_events(_script(), data)
     kinds = [k for _, k in ev]
-    assert ("whoosh" in kinds) and ("tick" in kinds) and ("swish" in kinds) and ("hit" in kinds) and ("boom" in kinds)
+    assert ("whoosh" in kinds) and ("pop" in kinds) and ("swish" in kinds) and ("hit" in kinds) and ("boom" in kinds)
     assert ev == sorted(ev)
+
+
+def test_script_spelling_fixes_names():
+    s = _script(scenes=[{"id": "a", "narration": "Entra na Gália, em 218.",
+                         "visual": {"kind": "geo", "geo": {"pins": ["Roma"]}}}])
+    heard = [{"text": t, "start_ms": i * 300, "end_ms": i * 300 + 250}
+             for i, t in enumerate(["Entra", "na", "Galha,", "em", "218."])]
+    out = mapform.script_spelling(s, [{"start_ms": 0, "dur_ms": 3000}], heard)
+    assert [w["text"] for w in out] == ["Entra", "na", "Gália,", "em", "218."]
+    assert out[2]["start_ms"] == 600

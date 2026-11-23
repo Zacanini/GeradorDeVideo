@@ -203,6 +203,9 @@ class Place(_Model):
     lon: float = Field(ge=-180, le=180)
     label: str = Field("", description="nome na tela (vazio = a chave do lugar)")
     side: Literal["auto", "left", "right"] = Field("auto", description="lado do rótulo em relação ao alfinete")
+    kind: Literal["city", "battle", "region", "star"] = Field(
+        "city", description="city = anel + nome + LAT/LON; battle = espadas cruzadas com explosão; "
+                            "region = nome grande espaçado sem alfinete (país, mar, povo); star = destaque amarelo")
 
 
 class GeoStep(_Model):
@@ -223,6 +226,8 @@ class GeoStep(_Model):
     outline_kind: Literal["sea", "country"] = "sea"
     fill: list[str] = Field([], description="países pintados com a cor de destaque (política, notícias)")
     clear: bool = Field(False, description="apaga as rotas anteriores")
+    date: str = Field("", description="selo de data no canto (ex.: '218 a.C.'); fica até mudar")
+    card_caption: str = Field("", description="legenda curta sob o cartão")
 
 
 class Visual(_Model):

@@ -137,6 +137,18 @@
           "description": "apaga as rotas anteriores",
           "title": "Clear",
           "type": "boolean"
+        },
+        "date": {
+          "default": "",
+          "description": "selo de data no canto (ex.: '218 a.C.'); fica até mudar",
+          "title": "Date",
+          "type": "string"
+        },
+        "card_caption": {
+          "default": "",
+          "description": "legenda curta sob o cartão",
+          "title": "Card Caption",
+          "type": "string"
         }
       },
       "title": "GeoStep",
@@ -244,6 +256,18 @@
             "right"
           ],
           "title": "Side",
+          "type": "string"
+        },
+        "kind": {
+          "default": "city",
+          "description": "city = anel + nome + LAT/LON; battle = espadas cruzadas com explosão; region = nome grande espaçado sem alfinete (país, mar, povo); star = destaque amarelo",
+          "enum": [
+            "city",
+            "battle",
+            "region",
+            "star"
+          ],
+          "title": "Kind",
           "type": "string"
         }
       },

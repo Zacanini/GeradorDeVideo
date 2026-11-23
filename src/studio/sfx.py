@@ -26,8 +26,9 @@ SOUNDS = {
     "boom": ("aevalsrc='0.9*sin(2*PI*(62-30*t)*t)*exp(-3.2*t)':d=1.6:s=48000,lowpass=f=180", 1.6),
     "hit": ("aevalsrc='0.8*sin(2*PI*95*t)*exp(-9*t)+0.25*sin(2*PI*1400*t)*exp(-60*t)':d=0.5:s=48000", 0.5),
     "tick": ("aevalsrc='0.5*sin(2*PI*2100*t)*exp(-90*t)':d=0.06:s=48000", 0.06),
+    "pop": ("aevalsrc='0.8*sin(2*PI*(420*t+2600*t*t))*exp(-26*t)+0.2*sin(2*PI*1800*t)*exp(-70*t)':d=0.22:s=48000", 0.22),
 }
-GAIN = {"whoosh": -4, "swish": -12, "riser": -8, "boom": -2, "hit": -6, "tick": -14}  # dB, relativo a sfx_db
+GAIN = {"whoosh": -4, "swish": -12, "riser": -8, "boom": -2, "hit": -6, "tick": -14, "pop": -9}  # dB, relativo a sfx_db
 
 
 def library(log: Path) -> dict[str, Path]:
