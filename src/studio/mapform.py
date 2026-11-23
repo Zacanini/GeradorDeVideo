@@ -123,7 +123,8 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
                 "look": [px(r) for r in g.look], "span": (g.span_km / meta["km_per_px"]) if g.span_km else None,
                 "follow": g.follow, "pins": pins, "route": [px(r) for r in g.route], "link": [px(r) for r in g.link],
                 "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear,
-                "date": g.date, "card_caption": g.card_caption}
+                "date": g.date, "card_caption": g.card_caption, "token": g.token, "token_count": g.token_count,
+                "weather": g.weather}
         if g.card:
             item["card"] = _media(project, g.card, comp)
             credits.append(_auto_credit(g.card))
@@ -147,7 +148,8 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
 
     shown = script_spelling(script, timeline, words)
     groups = group_words(shown, *STYLE_GROUPING[script.caption_style]) if words and script.caption_style != "none" else []
-    return {"duration": total / 1000, "title": script.title, "vehicle": script.vehicle,
+    return {"duration": total / 1000, "title": script.title, "vehicle": script.vehicle, "guide": script.guide,
+            "words": [[round(w["start_ms"] / 1000, 3), round(w["end_ms"] / 1000, 3)] for w in words],
             "style": script.caption_style, "groups": groups,
             "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"]},
             "outlines": outlines, "scenes": scenes, "credit": geo.CREDIT,

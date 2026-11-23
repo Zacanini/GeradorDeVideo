@@ -35,10 +35,10 @@
                           linear-gradient(rgba(0,0,0,0.45), transparent 20%, transparent 68%, rgba(0,0,0,0.55)); }
       svg.layer { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
       #routes path { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 22 14; }
-      #routes { filter: drop-shadow(0 0 8px rgba(255,255,255,0.6)); }
+      #routes path.rg { stroke: rgba(255,255,255,0.2); stroke-width: 18; stroke-dasharray: none; }
       #links path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 13; }
       .ol { fill: rgba(255,255,255,0.05); stroke: #fff; stroke-width: 5; stroke-linejoin: round; }
-      #outl { filter: drop-shadow(0 0 12px rgba(255,255,255,0.85)); }
+      .olg { fill: none; stroke: rgba(255,255,255,0.28); stroke-width: 18; stroke-linejoin: round; }
       .fl { fill: rgba(255, 207, 46, 0.30); stroke: var(--accent); stroke-width: 3; }
       .ring { fill: rgba(5,7,15,0.45); stroke: #fff; stroke-width: 4; }
       .ring.star { stroke: var(--accent); fill: rgba(255,207,46,0.25); }
@@ -80,6 +80,17 @@
       .glow { position: absolute; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; opacity: 0;
               background: radial-gradient(circle, rgba(255,255,255,0.55), rgba(255,255,255,0) 65%); }
 
+      .tok { position: absolute; left: 0; top: 0; opacity: 0; font-family: "Noto Color Emoji"; line-height: 1;
+             filter: drop-shadow(0 3px 3px rgba(0,0,0,0.85)); }
+      #wx { position: absolute; inset: 0; pointer-events: none; }
+      #wxTint { position: absolute; inset: 0; background: rgba(8,12,28,0.42); opacity: 0; }
+      #wxFlash { position: absolute; inset: 0; background: #eef3ff; opacity: 0; }
+      #fog1, #fog2 { position: absolute; width: 1400px; height: 1400px; border-radius: 50%; opacity: 0;
+                     background: radial-gradient(circle, rgba(220,228,240,0.55), rgba(220,228,240,0) 62%); }
+      .fig .k { stroke: #0b0d14; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .fig .w { stroke: #fff; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .fig .hk { fill: #0b0d14; } .fig .hw { fill: #fff; }
+      #guide { position: absolute; left: 10px; top: 1340px; width: 300px; height: 340px; overflow: visible; opacity: 0; }
       .heading { position: absolute; left: 60px; right: 60px; top: 220px; text-align: center; color: var(--ink);
                  font-family: var(--condb); font-size: 104px; line-height: 1.02; text-transform: uppercase; }
       .heading .w { display: inline-block; opacity: 0; text-shadow: 0 5px 22px rgba(0,0,0,0.85); white-space: pre; }
@@ -118,6 +129,8 @@
         <div id="vign"></div>
       </div>
       <div id="ovl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="1">
+        <div id="wx"><div id="wxTint"></div><div id="fog1"></div><div id="fog2"></div><svg id="rain" class="layer"></svg><div id="wxFlash"></div></div>
+        <svg id="guide" class="fig"></svg>
         <div id="top"></div>
         <div id="cap"></div>
         <div id="date"><div class="dot"></div><div class="txt"></div></div>
@@ -167,6 +180,13 @@
           head = [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]; out.push(head); dir = [b[0] - a[0], b[1] - a[1]];
         } else if (r.pts.length > 1) { const a = r.pts[r.pts.length - 2]; dir = [head[0] - a[0], head[1] - a[1]]; }
         return { pts: out, head, dir };
+      }
+
+      function pointAt(r, len) {  // ponto e direção a `len` px (do mapa) do início da rota suavizada
+        len = clamp(len, 0, r.L[r.L.length - 1]);
+        let i = 1; while (i < r.L.length - 1 && r.L[i] < len) i++;
+        const a = r.pts[i - 1], b = r.pts[i] || a, u = (len - r.L[i - 1]) / Math.max(1e-6, r.L[i] - r.L[i - 1]);
+        return { p: [lerp(a[0], b[0], u), lerp(a[1], b[1], u)], d: [b[0] - a[0], b[1] - a[1]] };
       }
 
       // ── câmera ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -221,6 +241,10 @@
         return u >= 1 ? cur : camClamp(fly(prev, cur, ease(u)));
       }
       S.forEach((s, i) => { endCam[i] = camAt(i, s.end); });
+      function projAt(t, p) {  // posição na tela de um ponto do mapa no instante t (sem tremor)
+        const i = sceneAt(t), c = camAt(i, t), k = SW / c.s, a = angleAt(t, i), dx = p[0] - c.x, dy = p[1] - c.y;
+        return [SW / 2 + k * (Math.cos(a) * dx - Math.sin(a) * dy), SH / 2 + k * (Math.sin(a) * dx + Math.cos(a) * dy)];
+      }
       function angleAt(t, i) {  // deriva lenta + inclinação no voo, no sentido do movimento
         let a = TILT * 0.55 * Math.sin(t * 0.21 + 0.6);
         if (i > 0) {
@@ -261,7 +285,7 @@
       const rotates = V.vehicle === "plane" || V.vehicle === "army";
 
       S.forEach((s) => {
-        if (s.r) s.r.path = sel("path", {}, $("routes"));
+        if (s.r) { s.r.glow = sel("path", { class: "rg" }, $("routes")); s.r.path = sel("path", {}, $("routes")); }
         s.pins.forEach((p) => {
           if (p.kind === "region") {
             p.el = el("div", "region"); p.el.textContent = p.label.split("").join(" ");
@@ -310,10 +334,76 @@
         ["outline", "fill"].forEach((k) => {
           if (!s[k]) return;
           const g = sel("g", { opacity: 0 }, k === "outline" ? $("outl") : $("fills"));
-          (V.outlines[s[k]] || []).forEach((d) => sel("path", { d, class: k === "outline" ? "ol" : "fl", "vector-effect": "non-scaling-stroke", pathLength: 1 }, g));
+          (V.outlines[s[k]] || []).forEach((d) => {
+            if (k === "outline") sel("path", { d, class: "olg", "vector-effect": "non-scaling-stroke", pathLength: 1 }, g);
+            sel("path", { d, class: k === "outline" ? "ol" : "fl", "vector-effect": "non-scaling-stroke", pathLength: 1 }, g);
+          });
           s[k + "G"] = g;
         });
       });
+      // ── tokens na ponta da rota (formação), clima e boneco guia ─────────────────────────────────────────────
+      const TOKENS = { troops: ["💂", 6, "N", 52], elephants: ["🐘", 3, "L", 66], cavalry: ["🐎", 4, "L", 58],
+        ship: ["⛵", 1, "N", 58], fleet: ["⛵", 4, "N", 44], plane: ["✈️", 1, "N", 56], people: ["🚶", 5, "L", 42],
+        caravan: ["🐪", 3, "L", 48], car: ["🚗", 1, "L", 54], train: ["🚂", 1, "L", 56], rocket: ["🚀", 1, "N", 56],
+        storm: ["⛈️", 1, "N", 84], fire: ["🔥", 3, "N", 50], knights: ["🏇", 4, "L", 46], archers: ["🏹", 4, "N", 40] };
+      S.forEach((s) => {
+        if (!s.r || !s.token) return;
+        if (s.token === "guide") { s.runner = sel("svg", { class: "fig", width: 120, height: 150, style: "position:absolute;left:0;top:0;overflow:visible;opacity:0" }, html); return; }
+        const d = TOKENS[s.token] || [s.token, 1, "N", 52];
+        const n = s.token_count || d[1], size = n > 3 ? d[3] * 0.85 : d[3];
+        s.tok = { face: d[2], size, els: [] };
+        for (let m = 0; m < n; m++) { const e = el("div", "tok"); e.textContent = d[0]; e.style.fontSize = size + "px"; s.tok.els.push(e); }
+      });
+      function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+      const RAIN = [], SNOW = [];
+      for (let n = 0; n < 140; n++) RAIN.push(sel("line", { stroke: "rgba(200,215,255,0.55)", "stroke-width": 2.5, "stroke-linecap": "round" }, $("rain")));
+      for (let n = 0; n < 160; n++) SNOW.push(sel("circle", { fill: "rgba(255,255,255,0.85)", r: 2.5 + 4 * hash(n + 9) }, $("rain")));
+      // boneco palito: esqueleto -> um caminho (contorno escuro + traço branco), cabeça redonda
+      function figure(svg, scale) {
+        svg.innerHTML = '<g class="b"><path class="k"/><circle class="hk"/><path class="w"/><circle class="hw"/><circle class="eye" fill="#111" r="0"/><circle class="eye" fill="#111" r="0"/><ellipse class="mouth" fill="#111"/></g>';
+        return { svg, scale, k: svg.querySelector("path.k"), w: svg.querySelector("path.w"), hk: svg.querySelector(".hk"),
+                 hw: svg.querySelector(".hw"), eyes: svg.querySelectorAll(".eye"), mouth: svg.querySelector(".mouth"), g: svg.querySelector("g.b") };
+      }
+      function pose(f, o) {  // o: {ox, oy, run (fase) | null, talk (0..1), point (ângulo rad | null), face (1|-1), blink}
+        const H = 100 * f.scale, seg = (x, y, a, l) => [x + l * Math.sin(a), y + l * Math.cos(a)];
+        const hip = [o.ox, o.oy], bob = o.run !== null ? Math.abs(Math.sin(o.run)) * -0.05 * H : 0;
+        hip[1] += bob;
+        const neck = [hip[0] + (o.run !== null ? 0.06 * H * o.face : 0), hip[1] - 0.42 * H];
+        const head = [neck[0] + (o.run !== null ? 0.04 * H * o.face : 0), neck[1] - 0.17 * H], R = 0.15 * H;
+        let lt, rt, lk, rk, la1, la2, ra1, ra2;
+        if (o.run !== null) {
+          const s1 = Math.sin(o.run), s2 = Math.sin(o.run + Math.PI);
+          lt = 0.75 * s1 * o.face; rt = 0.75 * s2 * o.face;
+          lk = lt - Math.max(0, -s1) * 1.2 * o.face; rk = rt - Math.max(0, -s2) * 1.2 * o.face;
+          la1 = -0.8 * s1 * o.face; ra1 = -0.8 * s2 * o.face; la2 = la1 + 1.3 * o.face; ra2 = ra1 + 1.3 * o.face;
+        } else {
+          lt = -0.18; rt = 0.18; lk = -0.1; rk = 0.1;
+          const g = 0.25 * Math.sin(o.gest || 0);
+          la1 = -0.35 - g; la2 = la1 - 0.6;
+          if (o.point !== null) { ra1 = o.point; ra2 = o.point; } else { ra1 = 0.35 + g; ra2 = ra1 + 0.6; }
+        }
+        const lkn = seg(hip[0], hip[1], lt, 0.27 * H), lft = seg(lkn[0], lkn[1], lk, 0.27 * H);
+        const rkn = seg(hip[0], hip[1], rt, 0.27 * H), rft = seg(rkn[0], rkn[1], rk, 0.27 * H);
+        const sh = [neck[0], neck[1] + 0.05 * H];
+        const lel = seg(sh[0], sh[1], la1, 0.21 * H), lha = seg(lel[0], lel[1], la2, 0.2 * H);
+        const rel = seg(sh[0], sh[1], ra1, 0.21 * H), rha = seg(rel[0], rel[1], ra2, 0.2 * H);
+        const P2 = (a) => a[0].toFixed(1) + "," + a[1].toFixed(1);
+        const d = "M" + P2(lft) + "L" + P2(lkn) + "L" + P2(hip) + "L" + P2(rkn) + "L" + P2(rft) + "M" + P2(hip) + "L" + P2(neck)
+                + "M" + P2(lha) + "L" + P2(lel) + "L" + P2(sh) + "L" + P2(rel) + "L" + P2(rha);
+        f.k.setAttribute("d", d); f.w.setAttribute("d", d);
+        f.k.style.strokeWidth = 15 * f.scale; f.w.style.strokeWidth = 8 * f.scale;
+        [f.hk, f.hw].forEach((c, n) => { c.setAttribute("cx", head[0]); c.setAttribute("cy", head[1]); c.setAttribute("r", R + (n ? 0 : 4 * f.scale)); });
+        const ex = 0.38 * R * (o.face || 1);
+        f.eyes.forEach((e, n) => { e.setAttribute("cx", head[0] + ex + (n ? 0.32 : -0.32) * R); e.setAttribute("cy", head[1] - 0.18 * R); e.setAttribute("r", (o.blink ? 0.03 : 0.11) * R); });
+        f.mouth.setAttribute("cx", head[0] + ex); f.mouth.setAttribute("cy", head[1] + 0.38 * R);
+        f.mouth.setAttribute("rx", 0.26 * R); f.mouth.setAttribute("ry", (0.06 + 0.3 * (o.talk || 0)) * R);
+      }
+      const guide = V.guide ? figure($("guide"), 2.0) : null;
+      if (guide) { $("cap").style.left = "270px"; $("cap").style.right = "30px"; }
+      S.forEach((s) => { if (s.runner) s.runnerF = figure(s.runner, 0.85); });
+      const W = V.words || [];
+      function talking(t) { for (const w of W) { if (t < w[0]) break; if (t <= w[1]) return true; } return false; }
+
       let lastNum = 0;
       S.forEach((s) => { const m = /^(\d+)(.*)$/.exec(s.counter || ""); if (m) { s.cFrom = lastNum; s.cTo = +m[1]; s.cRest = m[2]; lastNum = s.cTo; } });
       // selo de data: vale do início da cena que o define até a próxima que mudar
@@ -347,14 +437,45 @@
         let lastR = null, lastJ = -1;
         S.forEach((s, j) => {
           if (!s.r) return;
-          if (j > i || j < clearAt) { s.r.path.setAttribute("d", ""); return; }
+          if (j > i || j < clearAt) { s.r.path.setAttribute("d", ""); s.r.glow.setAttribute("d", ""); return; }
           const pr = prefix(s.r, ease(win(t, s.r.t0, s.r.t1)));
-          s.r.path.setAttribute("d", "M" + pr.pts.map((p) => P(p).map((v) => v.toFixed(1)).join(",")).join("L"));
-          s.r.path.setAttribute("opacity", j === i ? 1 : 0.45);
+          const dd = "M" + pr.pts.map((p) => P(p).map((v) => v.toFixed(1)).join(",")).join("L");
+          s.r.path.setAttribute("d", dd); s.r.glow.setAttribute("d", dd);
+          s.r.path.setAttribute("opacity", j === i ? 1 : 0.45); s.r.glow.setAttribute("opacity", j === i ? 1 : 0.3);
+          pr.len = ease(win(t, s.r.t0, s.r.t1)) * s.r.L[s.r.L.length - 1];
           s.r.path.style.strokeDashoffset = j === i ? String(-t * 34) : "0";
           lastR = pr; lastJ = j;
         });
-        if (lastR && V.vehicle !== "none") {
+        S.forEach((s, j) => {  // tokens/boneco só na rota mais recente
+          if (s.tok) s.tok.els.forEach((e) => { if (j !== lastJ) e.style.opacity = 0; });
+          if (s.runner && j !== lastJ) s.runner.style.opacity = 0;
+        });
+        const ls = lastJ >= 0 ? S[lastJ] : null;
+        if (ls && (ls.tok || ls.runner)) {
+          const moving = lastJ === i && t < ls.r.t1, h = P(lastR.head);
+          const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
+          const right = sd[0] >= 0;
+          if (ls.runner) {
+            ls.runner.style.opacity = 1;
+            ls.runner.style.transform = "translate(" + (h[0] - 60) + "px," + (h[1] - 120) + "px)";
+            pose(ls.runnerF, { ox: 60, oy: 70, run: moving ? t * 14 : null, face: right ? 1 : -1, talk: 0, point: null, gest: t * 3 });
+          } else {
+            const gap = ls.tok.size * 0.9 / k;
+            ls.tok.els.forEach((e, m) => {
+              const row = Math.floor((m + 1) / 2), side = m === 0 ? 0 : (m % 2 ? 1 : -1);
+              const q = pointAt(ls.r, lastR.len - row * gap);
+              const nd = Math.hypot(q.d[0], q.d[1]) || 1, nx = -q.d[1] / nd, ny = q.d[0] / nd;
+              const pp = P([q.p[0] + nx * side * gap * 0.55, q.p[1] + ny * side * gap * 0.55]);
+              const flip = (ls.tok.face === "L" && right) || (ls.tok.face === "R" && !right) ? -1 : 1;
+              const bob = moving ? -Math.abs(Math.sin(t * 10 + m * 1.3)) * 6 : 0;
+              e.style.opacity = lastR.len - row * gap > -0.5 * gap ? 1 : 0;
+              e.style.transform = "translate(" + (pp[0] - ls.tok.size / 2) + "px," + (pp[1] - ls.tok.size * 0.8 + bob) + "px) scaleX(" + flip + ")";
+            });
+          }
+          veh.style.opacity = 0;
+          glow.style.transform = "translate(" + (h[0] - 60) + "px," + (h[1] - 60) + "px) scale(" + (1.2 + 0.18 * Math.sin(t * 6)) + ")";
+          glow.style.opacity = moving ? 0.7 : 0.25;
+        } else if (lastR && V.vehicle !== "none") {
           const h = P(lastR.head), moving = lastJ === i && t < S[i].r.t1;
           const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
           let tr = "translate(" + (h[0] - 40) + "px," + (h[1] - (rotates ? 40 : 52)) + "px)";
@@ -374,7 +495,8 @@
           if (p.kind === "region") {
             p.el.style.opacity = 0.85 * Math.min(alive, out3(u));
             p.el.style.letterSpacing = lerp(0.5, 0.18, out3(u)) + "em";
-            p.el.style.transform = "translate(" + clamp(q[0] - p.el.offsetWidth / 2, 30, SW - 30 - p.el.offsetWidth) + "px," + (q[1] - p.el.offsetHeight / 2) + "px)";
+            if (!p.rw) { const ls0 = p.el.style.letterSpacing; p.el.style.letterSpacing = "0.18em"; p.rw = p.el.offsetWidth; p.rh = p.el.offsetHeight; p.el.style.letterSpacing = ls0; }
+            p.el.style.transform = "translate(" + clamp(q[0] - p.rw / 2, 30, SW - 30 - p.rw) + "px," + (q[1] - p.rh / 2) + "px)";
             return;
           }
           p.ring.setAttribute("cx", q[0]); p.ring.setAttribute("cy", q[1]);
@@ -399,9 +521,10 @@
           const right = p.side === "right" || (p.side === "auto" && q[0] < SW * 0.6);
           p.el.className = "pin " + p.kind + " " + (right ? "r" : "l");
           const nm = p.el.querySelector(".name"), ul = p.el.querySelector(".uline"), cl = p.el.querySelector(".clip");
-          const w = nm.offsetWidth + 24 + (p.sw ? 20 : 0), lu = out3(win(t, p.cue + 0.05, p.cue + 0.4));
+          if (!p.nw) { p.nw = nm.offsetWidth; p.nh = nm.offsetHeight; }
+          const w = p.nw + 24 + (p.sw ? 20 : 0), lu = out3(win(t, p.cue + 0.05, p.cue + 0.4));
           ul.style.width = w * lu + "px"; ul.style.left = right ? "0px" : -w * lu + "px";
-          cl.style.height = nm.offsetHeight + "px";
+          cl.style.height = p.nh + "px";
           nm.style.transform = "translateY(" + (1 - out3(win(t, p.cue + 0.12, p.cue + 0.45))) * 110 + "%)";
           if (p.sw) cl.style[right ? "left" : "right"] = "44px";
           p.el.style.transform = "translate(" + q[0] + "px," + q[1] + "px)";
@@ -424,14 +547,18 @@
                       : s.r ? P(s.r.pts[Math.floor(s.r.pts.length / 2)]) : [SW / 2, SH / 2];
             const u = win(t, s.start + 1.1, s.start + 1.5);
             s.tagEl.style.opacity = live ? Math.min(u, 1 - win(t, s.end - 0.25, s.end)) : 0;
-            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 30, SW - 30 - s.tagEl.offsetWidth) + "px," + (mid[1] - s.tagEl.offsetHeight / 2) + "px) scale(" + (0.4 + 0.6 * back(u)) + ") rotate(" + (1 - u) * -8 + "deg)";
+            if (!s.tw) { s.tw = s.tagEl.offsetWidth; s.th = s.tagEl.offsetHeight; }
+            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 30, SW - 30 - s.tw) + "px," + (mid[1] - s.th / 2) + "px) scale(" + (0.4 + 0.6 * back(u)) + ") rotate(" + (1 - u) * -8 + "deg)";
           }
           if (s.cardEl) {
             const q = P(s.card_at), u = win(t, s.card_cue, s.card_cue + 0.45);
             const al = j === i ? Math.min(win(t, s.card_cue, s.card_cue + 0.15), 1 - win(t, s.end - 0.3, s.end)) : 0;
             const cw = 480, ch = 340 + (s.card_caption ? 52 : 0), gap = 100;
-            let below = q[1] - gap - ch < 430;
-            if (below && q[1] + gap + ch > 1360) below = false;
+            if (s.cardBelow === undefined) {  // decide uma vez, pela posição do lugar no fim da cena (sem pulo)
+              const qe = projAt(Math.max(s.card_cue, s.end - 0.35), s.card_at);
+              s.cardBelow = qe[1] - gap - ch < 430 && qe[1] + gap + ch <= 1360;
+            }
+            const below = s.cardBelow;
             const x = clamp(q[0] - cw / 2, 36, SW - cw - 36), y = below ? q[1] + gap : q[1] - gap - ch;
             s.cardEl.style.opacity = al;
             s.cardEl.style.transformOrigin = (q[0] - x) + "px " + (below ? 0 : ch) + "px";
@@ -477,6 +604,51 @@
           dEl.style.opacity = Math.min(1, 0.2 + u);
           dEl.style.transform = "perspective(600px) rotateX(" + (1 - out3(u)) * 90 + "deg)";
         } else dEl.style.opacity = 0;
+
+        // clima da cena (tela inteira; entra e sai em 0,5 s)
+        const cs = S[i], wa = cs.weather ? fadeWin(t, cs.start, cs.end, 0.5, 0.4) : 0, wk = cs.weather;
+        $("wxTint").style.opacity = wk === "storm" ? wa : wk === "rain" ? 0.6 * wa : wk === "fog" ? 0.3 * wa : wk === "snow" ? 0.25 * wa : 0;
+        RAIN.forEach((ln, n) => {
+          if (!((wk === "rain" || wk === "storm") && wa > 0)) { ln.setAttribute("opacity", 0); return; }
+          const sp = 1700 + 600 * hash(n), y = ((hash(n + 3) * 2200 + t * sp) % 2200) - 140, x = hash(n + 7) * 1300 - 110 + y * 0.18;
+          ln.setAttribute("x1", x); ln.setAttribute("y1", y); ln.setAttribute("x2", x - 16); ln.setAttribute("y2", y - 70);
+          ln.setAttribute("opacity", wa * (0.5 + 0.5 * hash(n + 1)));
+        });
+        SNOW.forEach((c, n) => {
+          if (wk !== "snow" || wa <= 0) { c.setAttribute("opacity", 0); return; }
+          const y = ((hash(n + 5) * 2100 + t * (90 + 110 * hash(n + 2))) % 2100) - 90;
+          c.setAttribute("cx", hash(n + 11) * 1080 + 40 * Math.sin(t * 1.3 + n)); c.setAttribute("cy", y);
+          c.setAttribute("opacity", wa * (0.55 + 0.45 * hash(n + 4)));
+        });
+        let fl = 0;
+        if (wk === "storm" && wa > 0) {
+          for (let n = 0; n < 8; n++) {
+            const tf = cs.start + 0.7 + n * 1.6 + 0.6 * hash(n + 21);
+            if (t >= tf && t < tf + 0.35) fl = Math.max(fl, (1 - (t - tf) / 0.35) * (hash(n + 30) > 0.5 ? 0.75 : 0.5));
+          }
+        }
+        $("wxFlash").style.opacity = fl * wa;
+        [["fog1", 1, -300], ["fog2", -1, 700]].forEach(([id, dir, y0]) => {
+          const f = $(id);
+          f.style.opacity = wk === "fog" ? 0.85 * wa : 0;
+          if (wk === "fog") f.style.transform = "translate(" + (dir * ((t * 70) % 1600) - 300) + "px," + y0 + "px)";
+        });
+
+        // boneco guia no canto: fala (boca na fala) e aponta para o último alfinete visível ou a ponta da rota
+        if (guide) {
+          let tgt = null;
+          S.forEach((s, j) => { if (j <= i) s.pins.forEach((p) => { if (t >= p.cue && p.kind !== "region") tgt = P(p.xy); }); });
+          if (lastR && lastJ === i) tgt = P(lastR.head);
+          const shx = 10 + 150, shy = 1340 + 192 - 0.37 * 200;
+          let ang = null;
+          if (tgt) ang = clamp(Math.atan2(tgt[0] - shx, tgt[1] - shy), 0.5, 3.0);
+          const gu = win(t, 0.3, 0.8);
+          $("guide").style.opacity = gu;
+          $("guide").style.transform = "translateY(" + (1 - out3(gu)) * 160 + "px)";
+          pose(guide, { ox: 150, oy: 300 - 0.54 * 200, run: null, face: 1, point: ang,
+                        talk: talking(t) ? 0.5 + 0.5 * Math.abs(Math.sin(t * 17)) : 0.05, gest: t * 2.2,
+                        blink: (t % 3.7) < 0.12 });
+        }
 
         // legenda: bloco entra com salto; palavra falada em amarelo
         G.forEach((g) => {

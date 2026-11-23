@@ -227,6 +227,11 @@ class GeoStep(_Model):
     fill: list[str] = Field([], description="países pintados com a cor de destaque (política, notícias)")
     clear: bool = Field(False, description="apaga as rotas anteriores")
     date: str = Field("", description="selo de data no canto (ex.: '218 a.C.'); fica até mudar")
+    token: str = Field("", description="o que anda na ponta da rota nesta cena: troops, elephants, cavalry, ship, "
+                                       "fleet, plane, people, caravan, car, train, rocket, storm, fire, guide "
+                                       "(boneco correndo) ou um emoji; vazio = `vehicle` do roteiro")
+    token_count: int | None = Field(None, ge=1, le=9, description="tamanho da formação (padrão do token)")
+    weather: Literal["", "rain", "snow", "storm", "fog"] = Field("", description="clima na tela durante a cena")
     card_caption: str = Field("", description="legenda curta sob o cartão")
 
 
@@ -327,6 +332,7 @@ class Script(_Model):
         None, description="map: oeste, sul, leste, norte (graus) do mapa base; cubra todos os lugares com folga")
     places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")
     vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
+    guide: bool = Field(False, description="map: boneco palito no canto que fala (boca na fala) e aponta para o mapa")
     caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"
     backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
     sfx: bool = Field(True, description="wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio")

@@ -115,12 +115,3 @@ def test_sfx_mix_runs_in_ffmpeg(tmp_path):
                tmp_path / "log")
     assert info["events"] == 4 and info["by_kind"]["tick"] == 2
     assert (tmp_path / "o.wav").stat().st_size > 48000 * 2 * 2
-
-
-def test_chunks_split_long_sentences():
-    from studio.tts_workers.common import chunks
-
-    text = "Frase curta. " + ", ".join(["trecho longo de teste"] * 20) + "."
-    parts = chunks(text, max_chars=120)
-    assert parts[0] == "Frase curta."
-    assert all(len(p) <= 120 for p in parts) and len(parts) > 2

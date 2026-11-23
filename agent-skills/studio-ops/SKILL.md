@@ -106,8 +106,8 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
 - Visual: `"images": [...]` numa cena `image` full vira vários planos de ~3–4 s (ritmo; use 2–3 fotos por fala longa).
   Cenas de texto ganham foto escurecida de fundo automaticamente (`"backdrops": "auto"`); force com
   `"backdrop": "<arquivo>"` ou desligue com `"backdrop": "none"`. Efeitos sonoros: `"sfx": true`, `"sfx_db": -16`.
-- Vozes: `.\studio voices test <slug> [--voices kokoro:pm_alex,qwen:Ryan]` gera amostras cegas em
-  `previews/vozes/` (+ `gabarito.json` com tempo de geração). Qwen é ~14× mais lento que o tempo real.
+- Vozes: `.\studio voices test <slug> [--voices kokoro:pm_alex,kokoro:pf_dora]` gera amostras cegas em
+  `previews/vozes/` (+ `gabarito.json` com tempo de geração). Só Kokoro (Chatterbox e Qwen foram testados e removidos).
 
 ## Formato mapa (short vertical "câmera sobre o mapa")
 
@@ -128,6 +128,17 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
   `date` (selo "218 a.C." no canto, fica até mudar), `card_caption` (autor/ano sob o cartão).
 - Tipos de lugar (`places.<nome>.kind`): `city` (padrão), `battle` (espadas + explosão + tremor), `region` (nome
   grande espaçado, sem alfinete: país, povo, mar) e `star` (destaque amarelo, ex.: capital/alvo).
+- O que anda na rota (`token`, por cena) deve ilustrar a fala: `troops` (batalhão), `elephants`, `cavalry`,
+  `knights`, `archers`, `ship`, `fleet`, `plane`, `people` (migração), `caravan`, `car`, `train`, `rocket`, `storm`
+  (tempestade que se desloca), `fire`, `guide` (boneco palito correndo) ou qualquer emoji; `token_count` muda a
+  formação. Clima da cena: `"weather": "rain|snow|storm|fog"` (só quando a fala justifica: neve nos Alpes etc.).
+- `"guide": true` (roteiro) põe o boneco palito no canto inferior esquerdo: mexe a boca enquanto a narração fala e
+  aponta para o último alfinete ou para a ponta da rota. A legenda se desloca para a direita.
+- Cartões: o lado (acima/abaixo do lugar) é decidido uma vez pela posição no fim da cena; prefira lugares que fiquem
+  no meio da tela no fim da cena (o cartão precisa de ~450 px livres acima ou abaixo).
+- Trilha (`library/music`, Kevin MacLeod, CC BY 4.0, crédito automático): épica/história `heroic-age`, `achilles`,
+  `crusade`, `lord-of-the-land`; mistério/tensão `curse-of-the-scarab`, `dark-times`, `echoes-of-time-v2`,
+  `ossuary-6-air`; moderna/notícias `volatile-reaction`, `hitman`, `impact-lento`, `unwritten-return`.
 - Ritmo que prende: algo novo a cada 2–4 s (alfinete, rota, cartão, número, etiqueta); data em toda cena com época;
   1 cartão a cada 2–3 cenas; batalhas como `battle`; feche com `outline`/`fill` e vista aberta.
 - Legenda: `"caption_style": "word-highlight"` (blocos de 3 palavras, palavra falada em amarelo; o texto sai do

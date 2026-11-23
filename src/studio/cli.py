@@ -110,7 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
     q = vsub.add_parser("test")
     q.add_argument("slug")
     q.add_argument("--text", default=None)
-    q.add_argument("--voices", default=None, help="lista motor:voz separada por vírgula (ex.: kokoro:pm_alex,qwen:Ryan)")
+    q.add_argument("--voices", default=None, help="lista motor:voz separada por vírgula (ex.: kokoro:pm_alex,kokoro:pf_dora)")
 
     p = sub.add_parser("images", help="Imagens do Wikimedia Commons com licença livre registrada.")
     isub = p.add_subparsers(dest="images_cmd", required=True)
@@ -136,7 +136,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("produce", help="Mixa, compõe as cenas (explainer-v1 ou documentary-v1), renderiza, QC e créditos.")
     p.add_argument("slug")
     p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
-    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--workers", type=int, default=6)
     p.add_argument("--force", action="store_true")
 
     p = sub.add_parser("compare", help="Vídeo antes/depois lado a lado de cada clip renderizado.")

@@ -144,6 +144,40 @@
           "title": "Date",
           "type": "string"
         },
+        "token": {
+          "default": "",
+          "description": "o que anda na ponta da rota nesta cena: troops, elephants, cavalry, ship, fleet, plane, people, caravan, car, train, rocket, storm, fire, guide (boneco correndo) ou um emoji; vazio = `vehicle` do roteiro",
+          "title": "Token",
+          "type": "string"
+        },
+        "token_count": {
+          "anyOf": [
+            {
+              "maximum": 9,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "tamanho da formação (padrão do token)",
+          "title": "Token Count"
+        },
+        "weather": {
+          "default": "",
+          "description": "clima na tela durante a cena",
+          "enum": [
+            "",
+            "rain",
+            "snow",
+            "storm",
+            "fog"
+          ],
+          "title": "Weather",
+          "type": "string"
+        },
         "card_caption": {
           "default": "",
           "description": "legenda curta sob o cartão",
@@ -724,6 +758,12 @@
       ],
       "title": "Vehicle",
       "type": "string"
+    },
+    "guide": {
+      "default": false,
+      "description": "map: boneco palito no canto que fala (boca na fala) e aponta para o mapa",
+      "title": "Guide",
+      "type": "boolean"
     },
     "caption_style": {
       "default": "karaoke",

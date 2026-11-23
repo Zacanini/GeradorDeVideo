@@ -46,12 +46,6 @@ RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
     && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.lock
 
-# ── Voz neural opcional (narração) num venv isolado ─────────────
-# Dependências incompatíveis com o venv principal (transformers 4.57). Pesos ficam no volume
-# /models (HF_HOME=/models/hf), baixados na 1ª execução em revisões fixadas no código (ADR-040).
-COPY docker/studio/tts-qwen.txt /tmp/
-RUN python3 -m venv /opt/tts/qwen     && /opt/tts/qwen/bin/pip install --no-cache-dir --upgrade pip     && /opt/tts/qwen/bin/pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu          -r /tmp/tts-qwen.txt
-
 # Detector de rosto YuNet (OpenCV Zoo, 2023mar, ~230 KB) para o enquadramento guiado por rosto
 ARG YUNET_URL=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
 ARG YUNET_SHA256=8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4
