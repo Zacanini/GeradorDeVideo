@@ -325,10 +325,22 @@ def video_data(project: Project, script: Script, timeline: list[dict], words: li
     by_id = {t["id"]: t for t in timeline}
     counters: dict = {}
     scenes = [scene_item(project, script, i, by_id[sc.id], words, comp, counters) for i, sc in enumerate(script.scenes)]
-    groups = group_words(words, *STYLE_GROUPING[script.caption_style]) if words else []
+    from studio.mapform import script_spelling
+
+    shown = script_spelling(script, timeline, words) if words else []   # legenda com a grafia do roteiro
+    groups = group_words(shown, *STYLE_GROUPING[script.caption_style]) if shown else []
     total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
-    return {"duration": total / 1000, "style": script.caption_style, "brand": brand, "scenes": scenes,
-            "groups": groups, "title": script.title}
+    data = {"duration": total / 1000, "style": script.caption_style, "brand": brand, "scenes": scenes,
+            "groups": groups, "title": script.title, "guide": script.guide}
+    if script.guide:  # apresentador: ações por cena, boca, clima e a última palavra (despedida)
+        from studio.mapform import speech_data
+        from studio.stageform import resolve_beats
+
+        for item, sc in zip(scenes, script.scenes):
+            item["beats"] = resolve_beats(sc, by_id[sc.id], words)
+        data.update(speech_data(project, script, timeline, words))
+        data["last_word"] = round(words[-1]["start_ms"] / 1000, 3) if words else None
+    return data
 
 
 def write_comp(comp: Path, data: dict) -> None:
@@ -471,15 +483,19 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
 
         return produce_wide(project, script, nar, quality, workers, force)
     narration = project.path("analysis", "narration.wav")
-    template_hash = sha256_json({p.name: sha256_file(p) for p in sorted((TEMPLATES / TEMPLATE).rglob("*")) if p.is_file()})
+    template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
+                                 for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json"))}
     from studio.finish import WORKSPACE
     for rel in [sc.visual.file for sc in script.scenes if sc.visual.file] + ([script.music] if script.music else []):
         p = WORKSPACE / rel
         inputs[rel] = sha256_file(p) if p.exists() else "missing"
+    from studio import sfx
+
     params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 1,
-              "brand": _brand(script.brand)}
+              "brand": _brand(script.brand), "guide": script.guide,
+              "sfx": sha256_file(Path(sfx.__file__)) if script.guide and script.guide_sfx else None}
     tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": os.environ.get("HYPERFRAMES_VERSION", "?")}
     key = cache_key(inputs, params, tools)
     out = project.path("output", f"{slug}.mp4")
@@ -495,9 +511,18 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
         (comp / "assets").mkdir(exist_ok=True)
         mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
-        audio_info = build_audio(mix, narration, 0, nar["duration_ms"], comp / "assets" / "audio.m4a", log)
         data = video_data(project, script, nar["scenes"], nar["words"], comp, _brand(script.brand))
         write_comp(comp, data)
+        voice, sfx_info = narration, None
+        if script.guide and script.guide_sfx:   # sons do boneco, tirados do próprio template
+            try:
+                evs = sfx.merge([], sfx.guide_events(comp, log, (W, H)), script.sfx_db, script.guide_sfx_db)
+            except StudioError:
+                evs = []
+            if evs:
+                voice = project.scratch("produce", "voice_sfx.wav")
+                sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)
+        audio_info = build_audio(mix, voice, 0, nar["duration_ms"], comp / "assets" / "audio.m4a", log)
         layout = {}
         try:
             layout = safe_zone_report(probe_layout(comp, log))
@@ -532,7 +557,7 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
         contact = project.path("output", f"{slug}_contact.png")
         _contact_sheet(out, contact, got_ms, log, project.scratch("produce"))
         qc = {"project": slug, "ok": all(checks.values()), "checks": checks, "duration_ms": got_ms,
-              "loudness": loud, "audio": audio_info, "layout": layout, "unsourced_scenes": unsourced,
+              "loudness": loud, "audio": audio_info, "sfx": sfx_info, "layout": layout, "unsourced_scenes": unsourced,
               "render_seconds": round(t_render, 1), "total_seconds": round(time.monotonic() - t0, 1),
               "contact_sheet": project.rel(contact), "credits": project.rel(credits),
               "size_mb": round(out.stat().st_size / 1024**2, 2)}

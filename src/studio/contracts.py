@@ -359,7 +359,7 @@ class Script(_Model):
         None, description="map: oeste, sul, leste, norte (graus) do mapa base; cubra todos os lugares com folga")
     places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")
     vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
-    guide: bool = Field(True, description="map: boneco palito apresentador (fala, aponta, reage, solta objetos da mão)")
+    guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")
     outro: str = Field("", description="map: frase de encerramento grande no final (ex.: chamada para seguir)")
     caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"
     backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
