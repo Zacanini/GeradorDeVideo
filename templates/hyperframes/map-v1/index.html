@@ -56,6 +56,7 @@
       .pin .coord { position: absolute; top: 11px; white-space: nowrap; color: rgba(255,255,255,0.85);
                     font-family: var(--mono); font-size: 16px; letter-spacing: 0.05em; text-shadow: 0 1px 4px #000; }
       .pin.r .clip, .pin.r .coord { left: 24px; }
+      .pin.dn .clip { bottom: auto; top: 12px; } .pin.dn .coord { top: 74px; }
       .pin.l .clip, .pin.l .coord { right: 24px; text-align: right; }
       .pin.battle .name { color: #fff; }
       .region { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; color: rgba(255,255,255,0.82);
@@ -92,12 +93,12 @@
       #gshow { position: absolute; inset: 0; pointer-events: none; }
       .gshow { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; color: var(--accent);
                font-family: var(--condb); font-size: 110px; line-height: 1; text-shadow: 0 0 24px rgba(255,207,46,0.6), 0 6px 20px rgba(0,0,0,0.9); }
-      #finale { position: absolute; left: 60px; right: 60px; top: 560px; text-align: center; color: #fff;
-                font-family: var(--condb); font-size: 96px; line-height: 1.04; text-transform: uppercase; }
-      #finale .w { display: inline-block; opacity: 0; white-space: pre; -webkit-text-stroke: 10px #000; paint-order: stroke fill;
-                   text-shadow: 0 8px 26px rgba(0,0,0,0.8); }
-      #finale .hl { color: var(--accent); }
-      #outro { position: absolute; left: 60px; right: 60px; top: 1130px; text-align: center; opacity: 0; color: #fff;
+      #finale { position: absolute; left: 70px; right: 70px; top: 620px; text-align: center; color: #fff;
+                font-family: var(--condb); font-size: 80px; line-height: 1.08; text-transform: uppercase; }
+      #finale .w { display: inline-block; opacity: 0; white-space: pre; -webkit-text-stroke: 9px #000; paint-order: stroke fill;
+                   text-shadow: 0 6px 22px rgba(0,0,0,0.8); }
+      #finale .w.on, #finale .w.hl { color: var(--accent); }
+      #outro { position: relative; margin-top: 26px; text-align: center; opacity: 0; font-size: 50px !important; color: #fff;
                font-family: var(--condb); font-size: 64px; line-height: 1.1; text-transform: uppercase;
                text-shadow: 0 5px 20px rgba(0,0,0,0.9); }
       .heading { position: absolute; left: 60px; right: 60px; top: 220px; text-align: center; color: var(--ink);
@@ -373,16 +374,14 @@
       const W = V.words || [];
       const TV = W.length ? W[W.length - 1][1] : D - 1;   // fim da última palavra = início do final
       if (V.outro) $("outro").textContent = V.outro;
-      const FW = [];
-      (V.finale || "").split(/(\*[^*]+\*)/).forEach((part) => {
-        if (!part) return;
-        const hl = part.startsWith("*");
-        (hl ? [part.slice(1, -1)] : part.split(/(\s+)/)).forEach((w) => {
-          if (!w) return;
-          const sp = document.createElement("span"); sp.className = "w" + (hl ? " hl" : ""); sp.textContent = w;
-          $("finale").appendChild(sp); if (w.trim()) FW.push(sp); else sp.style.opacity = 1;
-        });
+      // fechamento: a última frase vai para o centro enquanto é falada (sem tempo extra no vídeo)
+      const FW = (V.finale || []).map((w) => {
+        const sp = document.createElement("span"); sp.className = "w" + (w.hl ? " hl" : ""); sp.textContent = w.text;
+        $("finale").appendChild(sp); $("finale").appendChild(document.createTextNode(" "));
+        return { ...w, sp };
       });
+      const F0 = FW.length ? FW[0].s - 0.2 : Infinity;
+      $("finale").appendChild($("outro"));   // chamada final logo abaixo da frase
 
       let lastNum = 0;
       S.forEach((s) => { const m = /^(\d+)(.*)$/.exec(s.counter || ""); if (m) { s.cFrom = lastNum; s.cTo = +m[1]; s.cRest = m[2]; lastNum = s.cTo; } });
@@ -399,6 +398,9 @@
       // ── marcadores no fim das rotas (tropas/veículo param antes) ─────────────────────────────────────────
       const marks = []; S.forEach((s) => s.pins.forEach((p) => { if (p.kind !== "region") marks.push(p.xy); }));
       S.forEach((s) => { if (s.r) { const e = s.route[s.route.length - 1]; s.r.marked = marks.some((m) => Math.hypot(m[0] - e[0], m[1] - e[1]) < 1); } });
+      // rótulo do destino fica do lado oposto ao da chegada (a tropa para antes, do lado de onde veio)
+      S.forEach((s) => { if (!s.r) return; const e = s.route[s.route.length - 1], pv = s.r.pts[Math.max(0, s.r.pts.length - 8)];
+        S.forEach((ss) => ss.pins.forEach((p) => { if (Math.hypot(p.xy[0] - e[0], p.xy[1] - e[1]) < 1) { p.arrive = Math.sign(e[0] - pv[0]) || 1; p.arriveY = Math.sign(e[1] - pv[1]); } })); });
 
       // ── diretor do boneco: cada coisa que acontece no mapa vira uma ação dele ─────────────────────────────
       let guide = null;
@@ -424,7 +426,10 @@
             B(at, s.guide_action, { show: s.guide_show || undefined, to: [540, 640], until: Math.min(s.end, at + 2.6), hold: 1.6 });
           }
         });
-        B(TV + 0.1, "wave", { place: { x: 540, y: 1560, s: 2.6 }, hold: 0 });
+        if (FW.length) {
+          B(F0, "show", { place: { x: 540, y: 1420, s: 2.3 }, hold: Math.max(0.6, FW[FW.length - 1].s - F0 - 0.4) });
+          B(FW[FW.length - 1].s - 0.1, "cheer", { hold: 0 });
+        } else B(TV - 0.6, "wave", { hold: 0 });
         guide = Guide($("guide"), { home: HOME, beats, showLayer: $("gshow"), rest: "explain",
                                     mouth: (t) => (V.mouth ? V.mouth[clamp(Math.floor(t * 30), 0, V.mouth.length - 1)] || 0 : 0) });
         $("cap").style.left = "270px"; $("cap").style.right = "30px";
@@ -470,7 +475,7 @@
           const moving = lastJ === i && t < ls.r.t1, h = P(lastR.head);
           const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
           const right = sd[0] >= 0;
-          const Lr = ls.r.L[ls.r.L.length - 1], stop = ls.r.marked ? Lr - (ls.tok ? ls.tok.size * 1.2 : 70) / k : Lr;
+          const Lr = ls.r.L[ls.r.L.length - 1], stop = ls.r.marked ? Lr - (ls.tok ? ls.tok.size * 1.7 : 80) / k : Lr;
           if (ls.runner) {
             const q = pointAt(ls.r, Math.min(lastR.len, stop)), hp = P(q.p);
             ls.runner.style.opacity = 1;
@@ -485,7 +490,7 @@
               const flip = (ls.tok.face === "L" && right) || (ls.tok.face === "R" && !right) ? -1 : 1;
               const walking = moving && lastR.len - row * gap < stop - row * gap * 0.6;
               const bob = walking ? -Math.abs(Math.sin(t * 10 + m * 1.3)) * 6 : -1.2 * Math.abs(Math.sin(t * 2.5 + m));
-              e.style.opacity = lastR.len - row * gap > -0.5 * gap ? 1 : 0;
+              e.style.opacity = (lastR.len - row * gap > -0.5 * gap ? 1 : 0) * (1 - win(t, F0, F0 + 0.35));
               e.style.transform = "translate(" + (pp[0] - ls.tok.size / 2) + "px," + (pp[1] - ls.tok.size * 0.8 + bob) + "px) scaleX(" + flip + ")";
             });
           }
@@ -501,7 +506,7 @@
           if (rotates) tr += " rotate(" + Math.atan2(sd[1], sd[0]) + "rad)";
           else if (sd[0] < 0) tr += " scaleX(-1)";
           if (moving) tr += " translateY(" + 3 * Math.sin(t * 9) + "px)";
-          veh.style.transform = tr; veh.style.opacity = 1;
+          veh.style.transform = tr; veh.style.opacity = 1 - win(t, F0, F0 + 0.35);
           const pulse = 1 + 0.18 * Math.sin(t * 6);
           glow.style.transform = "translate(" + (h[0] - 60) + "px," + (h[1] - 60) + "px) scale(" + pulse + ")";
           glow.style.opacity = moving ? 0.9 : 0.35;
@@ -537,8 +542,14 @@
             });
           }
           if (alive <= 0) { p.el.style.opacity = 0; return; }
-          const right = p.side === "right" || (p.side === "auto" && q[0] < SW * 0.6);
-          p.el.className = "pin " + p.kind + " " + (right ? "r" : "l");
+          let right = p.side === "right" || (p.side === "auto" && q[0] < SW * 0.6);
+          let down = false;
+          if (p.side === "auto" && p.arrive) {
+            right = p.arrive > 0;
+            const fits = right ? q[0] + (p.nw || 200) + 40 <= SW : q[0] - (p.nw || 200) - 40 >= 0;
+            if (!fits) { right = !right; down = p.arriveY < 0 ? false : true; }
+          }
+          p.el.className = "pin " + p.kind + " " + (right ? "r" : "l") + (down ? " dn" : "");
           const nm = p.el.querySelector(".name"), ul = p.el.querySelector(".uline"), cl = p.el.querySelector(".clip");
           if (!p.nw) { p.nw = nm.offsetWidth; p.nh = nm.offsetHeight; }
           const w = p.nw + 24 + (p.sw ? 20 : 0), lu = out3(win(t, p.cue + 0.05, p.cue + 0.4));
@@ -574,11 +585,30 @@
             const al = j === i ? Math.min(win(t, s.card_cue, s.card_cue + 0.15), 1 - win(t, s.end - 0.3, s.end)) : 0;
             const cw = 480, ch = 340 + (s.card_caption ? 52 : 0), gap = 100;
             if (s.cardBelow === undefined) {  // decide uma vez, pela posição do lugar no fim da cena (sem pulo)
-              const qe = projAt(Math.max(s.card_cue, s.end - 0.35), s.card_at);
-              s.cardBelow = qe[1] - gap - ch < 430 && qe[1] + gap + ch <= 1360;
+              const te = Math.max(s.card_cue, s.end - 0.35), qe = projAt(te, s.card_at);
+              const zones = [[0, 0, SW, (s.heading || s.counter) ? 560 : 200], [0, 1370, SW, SH]];
+              if (V.guide) zones.push([0, 1300, 330, SH]);
+              S.forEach((ss, jj) => { if (jj <= j) ss.pins.forEach((pp) => {
+                if (pp.kind === "region") return;
+                const m = projAt(te, pp.xy), rt = pp.side === "right" || (pp.side === "auto" && m[0] < SW * 0.6), lw = 40 + 26 * pp.label.length;
+                zones.push([m[0] - 30, m[1] - 30, m[0] + 30, m[1] + 30]);
+                if (jj === j) zones.push(rt ? [m[0], m[1] - 62, m[0] + lw, m[1] + 32] : [m[0] - lw, m[1] - 62, m[0], m[1] + 32]);
+              }); });
+              const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+              let best = null;
+              const cands = [];
+              [100, 230, 360].forEach((gp) => [[false, 0], [true, 0], [false, 1], [true, 1], [false, -1], [true, -1]].forEach(([bl, sh]) => cands.push([bl, sh, gp])));
+              cands.forEach(([bl, sh, gp], n) => {
+                const x0 = clamp(qe[0] - cw / 2 + sh * cw * 0.45, 36, SW - cw - 36), y0 = bl ? qe[1] + gp : qe[1] - gp - ch;
+                const box = [x0, y0, x0 + cw, y0 + ch];
+                let cost = zones.reduce((a, z) => a + over(box, z), 0) + n * 50 + (gp - 100) * 30;
+                cost += 4 * (Math.max(0, -y0) + Math.max(0, y0 + ch - SH)) * cw;
+                if (!best || cost < best[0]) best = [cost, bl, sh, gp];
+              });
+              s.cardBelow = best[1]; s.cardShift = best[2]; s.cardGap = best[3];
             }
             const below = s.cardBelow;
-            const x = clamp(q[0] - cw / 2, 36, SW - cw - 36), y = below ? q[1] + gap : q[1] - gap - ch;
+            const gp = s.cardGap, x = clamp(q[0] - cw / 2 + s.cardShift * cw * 0.45, 36, SW - cw - 36), y = below ? q[1] + gp : q[1] - gp - ch;
             s.cardEl.style.opacity = al;
             s.cardEl.style.transformOrigin = (q[0] - x) + "px " + (below ? 0 : ch) + "px";
             s.cardEl.style.transform = "translate(" + x + "px," + y + "px) scale(" + (0.35 + 0.65 * back(u)) + ") rotate(" + (1 - out3(u)) * -6 + "deg)";
@@ -586,7 +616,7 @@
             s.cardEl.querySelector(".flash").style.opacity = 0.75 * (1 - win(t, s.card_cue + 0.1, s.card_cue + 0.45));
             s.stem.style.opacity = al;
             s.stem.style.left = (q[0] - 2) + "px";
-            const len = Math.max(0, gap - 14) * out3(u);
+            const len = Math.max(0, gp - 14) * out3(u);
             s.stem.style.top = (below ? q[1] + 14 : q[1] - 14 - len) + "px";
             s.stem.style.height = len + "px";
           }
@@ -656,22 +686,24 @@
         if (guide) { $("guide").style.opacity = 1; guide.render(t); }
 
         // final: a última frase sobe para o meio e cresce; texto de encerramento opcional
-        const ou = ease(win(t, TV + 0.05, TV + 0.5));
-        $("cap").style.opacity = FW.length ? 1 - ou : 1;
+        const ou = ease(win(t, F0, F0 + 0.35));
+        $("cap").style.opacity = 1 - ou;
         FW.forEach((w, n) => {
-          const u = win(t, TV + 0.15 + n * 0.08, TV + 0.5 + n * 0.08);
-          w.style.opacity = u;
-          w.style.transform = "translateY(" + (1 - out3(u)) * 70 + "px) scale(" + (0.7 + 0.3 * back(u)) + ")";
+          const u = win(t, w.s - 0.05, w.s + 0.25);
+          w.sp.style.opacity = u;
+          w.sp.style.transform = "translateY(" + (1 - out3(u)) * 50 + "px) scale(" + (0.75 + 0.25 * back(u)) + ")";
+          w.sp.className = "w" + (w.hl ? " hl" : "") + (t >= w.s && t < w.e + 0.05 ? " on" : "");
         });
-        if (V.outro) {
-          const u2 = win(t, TV + 0.5, TV + 0.95);
+        if (V.outro && FW.length) {
+          const u2 = win(t, FW[FW.length - 1].e, FW[FW.length - 1].e + 0.35);
           $("outro").style.opacity = u2; $("outro").style.transform = "translateY(" + (1 - out3(u2)) * 40 + "px) scale(" + (0.8 + 0.2 * back(u2)) + ")";
         }
         $("prog").style.boxShadow = "0 0 " + (14 + 30 * ou) + "px rgba(255,207,46," + (0.8 + 0.2 * ou) + ")";
+        $("guide").style.opacity = 1;
 
         // legenda: bloco entra com salto; palavra falada em amarelo
         G.forEach((g) => {
-          const vis = t >= g.t0 && t < g.t1;
+          const vis = t >= g.t0 && t < g.t1 && t < F0 + 0.35;
           g.e.style.opacity = vis ? 1 : 0;
           if (!vis) return;
           const u = win(t, g.t0, g.t0 + 0.18);
@@ -683,6 +715,32 @@
           });
         });
       }
+
+      window.__layout = function (t) {
+        render(t);
+        const out = [], vis = (e) => e && parseFloat(getComputedStyle(e).opacity) > 0.5;
+        const box = (name, e, r) => { r = r || e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ name, b: [r.left, r.top, r.right, r.bottom].map(Math.round) }); };
+        S.forEach((s) => {
+          s.pins.forEach((p) => {
+            if (p.kind === "region" || !vis(p.el)) return;
+            box("rótulo " + p.label, p.el.querySelector(".name"));
+            const cx = +p.ring.getAttribute("cx"), cy = +p.ring.getAttribute("cy");
+            out.push({ name: "marcador " + p.label, b: [cx - 14, cy - 14, cx + 14, cy + 14].map(Math.round), marker: p.label });
+          });
+          if (vis(s.cardEl)) box("cartão " + s.id, s.cardEl.querySelector(".box"));
+          if (s.tok && s.tok.els.some(vis)) {
+            s.tok.els.filter(vis).forEach((e) => { const r = e.getBoundingClientRect();
+              box("tropas " + s.id, null, { left: r.left + 8, top: r.top + 8, right: r.right - 8, bottom: r.bottom - 8, width: 10, height: 10 }); });
+          }
+          if (vis(s.tagEl)) box("etiqueta " + s.id, s.tagEl);
+          if (s.hEl && s.hWords.some(vis)) box("título", s.hEl);
+          if (vis(s.cEl)) box("número " + s.counter, s.cEl.querySelector(".big"));
+        });
+        G.forEach((g) => { if (g.e.style.opacity === "1") { const sp = g.ws; if (sp.length) { const a = sp[0].getBoundingClientRect(), z = sp[sp.length - 1].getBoundingClientRect(); box("legenda", null, { left: Math.min(a.left, z.left), top: Math.min(a.top, z.top), right: Math.max(a.right, z.right), bottom: Math.max(a.bottom, z.bottom), width: 10, height: 10 }); } } });
+        if (FW.some((w) => parseFloat(w.sp.style.opacity) > 0.5)) box("fechamento", $("finale"));
+        if (guide) { const r = $("guide").querySelector("g").getBoundingClientRect(); box("boneco", null, r); }
+        return out;
+      };
 
       const tl = gsap.timeline({ paused: true });
       const clock = { t: 0 };

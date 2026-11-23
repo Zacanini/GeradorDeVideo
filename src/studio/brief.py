@@ -35,7 +35,6 @@ W, H, FPS = 1080, 1920, 30
 KOKORO_DIR = Path(os.environ.get("STUDIO_KOKORO_DIR", "/opt/models/kokoro"))
 LEAD_MS = 300      # silêncio antes da 1ª fala
 TAIL_MS = 700      # respiro no fim do vídeo
-OUTRO_MS = 2600    # formato map: final sem narração (legenda no centro, trilha sobe, boneco se despede)
 WORDS_PER_S = 2.6  # estimativa de fala para o storyboard antes da narração
 
 
@@ -169,7 +168,7 @@ def narrate(slug: str, force: bool = False) -> dict:
     for i, (sc, wav) in enumerate(parts):
         lead = LEAD_MS if i == 0 else 0
         voice_ms = _wav_ms(wav)
-        tail = sc.hold_ms + ((TAIL_MS + (OUTRO_MS if script.format == "map" else 0)) if i == len(parts) - 1 else 0)
+        tail = sc.hold_ms + (TAIL_MS if i == len(parts) - 1 else 0)
         dur = lead + voice_ms + tail
         timeline.append({"id": sc.id, "start_ms": cur, "dur_ms": dur, "voice_ms": voice_ms, "voice_at_ms": cur + lead})
         inputs += ["-i", str(wav)]

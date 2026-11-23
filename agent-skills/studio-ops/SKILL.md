@@ -139,9 +139,15 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
   comemora; no final cresce no centro e se despede. Ação extra por cena: `guide_action`
   (point|wave|cheer|think|shrug|surprise|show|count|explain) + `guide_show` (texto, número, fórmula ou emoji que sai
   da mão) + `guide_at` (palavra da narração que dispara). Use `show` em números-chave que não são `counter`.
-- Final (automático no formato map): depois da última palavra há ~2,6 s sem narração; a última legenda sobe para o
-  meio e cresce, a trilha sobe +7 dB, o boneco cresce e acena. `"outro": "frase"` mostra uma chamada final grande.
-  Termine a narração com uma frase forte (ela vira a legenda gigante do final).
+- Fechamento (automático, sem tempo extra): a última frase da narração vai para o centro enquanto é falada
+  (palavra falada em amarelo), as tropas somem, o boneco vai para baixo do texto, apresenta a frase e comemora na
+  última palavra; a trilha sobe +7 dB a partir daí. Termine com uma frase forte de 6–12 palavras.
+  `"outro": "frase"` aparece embaixo depois da última palavra (curta: dura ~1 s).
+- **Portão antes do render**: `storyboard` devolve `layout_problems` (sobreposição de cartão, rótulo, marcador,
+  tropas, legenda, título, número, boneco; elementos fora do quadro). Corrija o roteiro (outro `card_at`, `span_km`,
+  `look`, `side` do lugar, menos alfinetes na cena) e rode de novo até a lista ficar vazia; só então `produce`.
+  O template já escolhe sozinho a posição do cartão (6 posições × 3 distâncias), o lado do rótulo do destino
+  (oposto à chegada; embaixo se não couber) e para as tropas antes do marcador; o QC repete a checagem (`layout_ok`).
 - Tropas/veículo param antes do marcador do destino (alfinete/batalha), a formação para em sequência e se junta.
 - Cartões: o lado (acima/abaixo do lugar) é decidido uma vez pela posição no fim da cena; prefira lugares que fiquem
   no meio da tela no fim da cena (o cartão precisa de ~450 px livres acima ou abaixo).

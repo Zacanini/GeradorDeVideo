@@ -74,9 +74,9 @@
       '<circle class="eye" fill="#111"/><circle class="eye" fill="#111"/><ellipse class="mouth" fill="#111"/>';
     const P = { k: g.querySelector("path.k"), w: g.querySelector("path.w"), hk: g.querySelector(".hk"), hw: g.querySelector(".hw"),
                 eyes: g.querySelectorAll(".eye"), mouth: g.querySelector(".mouth") };
-    P.k.setAttribute("style", "stroke:#0b0d14;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;fill:none");
-    P.w.setAttribute("style", "stroke:#fff;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;fill:none");
-    P.hk.setAttribute("fill", "#0b0d14"); P.hw.setAttribute("fill", "#fff");
+    P.k.setAttribute("style", "stroke:rgba(8,10,18,0.85);stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round;fill:none");
+    P.w.setAttribute("style", "stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;fill:none");
+    P.hk.setAttribute("fill", "rgba(8,10,18,0.85)"); P.hw.setAttribute("fill", "#fff");
 
     // batidas expandidas: depois de `hold`, volta para explain
     const beats = [];
@@ -124,7 +124,7 @@
       const seg = (x, y, a, l) => [x + l * Math.sin(a), y + l * Math.cos(a)];
       const hip = [0, -p.jump];
       const neck = [hip[0] + 42 * Math.sin(p.lean), hip[1] - 42 * Math.cos(p.lean)];
-      const head = [neck[0] + 17 * Math.sin(p.tilt + p.lean), neck[1] - 17], R = 15;
+      const head = [neck[0] + 21 * Math.sin(p.tilt + p.lean), neck[1] - 21], R = 18;
       const lkn = seg(hip[0], hip[1], p.lt, 27), lft = seg(lkn[0], lkn[1], p.lk, 27);
       const rkn = seg(hip[0], hip[1], p.rt, 27), rft = seg(rkn[0], rkn[1], p.rk, 27);
       const sh = [neck[0], neck[1] + 5];
@@ -134,14 +134,15 @@
       const d = "M" + f2(lft) + "L" + f2(lkn) + "L" + f2(hip) + "L" + f2(rkn) + "L" + f2(rft) + "M" + f2(hip) + "L" + f2(neck)
               + "M" + f2(lha) + "L" + f2(lel) + "L" + f2(sh) + "L" + f2(rel) + "L" + f2(rha);
       P.k.setAttribute("d", d); P.w.setAttribute("d", d);
-      P.hk.setAttribute("cx", head[0]); P.hk.setAttribute("cy", head[1]); P.hk.setAttribute("r", R + 3.5);
+      P.hk.setAttribute("cx", head[0]); P.hk.setAttribute("cy", head[1]); P.hk.setAttribute("r", R + 3.4);
       P.hw.setAttribute("cx", head[0]); P.hw.setAttribute("cy", head[1]); P.hw.setAttribute("r", R);
       const lx = 4 * p.look, blink = (t % 3.7) < 0.11 || (t % 5.3) < 0.09;
-      P.eyes.forEach((e, n) => { e.setAttribute("cx", head[0] + lx + (n ? 4.8 : -4.8)); e.setAttribute("cy", head[1] - 2.6);
-                                  e.setAttribute("r", blink ? 0.6 : 1.9); });
+      P.eyes.forEach((e, n) => { e.setAttribute("cx", head[0] + lx + (n ? 5.5 : -5.5)); e.setAttribute("cy", head[1] - 3);
+                                  e.setAttribute("r", blink ? 0.5 : 1.6); });
       const m = p.mopen >= 0 ? p.mopen : talk(t);
       P.mouth.setAttribute("cx", head[0] + lx); P.mouth.setAttribute("cy", head[1] + 6);
-      P.mouth.setAttribute("rx", 3.6 + 1.2 * m); P.mouth.setAttribute("ry", 0.9 + 5.2 * m);
+      P.mouth.setAttribute("cy", head[1] + 7);
+      P.mouth.setAttribute("rx", 3.2 + 1.2 * m); P.mouth.setAttribute("ry", 0.7 + 4.6 * m);
       g.setAttribute("transform", "translate(" + place.x.toFixed(1) + "," + place.y.toFixed(1) + ") scale(" + (place.s * face) + "," + place.s + ")");
       hand = [place.x + rha[0] * place.s * face, place.y + rha[1] * place.s];
 

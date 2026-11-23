@@ -155,22 +155,27 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
     return {"duration": total / 1000, "title": script.title, "vehicle": script.vehicle, "guide": script.guide,
             "words": [[round(w["start_ms"] / 1000, 3), round(w["end_ms"] / 1000, 3)] for w in words],
             "style": script.caption_style, "groups": groups, "outro": script.outro,
-            "finale": finale_text(script.scenes[-1].narration),
+            "finale": finale_words(script, timeline, shown),
             "mouth": mouth_envelope(project.path("analysis", "narration.wav")) if words else [],
             "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"]},
             "outlines": outlines, "scenes": scenes, "credit": geo.CREDIT,
             "media_credits": sorted({c for c in credits if c})}
 
 
-def finale_text(narration: str, max_words: int = 9) -> str:
-    """Última frase da narração (vira a legenda gigante do final); a palavra mais longa vai em *destaque*."""
-    parts = [x.strip() for x in re.split(r"(?<=[.!?])\s+", narration.strip()) if x.strip()]
-    words = (parts[-1] if parts else narration).split()
-    if len(words) > max_words:
-        words = ["…"] + words[-max_words:]
-    k = max(range(len(words)), key=lambda i: len(re.sub(r"\W", "", words[i])))
-    words[k] = f"*{words[k]}*"
-    return " ".join(words)
+def finale_words(script: Script, timeline: list[dict], shown: list[dict], max_words: int = 12) -> list[dict]:
+    """Última frase da narração com os tempos de cada palavra: vira o fechamento no centro da tela, sincronizado
+    com a fala (sem tempo extra). A palavra mais longa ganha destaque."""
+    last = timeline[-1]
+    words = [w for w in shown if last["start_ms"] <= w["start_ms"] < last["start_ms"] + last["dur_ms"]]
+    sent = [x for x in re.split(r"(?<=[.!?])\s+", script.scenes[-1].narration.strip()) if x.strip()]
+    n = min(len(sent[-1].split()) if sent else len(words), max_words, len(words))
+    if n < 3:
+        return []
+    out = [{"text": w["text"], "s": round(w["start_ms"] / 1000, 3), "e": round(w["end_ms"] / 1000, 3), "hl": False}
+           for w in words[-n:]]
+    k = max(range(len(out)), key=lambda i: len(re.sub(r"\W", "", out[i]["text"])))
+    out[k]["hl"] = True
+    return out
 
 
 def mouth_envelope(wav_path: Path, fps: int = 30) -> list[float]:
@@ -230,6 +235,62 @@ def _write(comp: Path, data: dict) -> None:
                                         encoding="utf-8")
 
 
+LAYOUT_JS = r"""
+<script>
+(function () {
+  const V = window.__VIDEO__, probs = [], seen = {};
+  const area = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const inter = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const skip = (a, b) => a.name === b.name || (a.marker && b.marker) || (a.marker && b.name === "rótulo " + a.marker) || (b.marker && a.name === "rótulo " + b.marker)
+                         || ((a.name === "fechamento" || b.name === "fechamento") && (a.name === "boneco" || b.name === "boneco"));
+  V.scenes.forEach((s) => {
+    const ts = [s.start + s.dur * 0.55, s.start + s.dur - 0.3];
+    if (s.card) ts.push(s.card_cue + 0.6);
+    ts.forEach((t) => {
+      const bx = window.__layout(t);
+      bx.forEach((a, i) => {
+        if (!a.marker && (a.b[0] < -2 || a.b[1] < -2 || a.b[2] > 1082 || a.b[3] > 1922)) {
+          const k = s.id + "|fora|" + a.name; if (!seen[k]) { seen[k] = 1; probs.push({ cena: s.id, t: +t.toFixed(2), tipo: "fora do quadro", a: a.name, caixa: a.b }); }
+        }
+        bx.slice(i + 1).forEach((b) => {
+          if (skip(a, b)) return;
+          const o = inter(a.b, b.b);
+          if (o > 0.12 * Math.min(area(a.b), area(b.b))) {
+            const k = s.id + "|" + [a.name, b.name].sort().join("|");
+            if (!seen[k]) { seen[k] = 1; probs.push({ cena: s.id, t: +t.toFixed(2), tipo: "sobreposição", a: a.name, b: b.name }); }
+          }
+        });
+      });
+    });
+  });
+  const pre = document.createElement("pre"); pre.id = "__layout"; pre.textContent = JSON.stringify(probs);
+  document.body.appendChild(pre);
+})();
+</script>
+"""
+
+
+def layout_check(comp: Path, log: Path) -> list[dict]:
+    """Abre a composição no Chrome, percorre cada cena e lista sobreposições e elementos fora do quadro."""
+    import html as _html
+
+    from studio.finish import _chrome
+
+    probe = comp / "_layout.html"
+    probe.write_text((comp / "index.html").read_text(encoding="utf-8").replace("</body>", LAYOUT_JS + "</body>"),
+                     encoding="utf-8")
+    cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+           f"--window-size={W},{H}", "--virtual-time-budget=8000", "--dump-dom", probe.as_uri()]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+    probe.unlink(missing_ok=True)
+    m = re.search(r'<pre id="__layout">(.*?)</pre>', proc.stdout, re.S)
+    if not m:
+        with log.open("a", encoding="utf-8") as fh:
+            fh.write(proc.stderr[-3000:])
+        raise StudioError("checagem de layout do mapa falhou (ver log)")
+    return json.loads(_html.unescape(m.group(1)))
+
+
 def storyboard_map(project: Project, script: Script, timeline: list[dict], words: list[dict], timing: str) -> dict:
     from studio.brief import SEEK_JS
     from studio.finish import _chrome
@@ -258,7 +319,9 @@ def storyboard_map(project: Project, script: Script, timeline: list[dict], words
         shots.append(out)
     out = project.path("previews", "storyboard.png")
     grid(shots, out, log, (270, 480), 6)
+    problems = layout_check(comp, log)
     return {"project": project.slug, "storyboard": project.rel(out), "timing": timing,
+            "layout_problems": problems,
             "duration_s": round((timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]) / 1000, 1),
             "scenes": [{"id": t["id"], "s": round(t["dur_ms"] / 1000, 1)} for t in timeline]}
 
@@ -319,6 +382,10 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
         comp = prepare_composition(TEMPLATE, project.scratch("produce", "composition"))
         data = map_data(project, script, nar["scenes"], nar["words"], comp)
         _write(comp, data)
+        try:
+            layout = layout_check(comp, log)
+        except StudioError as exc:
+            layout = [{"erro": str(exc)}]
         voice = narration
         sfx_info = None
         if script.sfx:
@@ -328,8 +395,7 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
                 sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)
         from types import SimpleNamespace
 
-        last = nar["scenes"][-1]
-        swell = (last.get("voice_at_ms", last["start_ms"]) + last.get("voice_ms", 0)) / 1000 + 0.1
+        swell = data["finale"][0]["s"] if data["finale"] else None
         mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp,
                               music_swell_at=swell)
@@ -353,11 +419,12 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
             "video_h264_yuv420p": v.get("codec_name") == "h264" and v.get("pix_fmt") == "yuv420p",
             "loudness_near_target": abs(loud["integrated_lufs"] - script.loudness_target_lufs) <= 1.5,
             "true_peak_ok": loud["true_peak_dbtp"] <= script.true_peak_dbtp + 0.5,
+            "layout_ok": not layout,
         }
         contact = project.path("output", f"{slug}_contact.png")
         _contact_sheet(out, contact, got_ms, log, project.scratch("produce"))
         qc = {"project": slug, "ok": all(checks.values()), "checks": checks, "duration_ms": got_ms,
-              "loudness": loud, "audio": audio_info, "sfx": sfx_info, "render_seconds": round(t_render, 1),
+              "loudness": loud, "audio": audio_info, "sfx": sfx_info, "layout_problems": layout, "render_seconds": round(t_render, 1),
               "total_seconds": round(time.monotonic() - t0, 1), "contact_sheet": project.rel(contact),
               "credits": project.rel(credits), "size_mb": round(out.stat().st_size / 1024**2, 2)}
         write_json(project.path("qc.json"), qc)

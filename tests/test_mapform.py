@@ -110,7 +110,11 @@ def test_script_spelling_fixes_names():
     assert out[2]["start_ms"] == 600
 
 
-def test_finale_text_last_sentence():
-    out = mapform.finale_text("Primeira frase. E a travessia virou o maior símbolo de ousadia da história.")
-    assert out.startswith("…") and "*" in out and "Primeira" not in out
-    assert mapform.finale_text("Curta e boa.") == "*Curta* e boa."
+def test_finale_words_synced_to_last_sentence():
+    s = _script(scenes=[{"id": "a", "narration": "Primeira frase. E a travessia virou um símbolo.",
+                         "visual": {"kind": "geo", "geo": {"pins": ["Roma"]}}}])
+    shown = [{"text": t, "start_ms": i * 300, "end_ms": i * 300 + 250}
+             for i, t in enumerate("Primeira frase. E a travessia virou um símbolo.".split())]
+    out = mapform.finale_words(s, [{"start_ms": 0, "dur_ms": 5000}], shown)
+    assert [w["text"] for w in out] == ["E", "a", "travessia", "virou", "um", "símbolo."]
+    assert out[0]["s"] == 0.6 and [w["hl"] for w in out].count(True) == 1 and out[2]["hl"]
