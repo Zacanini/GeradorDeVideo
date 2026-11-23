@@ -305,12 +305,30 @@ class Visual(_Model):
         return self
 
 
+GuideAct = Literal["talk", "idle", "point", "wave", "think", "shrug", "surprise", "cheer", "present", "hold2", "count",
+                   "dance", "crouch", "kick", "run"]
+
+
+class GuideBeat(_Model):
+    """Uma ação do boneco apresentador (templates/hyperframes/shared/guide.js)."""
+    act: GuideAct
+    at: str = Field("", description="palavra da narração da cena que dispara a ação (vazio = início + offset_s)")
+    offset_s: float = Field(0.2, ge=0, le=30, description="segundos depois do início da cena (quando `at` vazio)")
+    hold: float = Field(1.6, ge=0.2, le=20, description="duração da ação antes de voltar a falar normalmente")
+    prop: str = Field("", description="objeto NA mão (emoji/texto curto); em hold2, dois separados por espaço")
+    show: str = Field("", description="objeto que sai da mão e voa até `to` (número, fórmula, palavra, emoji)")
+    to: Literal["top", "center", "left", "right"] = "center"
+    place: Literal["", "left", "center", "right"] = Field("", description="anda até essa posição (caminhada automática)")
+    point_to: Literal["", "show", "left", "right", "up"] = Field("", description="point: para onde aponta")
+
+
 class Scene(_Model):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,40}$")
     narration: str = Field(description="texto falado nesta cena (PT-BR, frases curtas; números por extenso se a pronúncia importar)")
     visual: Visual
     sources: list[str] = Field([], description="ids de `sources` que sustentam os fatos desta cena")
     hold_ms: int = Field(350, ge=0, le=3000, description="respiro depois da fala antes da próxima cena")
+    guide: list[GuideBeat] = Field([], description="ações do boneco apresentador nesta cena (formatos do zero)")
 
 
 class Source(_Model):
@@ -329,9 +347,10 @@ class Script(_Model):
     voice: str = Field("pf_dora", description="voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)")
     speed: float = Field(1.05, ge=0.7, le=1.4)
     brand: str | None = None
-    format: Literal["vertical", "wide", "map"] = Field(
+    format: Literal["vertical", "wide", "map", "stage"] = Field(
         "vertical", description="vertical 1080x1920 (shorts, explainer-v1), wide 1920x1080 (YouTube, documentary-v1) "
-                                "ou map 1080x1920 (câmera sobre mapa de satélite, map-v1)")
+                                "ou map 1080x1920 (câmera sobre mapa de satélite, map-v1) ou stage 1080x1920 (só o boneco "
+                                "apresentador num palco escuro, stage-v1: teste de animação e vídeos de fala)")
     region: tuple[float, float, float, float] | None = Field(
         None, description="map: oeste, sul, leste, norte (graus) do mapa base; cubra todos os lugares com folga")
     places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")

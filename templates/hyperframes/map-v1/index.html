@@ -91,6 +91,8 @@
                      background: radial-gradient(circle, rgba(220,228,240,0.55), rgba(220,228,240,0) 62%); }
       #guide { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; opacity: 0; }
       #gshow { position: absolute; inset: 0; pointer-events: none; }
+      .gprop { font-family: "Noto Color Emoji", var(--condb); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; }
+      .gsym { font-family: var(--condb), "Noto Color Emoji"; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,0.8); }
       .gshow { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; color: var(--accent);
                font-family: var(--condb); font-size: 110px; line-height: 1; text-shadow: 0 0 24px rgba(255,207,46,0.6), 0 6px 20px rgba(0,0,0,0.9); }
       #finale { position: absolute; left: 70px; right: 70px; top: 620px; text-align: center; color: #fff;
@@ -405,7 +407,7 @@
       // ── diretor do boneco: cada coisa que acontece no mapa vira uma ação dele ─────────────────────────────
       let guide = null;
       if (V.guide) {
-        const HOME = { x: 150, y: 1535, s: 2.0 }, beats = [];
+        const HOME = { x: 150, y: 1650, s: 2.0 }, beats = [];
         const pinAt = (p) => () => projAt(Math.min(clock.t, D), p.xy);
         const B = (t, act, extra) => beats.push({ t: Math.max(0, t), act, hold: 1.3, ...extra });
         B(0.35, "wave", { hold: 1.1 });
@@ -421,16 +423,18 @@
           if (s.card) B(s.card_cue + 0.1, "point", { target: () => { const e = s.cardEl.getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; }, hold: 1.4 });
           if (s.counter) { B(s.start + 0.02, "show", { show: s.counter.split(" ")[0], to: [540, 330], until: s.start + 0.8, hold: 0.75 }); B(s.start + 0.8, "cheer", { hold: 1.2 }); }
           if (s.weather === "snow" || s.weather === "storm") B(s.start + 0.45, "surprise", { hold: 0.7 });
+          (s.beats || []).forEach((b) => B(b.t, b.act, { hold: b.hold, prop: b.prop || undefined, show: b.show || undefined, to: b.to,
+                                                         until: b.show ? Math.min(s.end, b.t + 2.6) : undefined }));
           if (s.guide_action) {
             const at = s.guide_cue != null ? s.guide_cue : s.start + 0.3;
             B(at, s.guide_action, { show: s.guide_show || undefined, to: [540, 640], until: Math.min(s.end, at + 2.6), hold: 1.6 });
           }
         });
         if (FW.length) {
-          B(F0, "show", { place: { x: 540, y: 1420, s: 2.3 }, hold: Math.max(0.6, FW[FW.length - 1].s - F0 - 0.4) });
+          B(F0, "present", { place: { x: 540, y: 1550, s: 2.3 }, hold: Math.max(0.6, FW[FW.length - 1].s - F0 - 0.4) });
           B(FW[FW.length - 1].s - 0.1, "cheer", { hold: 0 });
         } else B(TV - 0.6, "wave", { hold: 0 });
-        guide = Guide($("guide"), { home: HOME, beats, showLayer: $("gshow"), rest: "explain",
+        guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("gshow"), rest: "talk",
                                     mouth: (t) => (V.mouth ? V.mouth[clamp(Math.floor(t * 30), 0, V.mouth.length - 1)] || 0 : 0) });
         $("cap").style.left = "270px"; $("cap").style.right = "30px";
       }
@@ -479,7 +483,7 @@
           if (ls.runner) {
             const q = pointAt(ls.r, Math.min(lastR.len, stop)), hp = P(q.p);
             ls.runner.style.opacity = 1;
-            ls.runnerG.render(t, { x: hp[0], y: hp[1] - 48, s: 0.9, face: right ? 1 : -1, act: moving && lastR.len < stop ? "run" : "idle" });
+            ls.runnerG.render(t, { x: hp[0], y: hp[1] - 4, s: 0.9, face: right ? 1 : -1, act: moving && lastR.len < stop ? "run" : "idle" });
           } else {
             const gap = ls.tok.size * 0.9 / k;
             ls.tok.els.forEach((e, m) => {

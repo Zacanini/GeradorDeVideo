@@ -109,6 +109,26 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
 - Vozes: `.\studio voices test <slug> [--voices kokoro:pm_alex,kokoro:pf_dora]` gera amostras cegas em
   `previews/vozes/` (+ `gabarito.json` com tempo de geração). Só Kokoro (Chatterbox e Qwen foram testados e removidos).
 
+## Apresentador (boneco palito) — onde e como
+
+- Onde: em TODO vídeo feito do zero (brief-to-video: vertical, wide, map, stage), inclusive os do zero baseados num
+  filme/live (usando cenas como assunto). NUNCA em cortes de filme/vídeo longo (long-to-shorts) nem no short-polish:
+  nesses, se pedirem versão "com boneco", ela é um vídeo do zero à parte. Hoje está em `map` e `stage`;
+  `vertical`/`wide` ainda não (pendente).
+- Motor: `templates/hyperframes/shared/guide.js` (pernas com IK e pés no chão, poses que se misturam, gestos abertos
+  na fala, boca pela energia do áudio, caminhada sem deslizar, símbolos ? ! ♪ ✨, objetos na mão e objetos que voam).
+- Dirija por cena com `"guide": [...]` (ações sincronizadas por palavra):
+  `{"act": "present", "at": "fórmula", "show": "E = mc²", "to": "top"}` — objeto sai da mão e voa;
+  `{"act": "present", "at": "mapa", "prop": "🗺️"}` — segura um objeto; `{"act": "hold2", "prop": "🍎 🍊"}` — um em
+  cada mão; `{"act": "point", "point_to": "right|left|up|show"}`; `think` (??? e mão no queixo), `surprise` (!),
+  `shrug`, `cheer` (pula, ✨), `dance` (♪), `count`, `wave`, `crouch`, `kick`; `"place": "left|center|right"` faz ele
+  andar até lá. `hold` = quanto tempo dura antes de voltar a falar. Sem `at`, usa `offset_s` desde o início da cena.
+- Regra de direção: 1 ação forte a cada 2–4 s, ligada à palavra-chave; objetos/números importantes saem da mão;
+  perguntas → `think`; revelação → `surprise` ou `present`; números/fórmulas (matemática) → `present` + `show`;
+  comparação → `hold2`. No mapa o diretor automático já aponta/reage; use `guide` só para o que a fala pedir.
+- Afinar animação: formato `"format": "stage"` (boneco sozinho, fundo escuro; `visual` `{"kind":"title","heading":
+  "nome da ação"}` aparece pequeno no topo). O storyboard tira 1 quadro no meio de cada ação.
+
 ## Formato mapa (short vertical "câmera sobre o mapa")
 
 Para história, geografia, política, notícias: `"format": "map"` (template `map-v1`, 1080x1920). A câmera voa sobre um

@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  stage-v1: o boneco apresentador sozinho num palco escuro (1080x1920), formato "stage".
+  Para testar/afinar as animações de templates/hyperframes/shared/guide.js e para vídeos de fala do apresentador.
+  video-data.js: window.__VIDEO__ = { duration, groups (legenda), mouth (energia da fala por quadro, 30/s),
+    scenes: [{ id, start, dur, heading, beats: [{t, act, hold, prop, show, to: [x,y], place: x | null, point_to}] }] }
+-->
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="vendor/gsap.min.js"></script>
+    <script src="video-data.js"></script>
+    <script src="shared/guide.js"></script>
+    <style>
+      :root { --accent: #ffcf2e; --condb: "Noto Sans Condensed Black", "Noto Sans Condensed ExtraBold", "Noto Sans", sans-serif;
+              --mono: "DejaVu Sans Mono", monospace; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #08090c; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden;
+              background: radial-gradient(70% 45% at 50% 58%, #1b1e27 0%, #0b0c10 60%, #060608 100%); }
+      #floor { position: absolute; left: 140px; right: 140px; top: 1420px; height: 2px;
+               background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent); }
+      #guide { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+      #fx { position: absolute; inset: 0; pointer-events: none; }
+      .gprop { font-family: "Noto Color Emoji", var(--condb); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; }
+      .gshow { font-family: var(--condb), "Noto Color Emoji"; font-size: 120px; color: var(--accent);
+               text-shadow: 0 0 26px rgba(255,207,46,0.55), 0 6px 20px rgba(0,0,0,0.9); }
+      .gsym { font-family: var(--condb), "Noto Color Emoji"; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,0.8); }
+      #label { position: absolute; left: 60px; right: 60px; top: 130px; text-align: center; color: rgba(255,255,255,0.55);
+               font-family: var(--mono); font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase; }
+      #cap { position: absolute; left: 60px; right: 60px; top: 1560px; text-align: center; }
+      .grp { position: absolute; left: 0; right: 0; top: 0; opacity: 0; }
+      .grp .cw { display: inline-block; margin: 0 9px; color: #fff; font-family: var(--condb); font-size: 70px; line-height: 1.1;
+                 text-transform: uppercase; -webkit-text-stroke: 9px #000; paint-order: stroke fill; }
+      .grp .cw.on { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+      <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0">
+        <div id="floor"></div>
+        <div id="label"></div>
+        <svg id="guide"></svg>
+        <div id="fx"></div>
+        <div id="cap"></div>
+      </div>
+    </div>
+    <script>
+      const V = window.__VIDEO__, D = V.duration, S = V.scenes;
+      const $ = (id) => document.getElementById(id);
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const back = (u) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+      const FEET = 1420, SC = 3.8, HOME = { x: 540, y: FEET, s: SC };
+      const beats = [{ t: 0.25, act: "wave", hold: 1.2 }];
+      let lastShow = [540, 700];
+      S.forEach((s) => s.beats.forEach((b) => {
+        const nb = { t: b.t, act: b.act, hold: b.hold, prop: b.prop || undefined, show: b.show || undefined, to: b.to };
+        if (b.show) lastShow = b.to;
+        if (b.place != null) nb.place = { x: b.place, y: FEET, s: SC };
+        if (b.act === "point") {
+          const tg = b.point_to === "left" ? [60, 820] : b.point_to === "up" ? [700, 120] : b.point_to === "show" ? lastShow : [1040, 820];
+          nb.target = () => tg;
+        }
+        beats.push(nb);
+      }));
+      const guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("fx"), rest: "talk",
+                                        mouth: (t) => (V.mouth.length ? V.mouth[clamp(Math.floor(t * 30), 0, V.mouth.length - 1)] || 0 : 0) });
+      const G = (V.groups || []).map((g, k, all) => {
+        const e = document.createElement("div"); e.className = "grp"; $("cap").appendChild(e);
+        const ws = g.words.map((w) => { const sp = document.createElement("span"); sp.className = "cw"; sp.textContent = w.text.trim(); e.appendChild(sp); return sp; });
+        const nxt = all[k + 1];
+        return { e, ws, g, t0: g.start_ms / 1000, t1: nxt ? Math.min(nxt.start_ms / 1000, g.end_ms / 1000 + 0.6) : D };
+      });
+      function render(t) {
+        guide.render(t);
+        let i = 0; while (i < S.length - 1 && t >= S[i + 1].start) i++;
+        $("label").textContent = S[i].heading || "";
+        G.forEach((g) => {
+          const vis = t >= g.t0 && t < g.t1;
+          g.e.style.opacity = vis ? 1 : 0;
+          if (!vis) return;
+          const u = clamp((t - g.t0) / 0.18, 0, 1);
+          g.e.style.transform = "scale(" + (0.82 + 0.18 * back(u)) + ")";
+          g.ws.forEach((sp, n) => { const w = g.g.words[n], nx = g.g.words[n + 1];
+            sp.className = "cw" + (t >= w.start_ms / 1000 && t < (nx ? nx.start_ms / 1000 : g.t1) ? " on" : ""); });
+        });
+      }
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => render(clock.t) }, 0);
+      render(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

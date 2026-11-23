@@ -118,3 +118,18 @@ def test_finale_words_synced_to_last_sentence():
     out = mapform.finale_words(s, [{"start_ms": 0, "dur_ms": 5000}], shown)
     assert [w["text"] for w in out] == ["E", "a", "travessia", "virou", "um", "símbolo."]
     assert out[0]["s"] == 0.6 and [w["hl"] for w in out].count(True) == 1 and out[2]["hl"]
+
+
+def test_guide_beats_resolved_by_word():
+    from studio.stageform import resolve_beats
+
+    s = Script.model_validate({"project": "t", "title": "T", "format": "stage", "scenes": [
+        {"id": "a", "narration": "Na matemática a fórmula sai da mão.", "visual": {"kind": "title", "heading": "x"},
+         "guide": [{"act": "present", "at": "fórmula", "show": "E = mc²", "to": "top"},
+                   {"act": "wave", "offset_s": 1.0}]}]})
+    words = [{"text": w, "start_ms": i * 400, "end_ms": i * 400 + 300}
+             for i, w in enumerate("Na matemática a fórmula sai da mão.".split())]
+    b = resolve_beats(s.scenes[0], {"start_ms": 1000, "dur_ms": 4000}, [dict(w, start_ms=w["start_ms"] + 1000,
+                                                                              end_ms=w["end_ms"] + 1000) for w in words])
+    assert b[0]["t"] == round(1000 / 1000 + 1.2 - 0.15, 3) and b[0]["to"] == [540, 330] and b[0]["show"] == "E = mc²"
+    assert b[1]["t"] == 2.0 and b[1]["act"] == "wave"

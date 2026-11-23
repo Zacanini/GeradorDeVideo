@@ -218,6 +218,108 @@
       "title": "GeoStep",
       "type": "object"
     },
+    "GuideBeat": {
+      "additionalProperties": false,
+      "description": "Uma ação do boneco apresentador (templates/hyperframes/shared/guide.js).",
+      "properties": {
+        "act": {
+          "enum": [
+            "talk",
+            "idle",
+            "point",
+            "wave",
+            "think",
+            "shrug",
+            "surprise",
+            "cheer",
+            "present",
+            "hold2",
+            "count",
+            "dance",
+            "crouch",
+            "kick",
+            "run"
+          ],
+          "title": "Act",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra da narração da cena que dispara a ação (vazio = início + offset_s)",
+          "title": "At",
+          "type": "string"
+        },
+        "offset_s": {
+          "default": 0.2,
+          "description": "segundos depois do início da cena (quando `at` vazio)",
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Offset S",
+          "type": "number"
+        },
+        "hold": {
+          "default": 1.6,
+          "description": "duração da ação antes de voltar a falar normalmente",
+          "maximum": 20,
+          "minimum": 0.2,
+          "title": "Hold",
+          "type": "number"
+        },
+        "prop": {
+          "default": "",
+          "description": "objeto NA mão (emoji/texto curto); em hold2, dois separados por espaço",
+          "title": "Prop",
+          "type": "string"
+        },
+        "show": {
+          "default": "",
+          "description": "objeto que sai da mão e voa até `to` (número, fórmula, palavra, emoji)",
+          "title": "Show",
+          "type": "string"
+        },
+        "to": {
+          "default": "center",
+          "enum": [
+            "top",
+            "center",
+            "left",
+            "right"
+          ],
+          "title": "To",
+          "type": "string"
+        },
+        "place": {
+          "default": "",
+          "description": "anda até essa posição (caminhada automática)",
+          "enum": [
+            "",
+            "left",
+            "center",
+            "right"
+          ],
+          "title": "Place",
+          "type": "string"
+        },
+        "point_to": {
+          "default": "",
+          "description": "point: para onde aponta",
+          "enum": [
+            "",
+            "show",
+            "left",
+            "right",
+            "up"
+          ],
+          "title": "Point To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "act"
+      ],
+      "title": "GuideBeat",
+      "type": "object"
+    },
     "MapPoint": {
       "additionalProperties": false,
       "description": "Ponto no mapa: `x`/`y` em fração da imagem (0–1, origem no canto superior esquerdo) ou `lat`/`lon`\nquando o mapa é equirretangular e o visual informa `bbox`.",
@@ -374,6 +476,15 @@
           "minimum": 0,
           "title": "Hold Ms",
           "type": "integer"
+        },
+        "guide": {
+          "default": [],
+          "description": "ações do boneco apresentador nesta cena (formatos do zero)",
+          "items": {
+            "$ref": "#/$defs/GuideBeat"
+          },
+          "title": "Guide",
+          "type": "array"
         }
       },
       "required": [
@@ -729,11 +840,12 @@
     },
     "format": {
       "default": "vertical",
-      "description": "vertical 1080x1920 (shorts, explainer-v1), wide 1920x1080 (YouTube, documentary-v1) ou map 1080x1920 (câmera sobre mapa de satélite, map-v1)",
+      "description": "vertical 1080x1920 (shorts, explainer-v1), wide 1920x1080 (YouTube, documentary-v1) ou map 1080x1920 (câmera sobre mapa de satélite, map-v1) ou stage 1080x1920 (só o boneco apresentador num palco escuro, stage-v1: teste de animação e vídeos de fala)",
       "enum": [
         "vertical",
         "wide",
-        "map"
+        "map",
+        "stage"
       ],
       "title": "Format",
       "type": "string"

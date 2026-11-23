@@ -126,6 +126,10 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
                 "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear,
                 "date": g.date, "card_caption": g.card_caption, "token": g.token, "token_count": g.token_count,
                 "weather": g.weather, "guide_action": g.guide_action, "guide_show": g.guide_show}
+        if sc.guide:
+            from studio.stageform import resolve_beats
+
+            item["beats"] = resolve_beats(sc, t, words)
         if g.guide_action and g.guide_at and words:
             gc = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [g.guide_at])[0]
             item["guide_cue"] = None if gc is None else round(gc - 0.2, 3)
