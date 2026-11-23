@@ -65,6 +65,10 @@ def load_script(project: Project) -> Script:
     missing = sorted({sid for sc in script.scenes for sid in sc.sources if sid not in known})
     if missing:
         raise StudioError(f"fontes citadas sem cadastro em `sources`: {', '.join(missing)}")
+    if script.format == "vertical":
+        bad = sorted({sc.visual.kind for sc in script.scenes if sc.visual.kind in WIDE_KINDS})
+        if bad:
+            raise StudioError(f"tipos só disponíveis no formato wide: {', '.join(bad)} (use \"format\": \"wide\")")
     return script
 
 
@@ -94,6 +98,16 @@ def tts_scene(text: str, voice: str, speed: float, out: Path) -> None:
 
 
 _KOKORO: dict = {}
+SILENT_MS = 1200  # cena sem fala (ex.: cartão de capítulo): silêncio + hold_ms
+
+
+def silence(out: Path, ms: int, sr: int = 24000) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(bytes(2 * (sr * ms // 1000)))
 
 
 def _norm(w: str) -> str:
@@ -130,7 +144,10 @@ def narrate(slug: str, force: bool = False) -> dict:
     for sc in script.scenes:
         out = vdir / f"{sc.id}_{_voice_key(sc.narration, script.voice, script.speed)}.wav"
         if force or not out.exists():
-            tts_scene(sc.narration, script.voice, script.speed, out)
+            if sc.narration.strip():
+                tts_scene(sc.narration, script.voice, script.speed, out)
+            else:
+                silence(out, SILENT_MS)
             made += 1
         else:
             reused += 1
@@ -194,27 +211,93 @@ def _media(project: Project, rel: str, comp: Path) -> str:
     return f"assets/media/{path.name}"
 
 
+MOTIONS = ("in", "left", "out", "right")
+WIDE_KINDS = {"chapter", "timeline", "chart", "map"}
+
+
+def _license(rel: str) -> dict:
+    from studio.finish import WORKSPACE
+
+    p = WORKSPACE / (rel + ".license.json")
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def _auto_credit(rel: str) -> str:
+    lic = _license(rel)
+    from studio.images import tidy_author
+
+    author = tidy_author(str(lic.get("author", "")))
+    if not author:
+        return ""
+    return (author[:60] + ("…" if len(author) > 60 else "")) + (f" · {lic['license']}" if lic.get("license") else "")
+
+
+def _aspect(path: Path) -> float:
+    import cv2
+
+    img = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+    if img is None:
+        raise StudioError(f"imagem ilegível: {path.name}")
+    return round(img.shape[1] / img.shape[0], 4)
+
+
+def map_points(v) -> list[dict]:
+    """Pontos em fração da imagem; lat/lon -> x/y por projeção equirretangular sobre `bbox`."""
+    out = []
+    for p in v.points:
+        if p.lat is not None and p.lon is not None:
+            lon0, lat0, lon1, lat1 = v.bbox
+            x, y = (p.lon - lon0) / (lon1 - lon0), (lat1 - p.lat) / (lat1 - lat0)
+        else:
+            x, y = p.x, p.y
+        out.append({"label": p.label, "x": round(min(1, max(0, x)), 4), "y": round(min(1, max(0, y)), 4)})
+    return out
+
+
+def scene_item(project: Project, script: Script, i: int, t: dict, words: list[dict], comp: Path,
+               counters: dict, t_shift: float = 0.0) -> dict:
+    """Uma cena para o template. `t_shift` (s) converte tempos absolutos em locais (render por segmento)."""
+    sc = script.scenes[i]
+    v = sc.visual
+    start = t["start_ms"] / 1000 - t_shift
+    item = {"id": sc.id, "kind": v.kind, "start": round(start, 4), "dur": t["dur_ms"] / 1000,
+            "heading": v.heading, "text": v.text, "items": v.items, "items_right": v.items_right,
+            "left": v.left, "right": v.right, "value": v.value, "decimals": v.decimals, "prefix": v.prefix,
+            "suffix": v.suffix, "author": v.author, "credit": v.credit, "dates": v.dates, "values": v.values,
+            "layout": v.layout, "focus": list(v.focus) if v.focus else None, "route": v.route}
+    if i == 0 and script.hook and v.kind == "title":
+        item["kicker"] = script.hook
+    if v.kind == "chapter":
+        counters["chapter"] = counters.get("chapter", 0) + 1
+        item["chapter_n"] = counters["chapter"]
+    if v.kind in ("image", "map"):
+        if not v.file:
+            raise StudioError(f"cena {sc.id}: visual {v.kind} sem `file`")
+        item["image"] = _media(project, v.file, comp)
+        if not v.credit:
+            item["credit"] = _auto_credit(v.file)
+    if v.kind == "image":
+        n = counters.get("image", 0)
+        counters["image"] = n + 1
+        item["motion"] = MOTIONS[n % len(MOTIONS)] if v.motion == "auto" else v.motion
+    if v.kind == "map":
+        from studio.finish import licensed_file
+
+        item["aspect"] = _aspect(licensed_file(v.file))
+        item["points"] = map_points(v)
+    seq = {"bullets": v.items, "compare": v.items + v.items_right, "timeline": v.items, "chart": v.items,
+           "map": [p.label for p in v.points]}.get(v.kind)
+    if words and seq:
+        cues = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], seq)
+        item["cues"] = [None if c is None else round(c - t_shift, 4) for c in cues]
+    return item
+
+
 def video_data(project: Project, script: Script, timeline: list[dict], words: list[dict], comp: Path,
                brand: dict) -> dict:
     by_id = {t["id"]: t for t in timeline}
-    scenes = []
-    for i, sc in enumerate(script.scenes):
-        t = by_id[sc.id]
-        v = sc.visual
-        item = {"id": sc.id, "kind": v.kind, "start": t["start_ms"] / 1000, "dur": t["dur_ms"] / 1000,
-                "heading": v.heading, "text": v.text, "items": v.items, "items_right": v.items_right,
-                "left": v.left, "right": v.right, "value": v.value, "decimals": v.decimals, "prefix": v.prefix,
-                "suffix": v.suffix, "author": v.author, "credit": v.credit}
-        if i == 0 and script.hook and v.kind == "title":
-            item["kicker"] = script.hook
-        if v.kind == "image":
-            if not v.file:
-                raise StudioError(f"cena {sc.id}: visual image sem `file`")
-            item["image"] = _media(project, v.file, comp)
-        if words and v.kind in ("bullets", "compare"):
-            seq = v.items if v.kind == "bullets" else v.items + v.items_right
-            item["cues"] = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], seq)
-        scenes.append(item)
+    counters: dict = {}
+    scenes = [scene_item(project, script, i, by_id[sc.id], words, comp, counters) for i, sc in enumerate(script.scenes)]
     groups = group_words(words, *STYLE_GROUPING[script.caption_style]) if words else []
     total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
     return {"duration": total / 1000, "style": script.caption_style, "brand": brand, "scenes": scenes,
@@ -251,8 +334,8 @@ SEEK_JS = """
 """
 
 
-def storyboard(slug: str) -> dict:
-    """Um quadro por cena (no ponto em que tudo já entrou), lado a lado em `previews/storyboard.png`."""
+def storyboard(slug: str, chapter: int | None = None) -> dict:
+    """Um quadro por cena (no ponto em que tudo já entrou), lado a lado em `previews/storyboard*.png`."""
     from studio.finish import _chrome
 
     project = Project(slug).require()
@@ -261,6 +344,11 @@ def storyboard(slug: str) -> dict:
     current = nar and [s["id"] for s in nar["scenes"]] == [s.id for s in script.scenes]
     timeline = nar["scenes"] if current else estimate_timeline(script)
     words = nar["words"] if current else []
+    if script.format == "wide":
+        from studio.longform import storyboard_wide
+
+        return storyboard_wide(project, script, timeline, words, _brand(script.brand),
+                               "narração" if current else "estimado", chapter)
     comp = prepare_composition(TEMPLATE, project.scratch("storyboard", "composition"))
     data = video_data(project, script, timeline, words, comp, _brand(script.brand))
     write_comp(comp, data)
@@ -315,12 +403,14 @@ def credits_text(script: Script) -> str:
             lines.append(f"- [{s.id}] {s.title}" + (f" — {s.publisher}" if s.publisher else "")
                          + (f" — {s.url}" if s.url else "") + (f" (acesso {s.accessed})" if s.accessed else ""))
         lines.append("")
-    media = [sc.visual.file for sc in script.scenes if sc.visual.file] + ([script.music] if script.music else [])
+    media = list(dict.fromkeys([sc.visual.file for sc in script.scenes if sc.visual.file]
+                               + ([script.music] if script.music else [])))
     if media:
         lines.append("Mídia:")
         for rel in media:
             lic = json.loads((WORKSPACE / (rel + ".license.json")).read_text(encoding="utf-8"))
-            lines.append(f"- {Path(rel).name}: {lic.get('license')}" + (f" — {lic['source']}" if lic.get("source") else ""))
+            lines.append(f"- {Path(rel).name}: " + (f"{lic['author']} — " if lic.get("author") else "")
+                         + f"{lic.get('license')}" + (f" — {lic['source']}" if lic.get("source") else ""))
     return "\n".join(lines) + "\n"
 
 
@@ -333,6 +423,10 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
     nar = _narration(project)
     if not nar or [s["id"] for s in nar["scenes"]] != [s.id for s in script.scenes]:
         raise StudioError("narração ausente ou desatualizada: rode `studio narrate` depois de mudar cenas")
+    if script.format == "wide":
+        from studio.longform import produce_wide
+
+        return produce_wide(project, script, nar, quality, workers, force)
     narration = project.path("analysis", "narration.wav")
     template_hash = sha256_json({p.name: sha256_file(p) for p in sorted((TEMPLATES / TEMPLATE).rglob("*")) if p.is_file()})
     inputs = {project.rel(narration): file_hash(narration),

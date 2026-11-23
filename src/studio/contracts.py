@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SCHEMA_VERSION = 1
 
@@ -183,14 +183,28 @@ class EditPlan(_Model):
 
 
 # ── plan/script.json (brief-to-video) ────────────────────────────────────────
-VisualKind = Literal["title", "kinetic", "bullets", "stat", "quote", "image", "compare"]
+VisualKind = Literal["title", "kinetic", "bullets", "stat", "quote", "image", "compare",
+                     "chapter", "timeline", "chart", "map"]
+
+
+class MapPoint(_Model):
+    """Ponto no mapa: `x`/`y` em fração da imagem (0–1, origem no canto superior esquerdo) ou `lat`/`lon`
+    quando o mapa é equirretangular e o visual informa `bbox`."""
+    label: str
+    x: float | None = Field(None, ge=0, le=1)
+    y: float | None = Field(None, ge=0, le=1)
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
 
 
 class Visual(_Model):
     """O que aparece na cena. Campos usados por tipo:
     title: heading, text | kinetic: text (use *palavra* p/ destaque) | bullets: heading, items |
-    stat: value, prefix, suffix, text (rótulo) | quote: text, author | image: file, text (legenda), credit |
-    compare: heading, left, right, items (esq.) e items_right (dir.)."""
+    stat: value, prefix, suffix, text (rótulo) | quote: text, author | image: file, heading, text (legenda), credit,
+    motion, focus, layout | compare: heading, left, right, items (esq.) e items_right (dir.) |
+    chapter: heading (título do capítulo), text (subtítulo) | timeline: heading, items (eventos) + dates (um por item) |
+    chart: heading, items (rótulos) + values (um por item), prefix, suffix, decimals |
+    map: file (mapa licenciado), heading, points, bbox (se os pontos usam lat/lon), route."""
     kind: VisualKind
     heading: str = ""
     text: str = ""
@@ -205,6 +219,37 @@ class Visual(_Model):
     author: str = ""
     file: str | None = Field(None, description="imagem/vídeo licenciado (library/... ou projects/<slug>/assets/media/...) com .license.json")
     credit: str = ""
+    values: list[float] = Field([], description="chart: um valor por item")
+    dates: list[str] = Field([], description="timeline: um rótulo de data por item (ex.: '1500', 'abr. 1792')")
+    points: list[MapPoint] = Field([], description="map: pontos na ordem em que aparecem (e são falados)")
+    bbox: tuple[float, float, float, float] | None = Field(
+        None, description="map equirretangular: lon_min, lat_min, lon_max, lat_max da imagem inteira")
+    route: bool = Field(False, description="map: desenha uma rota ligando os pontos na ordem")
+    motion: Literal["auto", "in", "out", "left", "right", "up", "down"] = Field(
+        "auto", description="image: movimento de câmera (Ken Burns); auto alterna entre cenas")
+    focus: tuple[float, float] | None = Field(None, description="image: ponto de interesse (x, y em 0–1) para o zoom")
+    layout: Literal["full", "card"] = Field("full", description="image no formato wide: tela cheia ou cartão + texto")
+
+    @model_validator(mode="after")
+    def _check_kind(self) -> "Visual":
+        if self.kind == "chart" and (not self.items or len(self.values) != len(self.items)):
+            raise ValueError("chart: `values` precisa ter um número por item de `items`")
+        if self.kind == "timeline" and (not self.items or len(self.dates) != len(self.items)):
+            raise ValueError("timeline: `dates` precisa ter uma data por item de `items`")
+        if self.kind in ("image", "map") and not self.file:
+            raise ValueError(f"{self.kind}: informe `file` (mídia licenciada)")
+        if self.kind == "map":
+            if not self.points:
+                raise ValueError("map: informe `points`")
+            for p in self.points:
+                geo = p.lat is not None and p.lon is not None
+                if geo and not self.bbox:
+                    raise ValueError("map: pontos com lat/lon exigem `bbox` do mapa")
+                if not geo and (p.x is None or p.y is None):
+                    raise ValueError(f"map: ponto '{p.label}' sem x/y nem lat/lon")
+        if self.kind == "chapter" and not self.heading:
+            raise ValueError("chapter: informe `heading` (título do capítulo)")
+        return self
 
 
 class Scene(_Model):
@@ -231,7 +276,9 @@ class Script(_Model):
     voice: str = Field("pf_dora", description="voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)")
     speed: float = Field(1.05, ge=0.7, le=1.4)
     brand: str | None = None
-    caption_style: Literal["word-highlight", "karaoke", "minimal"] = "karaoke"
+    format: Literal["vertical", "wide"] = Field(
+        "vertical", description="vertical 1080x1920 (shorts, explainer-v1) ou wide 1920x1080 (YouTube, documentary-v1)")
+    caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"
     music: str | None = None
     music_db: float = Field(-22.0, ge=-40, le=-6)
     loudness_target_lufs: float = -14.0

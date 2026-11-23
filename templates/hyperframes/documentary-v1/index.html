@@ -1,0 +1,529 @@
+<!doctype html>
+<!--
+  documentary-v1: vídeo longo do zero (brief-to-video, format "wide"), 1920x1080, renderizado POR CAPÍTULO.
+  Cada render é um segmento (um capítulo); o studio junta os segmentos e põe o áudio inteiro por cima.
+  - assets/media/*: imagens licenciadas (cenas image e map)
+  - video-data.js: window.__VIDEO__ = {
+      duration (s do segmento), offset (s do início do segmento no vídeo inteiro), total (s do vídeo inteiro),
+      style, brand, chapter: {n, title} | null, groups (legenda, ms locais), scenes: [
+        { id, kind, start, dur (s locais), heading, text, items, items_right, left, right, value, decimals, prefix,
+          suffix, author, dates, values, image, aspect, motion, focus, layout, credit, points: [{label,x,y}], route,
+          cues: [s, ...], chapter_n, next_bleed } ] }
+  Tipos: title, kinetic, bullets, stat, quote, image (full|card), compare, chapter, timeline, chart, map.
+  Layout: palco 110–870 px; legenda 900–1020 px; rótulo do capítulo no canto superior esquerdo.
+  Sem áudio aqui: o studio mixa a narração e a trilha e coloca no vídeo final.
+-->
+<html lang="pt-BR" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="vendor/gsap.min.js"></script>
+    <script src="video-data.js"></script>
+    <style>
+      :root {
+        --ink: #ffffff;
+        --accent: #ffd400;
+        --accent-ink: #111111;
+        --panel: rgba(8, 10, 20, 0.72);
+        --bg1: #0b0f1a;
+        --bg2: #1d2238;
+        --font: "Noto Sans", "DejaVu Sans", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg1); font-family: var(--font); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+      #bg { position: absolute; inset: 0; background: radial-gradient(110% 90% at 30% 0%, var(--bg2), var(--bg1) 70%); }
+      .blob { position: absolute; width: 1600px; height: 1600px; border-radius: 50%; opacity: 0.22; }
+      #blob1 { background: radial-gradient(circle, var(--accent) 0%, transparent 62%); left: -700px; top: -700px; }
+      #blob2 { background: radial-gradient(circle, #4f7cff 0%, transparent 62%); right: -700px; top: 100px; opacity: 0.20; }
+      #dots { position: absolute; inset: 0; opacity: 0.08;
+              background-image: radial-gradient(rgba(255,255,255,0.9) 1.5px, transparent 1.6px);
+              background-size: 48px 48px; }
+
+      #stage { position: absolute; left: 0; right: 0; top: 110px; height: 760px; }
+      .scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+               align-items: stretch; padding: 0 200px; opacity: 0; color: var(--ink); }
+      .scene.bleed { top: -110px; height: 1080px; bottom: auto; padding: 0; }
+      .hl { color: var(--accent-ink); background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 85% / 0% 88%;
+            padding: 0 12px; border-radius: 8px; }
+      .w { display: inline-block; white-space: pre; }
+
+      .kicker { align-self: flex-start; background: var(--accent); color: var(--accent-ink); font-weight: 900;
+                font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase; padding: 10px 24px; border-radius: 999px;
+                margin-bottom: 30px; }
+      .h-xl { font-size: 112px; line-height: 1.02; font-weight: 900; letter-spacing: -0.02em; max-width: 1500px; }
+      .h-l { font-size: 72px; line-height: 1.06; font-weight: 900; letter-spacing: -0.015em; }
+      .rule { height: 12px; width: 240px; background: var(--accent); border-radius: 6px; margin: 34px 0 28px;
+              transform-origin: 0 50%; }
+      .sub { font-size: 44px; line-height: 1.25; font-weight: 600; opacity: 0.88; max-width: 1400px; }
+      .kin { font-size: 92px; line-height: 1.12; font-weight: 900; letter-spacing: -0.015em; max-width: 1500px; }
+
+      .items { display: flex; flex-direction: column; gap: 22px; margin-top: 40px; max-width: 1400px; }
+      .item { display: flex; align-items: center; gap: 26px; font-size: 44px; font-weight: 800; line-height: 1.12;
+              background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.10); border-radius: 24px;
+              padding: 20px 28px; opacity: 0; }
+      .badge { flex: 0 0 auto; width: 66px; height: 66px; border-radius: 20px; background: var(--accent);
+               color: var(--accent-ink); font-size: 38px; font-weight: 900; display: flex; align-items: center;
+               justify-content: center; }
+
+      .stat { text-align: center; align-items: center; }
+      .num { font-size: 220px; line-height: 1; font-weight: 900; color: var(--accent); letter-spacing: -0.04em;
+             text-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+      .num small { font-size: 0.4em; letter-spacing: 0; margin-left: 12px; }
+      .stat .label { font-size: 52px; font-weight: 800; line-height: 1.18; margin-top: 28px; text-align: center; max-width: 1300px; }
+      .meter { width: 900px; height: 20px; border-radius: 10px; background: rgba(255,255,255,0.12); margin-top: 40px;
+               overflow: hidden; align-self: center; }
+      .meter i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; }
+
+      .qmark { font-size: 240px; line-height: 0.6; font-weight: 900; color: var(--accent); height: 130px; }
+      .qtext { font-size: 66px; line-height: 1.16; font-weight: 800; font-style: italic; max-width: 1450px; }
+      .qauthor { margin-top: 36px; font-size: 38px; font-weight: 700; opacity: 0.8; }
+      .qauthor::before { content: ""; display: inline-block; width: 60px; height: 6px; background: var(--accent);
+                         vertical-align: middle; margin-right: 18px; border-radius: 3px; }
+
+      /* imagem em tela cheia: Ken Burns + vinheta + rodapé com título */
+      .photo { position: absolute; inset: 0; overflow: hidden; background: #000; }
+      .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .vig { position: absolute; inset: 0;
+             background: linear-gradient(rgba(0,0,0,0.35), transparent 22%, transparent 55%, rgba(0,0,0,0.82)),
+                         radial-gradient(130% 100% at 50% 45%, transparent 60%, rgba(0,0,0,0.45)); }
+      .lower { position: absolute; left: 110px; bottom: 210px; max-width: 1300px; }
+      .lower .tag { display: inline-block; background: var(--accent); color: var(--accent-ink); font-size: 46px;
+                    font-weight: 900; padding: 8px 22px; border-radius: 10px; }
+      .lower .line { margin-top: 14px; font-size: 38px; font-weight: 700; line-height: 1.2;
+                     text-shadow: 0 4px 16px rgba(0,0,0,0.8); }
+      .credit { position: absolute; right: 30px; top: 26px; font-size: 20px; font-weight: 600; opacity: 0.85;
+                color: #fff; background: rgba(0, 0, 0, 0.5); padding: 6px 12px; border-radius: 8px; max-width: 900px;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
+
+      /* imagem em cartão + texto ao lado */
+      .split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 64px; align-items: center; }
+      .card { position: relative; height: 640px; border-radius: 30px; overflow: hidden;
+              box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
+      .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .split .h-l { font-size: 64px; }
+      .split .sub { font-size: 38px; margin-top: 24px; }
+
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 36px; }
+      .col { background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.10); border-radius: 26px;
+             padding: 28px 32px; min-height: 420px; }
+      .col.r { border-color: var(--accent); }
+      .col h3 { font-size: 44px; font-weight: 900; margin-bottom: 18px; }
+      .col.r h3 { color: var(--accent); }
+      .col p { font-size: 36px; font-weight: 700; line-height: 1.2; margin-top: 18px; opacity: 0; }
+
+      /* capítulo: cortina na cor da marca revela número + título */
+      .chapter { align-items: flex-start; }
+      .wipe { position: absolute; inset: -110px 0 -210px 0; background: var(--accent); transform-origin: 0 50%; z-index: 3; }
+      .cnum { font-size: 220px; line-height: 0.9; font-weight: 900; color: transparent;
+              -webkit-text-stroke: 4px var(--accent); letter-spacing: -0.03em; }
+      .clabel { font-size: 32px; font-weight: 900; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent);
+                margin: 10px 0 18px; }
+
+      /* linha do tempo */
+      .tl-wrap { position: relative; margin-top: 56px; height: 440px; }
+      .tl-line { position: absolute; left: 0; right: 0; top: 150px; height: 8px; border-radius: 4px;
+                 background: rgba(255,255,255,0.14); }
+      .tl-fill { position: absolute; left: 0; right: 0; top: 150px; height: 8px; border-radius: 4px;
+                 background: var(--accent); transform-origin: 0 50%; }
+      .tl-ev { position: absolute; top: 0; transform: translateX(-50%); width: 300px; text-align: center; opacity: 0; }
+      .tl-date { height: 120px; display: flex; align-items: flex-end; justify-content: center; font-size: 46px;
+                 font-weight: 900; color: var(--accent); line-height: 1; padding-bottom: 6px; }
+      .tl-dot { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); margin: 12px auto 0;
+                box-shadow: 0 0 0 10px rgba(255,212,0,0.18); }
+      .tl-text { margin-top: 30px; font-size: 32px; font-weight: 700; line-height: 1.2; }
+
+      /* gráfico de barras */
+      .chart { display: flex; flex-direction: column; gap: 22px; margin-top: 46px; }
+      .row { display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: center; opacity: 0; }
+      .row .lb { font-size: 38px; font-weight: 800; text-align: right; line-height: 1.1; }
+      .track { position: relative; height: 66px; }
+      .bar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 12px;
+             transform-origin: 0 50%; }
+      .val { position: absolute; top: 50%; transform: translateY(-50%); font-size: 40px; font-weight: 900;
+             white-space: nowrap; padding-left: 20px; }
+
+      /* mapa com pinos e rota */
+      .mapbox { position: absolute; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.55); }
+      .mapbox img { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+      .pin { position: absolute; width: 0; height: 0; }
+      .pin .dot { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
+                  background: var(--accent); border: 4px solid #111; }
+      .pin .ring { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%;
+                   border: 4px solid var(--accent); }
+      .pin .pl { position: absolute; left: 24px; top: -26px; white-space: nowrap; background: rgba(10,10,14,0.85);
+                 color: #fff; font-size: 30px; font-weight: 800; padding: 6px 16px; border-radius: 10px;
+                 border-left: 6px solid var(--accent); }
+
+      #chap { position: absolute; left: 80px; top: 44px; display: flex; align-items: center; gap: 16px; z-index: 6;
+              opacity: 0; color: #fff; font-size: 26px; font-weight: 800; text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
+      #chap b { background: var(--accent); color: var(--accent-ink); padding: 4px 14px; border-radius: 8px;
+                letter-spacing: 0.12em; text-shadow: none; }
+
+      #caption {
+        position: absolute; top: 900px; left: 260px; right: 260px; height: 120px; z-index: 5;
+        font-size: 50px; font-weight: 800; color: var(--ink); text-align: center; line-height: 1.08;
+        -webkit-text-stroke: 3px rgba(0, 0, 0, 0.85); paint-order: stroke fill; text-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+      }
+      .grp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+             flex-wrap: wrap; gap: 4px 16px; opacity: 0; }
+      .cw { display: inline-block; border-radius: 10px; }
+      .style-karaoke #caption { font-size: 54px; font-weight: 900; text-transform: uppercase; }
+      .style-karaoke .cw { padding: 2px 12px; }
+      .style-karaoke .cw[data-on="1"] { background: var(--accent); color: var(--accent-ink); -webkit-text-stroke: 0;
+                                        text-shadow: none; }
+      .style-minimal #caption { font-size: 44px; font-weight: 700; -webkit-text-stroke: 0; }
+
+      #bar { position: absolute; left: 0; bottom: 0; height: 6px; width: 1920px; background: var(--accent); z-index: 6;
+             transform-origin: 0 50%; opacity: 0.9; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__"
+         data-width="1920" data-height="1080">
+      <div id="bg" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0">
+        <div id="blob1" class="blob"></div>
+        <div id="blob2" class="blob"></div>
+        <div id="dots"></div>
+      </div>
+      <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
+      <div id="chap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
+      <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
+      <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="5"></div>
+    </div>
+    <script>
+      const V = window.__VIDEO__;
+      const STYLE = V.style || "minimal";
+      const B = V.brand || {};
+      const rs = document.documentElement.style;
+      [["accent", "--accent"], ["accent_ink", "--accent-ink"], ["ink", "--ink"], ["panel", "--panel"],
+       ["font", "--font"], ["bg1", "--bg1"], ["bg2", "--bg2"]].forEach(([k, v]) => { if (B[k]) rs.setProperty(v, B[k]); });
+      document.body.classList.add("style-" + STYLE);
+      const ACCENT = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      const INK = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+      const tl = gsap.timeline({ paused: true });
+      const stage = document.getElementById("stage");
+      const D = V.duration, OFF = V.offset || 0, TOT = V.total || D;
+      const SVGNS = "http://www.w3.org/2000/svg";
+
+      // contínuo entre segmentos: tudo que atravessa o vídeo é função do tempo ABSOLUTO (linear)
+      const p0 = OFF / TOT, p1 = (OFF + D) / TOT;
+      tl.fromTo("#bar", { scaleX: p0 }, { scaleX: p1, duration: D, ease: "none" }, 0);
+      tl.fromTo("#blob1", { x: 700 * p0, y: 500 * p0 }, { x: 700 * p1, y: 500 * p1, duration: D, ease: "none" }, 0);
+      tl.fromTo("#blob2", { x: -600 * p0, y: 300 * p0 }, { x: -600 * p1, y: 300 * p1, duration: D, ease: "none" }, 0);
+      const dotY = (T) => -(T % 48) * 4;  // grade desce 4 px/s, período de 48 px
+      tl.fromTo("#dots", { backgroundPosition: "0px " + dotY(OFF) + "px" },
+                { backgroundPosition: "0px " + (dotY(OFF) - 4 * D) + "px", duration: D, ease: "none" }, 0);
+
+      function words(el, text) {
+        const out = [];
+        text.split(/(\*[^*]+\*[.,!?;:…]*)/).forEach((part) => {
+          if (!part) return;
+          const m = part.match(/^\*([^*]+)\*([.,!?;:…]*)$/);
+          if (m) {
+            const s = document.createElement("span");
+            s.className = "w hl"; s.textContent = m[1] + m[2]; el.appendChild(s); out.push(s);
+            el.appendChild(document.createTextNode(" "));
+          } else {
+            part.split(/\s+/).filter(Boolean).forEach((w) => {
+              const s = document.createElement("span");
+              s.className = "w"; s.textContent = w; el.appendChild(s); out.push(s);
+              el.appendChild(document.createTextNode(" "));
+            });
+          }
+        });
+        return out;
+      }
+      function mk(tag, cls, parent, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        if (parent) parent.appendChild(e);
+        return e;
+      }
+      function revealWords(ws, at, step) {
+        tl.fromTo(ws, { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: step }, at);
+        ws.filter((w) => w.classList.contains("hl")).forEach((w, i) => {
+          tl.to(w, { backgroundSize: "100% 88%", duration: 0.5, ease: "power2.out" }, at + 0.35 + i * 0.1);
+        });
+      }
+      function fmt(v, d) {
+        return Number(v).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+      }
+      function kenBurns(img, s, t0, dur) {
+        const f = s.focus || [0.5, 0.5];
+        img.style.objectPosition = (f[0] * 100) + "% " + (f[1] * 100) + "%";
+        img.style.transformOrigin = (f[0] * 100) + "% " + (f[1] * 100) + "%";
+        const m = s.motion || "in";
+        const a = { in: [{ scale: 1.0 }, { scale: 1.14 }], out: [{ scale: 1.14 }, { scale: 1.0 }],
+                    left: [{ scale: 1.12, xPercent: 3 }, { scale: 1.12, xPercent: -3 }],
+                    right: [{ scale: 1.12, xPercent: -3 }, { scale: 1.12, xPercent: 3 }],
+                    up: [{ scale: 1.12, yPercent: 3 }, { scale: 1.12, yPercent: -3 }],
+                    down: [{ scale: 1.12, yPercent: -3 }, { scale: 1.12, yPercent: 3 }] }[m];
+        tl.fromTo(img, a[0], Object.assign({ duration: dur, ease: "none" }, a[1]), t0);
+      }
+
+      // rótulo do capítulo (canto superior): aparece depois do cartão de abertura do capítulo
+      if (V.chapter) {
+        const chap = document.getElementById("chap");
+        mk("b", "", chap, "CAP. " + V.chapter.n);
+        mk("span", "", chap, V.chapter.title);
+        const first = V.scenes.find((s) => s.kind !== "chapter");
+        const at = first ? first.start + 0.2 : 0;
+        tl.fromTo(chap, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5, ease: "power2.out" }, at);
+      }
+
+      V.scenes.forEach((s, idx) => {
+        const bleed = (s.kind === "image" && s.layout !== "card") || s.kind === "map";
+        const sc = mk("div", "scene " + s.kind + (bleed ? " bleed" : ""), stage);
+        const t0 = s.start, t1 = s.start + s.dur;
+        const cue = (i, n) => (s.cues && s.cues[i] != null ? s.cues[i] : t0 + 0.5 + i * Math.max(0.5, (s.dur * 0.7) / n));
+        // imagens em sequência entram em fusão sobre a cena anterior
+        const tin = bleed && idx > 0 ? Math.max(0, t0 - 0.5) : t0;
+
+        if (s.kind === "title") {
+          if (s.kicker) mk("div", "kicker", sc, s.kicker);
+          const ws = words(mk("div", "h-xl", sc), s.heading || s.text);
+          const rule = mk("div", "rule", sc);
+          revealWords(ws, t0 + 0.15, 0.07);
+          tl.fromTo(rule, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power3.out" }, t0 + 0.5);
+          if (s.heading && s.text) {
+            const sub = mk("div", "sub", sc, s.text);
+            tl.fromTo(sub, { opacity: 0, y: 30 }, { opacity: 0.88, y: 0, duration: 0.5, ease: "power2.out" }, t0 + 0.8);
+          }
+          if (s.kicker) tl.fromTo(sc.querySelector(".kicker"), { opacity: 0, scale: 0.6 },
+                                  { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, t0 + 0.05);
+        } else if (s.kind === "chapter") {
+          const wipe = mk("div", "wipe", sc);
+          const n = mk("div", "cnum", sc, String(s.chapter_n || 1).padStart(2, "0"));
+          mk("div", "clabel", sc, "Capítulo " + (s.chapter_n || 1));
+          const ws = words(mk("div", "h-xl", sc), s.heading);
+          tl.fromTo(wipe, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.45, ease: "power3.inOut" }, t0);
+          tl.set(wipe, { transformOrigin: "100% 50%" }, t0 + 0.45);
+          tl.to(wipe, { scaleX: 0, duration: 0.5, ease: "power3.inOut" }, t0 + 0.5);
+          tl.fromTo(n, { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.6, ease: "power3.out" }, t0 + 0.6);
+          revealWords(ws, t0 + 0.75, 0.08);
+          if (s.text) {
+            const sub = mk("div", "sub", sc, s.text);
+            sub.style.marginTop = "26px";
+            tl.fromTo(sub, { opacity: 0, y: 30 }, { opacity: 0.88, y: 0, duration: 0.5, ease: "power2.out" }, t0 + 1.2);
+          }
+        } else if (s.kind === "kinetic") {
+          const k = mk("div", "kin", sc);
+          revealWords(words(k, s.text), t0 + 0.1, Math.min(0.12, (s.dur * 0.5) / Math.max(1, s.text.split(" ").length)));
+        } else if (s.kind === "bullets") {
+          if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
+          const box = mk("div", "items", sc);
+          const els = s.items.map((txt, i) => {
+            const it = mk("div", "item", box);
+            mk("div", "badge", it, String(i + 1));
+            mk("div", "", it, txt);
+            return it;
+          });
+          els.forEach((it, i) => {
+            const at = cue(i, els.length);
+            tl.fromTo(it, { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.45, ease: "power3.out" }, at);
+            tl.fromTo(it.querySelector(".badge"), { scale: 0.4, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2.5)" }, at + 0.05);
+            if (i > 0) tl.to(els.slice(0, i), { opacity: 0.55, duration: 0.3 }, at);
+          });
+        } else if (s.kind === "stat") {
+          sc.classList.add("stat");
+          const num = mk("div", "num", sc);
+          const val = mk("span", "", num, (s.prefix || "") + fmt(0, s.decimals || 0));
+          if (s.suffix) mk("small", "", num, s.suffix);
+          const st = { v: 0 };
+          tl.fromTo(num, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, t0 + 0.1);
+          tl.to(st, { v: s.value || 0, duration: Math.min(1.6, s.dur * 0.5), ease: "power2.out",
+                      onUpdate: () => { val.textContent = (s.prefix || "") + fmt(st.v, s.decimals || 0); } }, t0 + 0.2);
+          const m = mk("div", "meter", sc); const fill = mk("i", "", m);
+          tl.fromTo(fill, { scaleX: 0 }, { scaleX: 1, duration: Math.min(1.6, s.dur * 0.5), ease: "power2.out" }, t0 + 0.2);
+          if (s.text) revealWords(words(mk("div", "label", sc), s.text), t0 + 0.7, 0.05);
+        } else if (s.kind === "quote") {
+          const q = mk("div", "qmark", sc, "“");
+          tl.fromTo(q, { opacity: 0, scale: 0.3, rotation: -12 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2)" }, t0 + 0.05);
+          revealWords(words(mk("div", "qtext", sc), s.text), t0 + 0.3, Math.min(0.09, (s.dur * 0.5) / Math.max(1, s.text.split(" ").length)));
+          if (s.author) {
+            const a = mk("div", "qauthor", sc, s.author);
+            tl.fromTo(a, { opacity: 0, x: -40 }, { opacity: 0.8, x: 0, duration: 0.5, ease: "power3.out" }, t0 + 1.0);
+          }
+        } else if (s.kind === "image" && s.layout === "card") {
+          const wrap = mk("div", "split", sc);
+          const card = mk("div", "card", wrap);
+          const img = mk("img", "", card); img.src = s.image;
+          if (s.credit) mk("div", "credit", card, s.credit);
+          const txt = mk("div", "", wrap);
+          if (s.heading) revealWords(words(mk("div", "h-l", txt), s.heading), t0 + 0.3, 0.06);
+          if (s.text) {
+            const sub = mk("div", "sub", txt, s.text);
+            tl.fromTo(sub, { opacity: 0, y: 24 }, { opacity: 0.88, y: 0, duration: 0.5, ease: "power2.out" }, t0 + 0.8);
+          }
+          tl.fromTo(card, { opacity: 0, x: -80, scale: 0.95 }, { opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out" }, t0 + 0.05);
+          kenBurns(img, s, t0, s.dur);
+        } else if (s.kind === "image") {
+          const ph = mk("div", "photo", sc);
+          const img = mk("img", "", ph); img.src = s.image;
+          mk("div", "vig", ph);
+          if (s.credit) mk("div", "credit", sc, s.credit);
+          kenBurns(img, s, tin, t1 - tin + 0.6);
+          if (s.heading || s.text) {
+            const low = mk("div", "lower", sc);
+            if (s.heading) {
+              const tag = mk("div", "tag", low, s.heading);
+              tl.fromTo(tag, { opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power3.out" }, t0 + 0.4);
+            }
+            if (s.text) {
+              const line = mk("div", "line", low, s.text);
+              tl.fromTo(line, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, t0 + 0.8);
+            }
+          }
+        } else if (s.kind === "compare") {
+          if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
+          const cols = mk("div", "cols", sc);
+          const L = mk("div", "col", cols), R = mk("div", "col r", cols);
+          mk("h3", "", L, s.left || "Antes"); mk("h3", "", R, s.right || "Depois");
+          tl.fromTo([L, R], { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.15 }, t0 + 0.3);
+          const ps = [];
+          s.items.forEach((x) => ps.push(mk("p", "", L, x)));
+          (s.items_right || []).forEach((x) => ps.push(mk("p", "", R, x)));
+          ps.forEach((p, i) => tl.fromTo(p, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, cue(i, ps.length)));
+        } else if (s.kind === "timeline") {
+          if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
+          const wrap = mk("div", "tl-wrap", sc);
+          mk("div", "tl-line", wrap);
+          const fill = mk("div", "tl-fill", wrap);
+          const n = s.items.length;
+          tl.set(fill, { scaleX: 0 }, t0);
+          s.items.forEach((txt, i) => {
+            const ev = mk("div", "tl-ev", wrap);
+            ev.style.left = ((i + 0.5) / n * 100) + "%";
+            if (n > 4) ev.style.width = Math.round(1500 / n - 20) + "px";
+            mk("div", "tl-date", ev, s.dates[i] || "");
+            const dot = mk("div", "tl-dot", ev);
+            mk("div", "tl-text", ev, txt);
+            const at = cue(i, n);
+            tl.to(fill, { scaleX: (i + 0.5) / n, duration: 0.5, ease: "power2.inOut" }, Math.max(t0, at - 0.35));
+            tl.fromTo(ev, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, at);
+            tl.fromTo(dot, { scale: 0 }, { scale: 1, duration: 0.45, ease: "back.out(3)" }, at);
+          });
+        } else if (s.kind === "chart") {
+          if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
+          const box = mk("div", "chart", sc);
+          const max = Math.max(...s.values.map((v) => Math.abs(v)), 1e-9);
+          const n = s.items.length;
+          s.items.forEach((label, i) => {
+            const row = mk("div", "row", box);
+            mk("div", "lb", row, label);
+            const track = mk("div", "track", row);
+            const frac = Math.abs(s.values[i]) / max;
+            const bar = mk("div", "bar", track); bar.style.width = (frac * 80) + "%";
+            const val = mk("div", "val", track); val.style.left = (frac * 80) + "%";
+            const st = { v: 0 };
+            const at = cue(i, n);
+            val.textContent = (s.prefix || "") + fmt(0, s.decimals || 0) + (s.suffix || "");
+            tl.fromTo(row, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, at);
+            tl.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "power3.out" }, at + 0.05);
+            tl.fromTo(val, { x: -frac * 1000 }, { x: 0, duration: 0.9, ease: "power3.out" }, at + 0.05);
+            tl.to(st, { v: s.values[i], duration: 0.9, ease: "power3.out",
+                        onUpdate: () => { val.textContent = (s.prefix || "") + fmt(st.v, s.decimals || 0) + (s.suffix || ""); } }, at + 0.05);
+          });
+        } else if (s.kind === "map") {
+          // mapa inteiro visível (contain) dentro da área útil, com zoom lento no centro dos pontos
+          const AW = 1700, AH = 860, a = s.aspect || 1.6;
+          const w = a > AW / AH ? AW : AH * a, h = a > AW / AH ? AW / a : AH;
+          const mb = mk("div", "mapbox", sc);
+          Object.assign(mb.style, { width: w + "px", height: h + "px", left: (1920 - w) / 2 + "px", top: (40 + (AH - h) / 2) + "px" });
+          const img = mk("img", "", mb); img.src = s.image;
+          if (s.credit) mk("div", "credit", mb, s.credit);
+          const pts = s.points || [];
+          const cx = pts.reduce((t, p) => t + p.x, 0) / Math.max(1, pts.length);
+          const cy = pts.reduce((t, p) => t + p.y, 0) / Math.max(1, pts.length);
+          mb.style.transformOrigin = (cx * 100) + "% " + (cy * 100) + "%";
+          tl.fromTo(mb, { scale: 1.0 }, { scale: 1.12, duration: s.dur + 0.6, ease: "none" }, tin);
+          if (s.heading) {
+            const hd = mk("div", "lower", sc);
+            const tag = mk("div", "tag", hd, s.heading);
+            tl.fromTo(tag, { opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power3.out" }, t0 + 0.3);
+          }
+          let path = null, segLen = [], totLen = 0;
+          if (s.route && pts.length > 1) {
+            const svg = document.createElementNS(SVGNS, "svg");
+            svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+            path = document.createElementNS(SVGNS, "path");
+            path.setAttribute("d", pts.map((p, i) => (i ? "L" : "M") + (p.x * w).toFixed(1) + " " + (p.y * h).toFixed(1)).join(" "));
+            Object.entries({ fill: "none", stroke: ACCENT, "stroke-width": "6", "stroke-linecap": "round",
+                             "stroke-linejoin": "round" }).forEach(([k, v]) => path.setAttribute(k, v));
+            svg.appendChild(path); mb.appendChild(svg);
+            for (let i = 1; i < pts.length; i++) {
+              const L = Math.hypot((pts[i].x - pts[i - 1].x) * w, (pts[i].y - pts[i - 1].y) * h);
+              segLen.push(L); totLen += L;
+            }
+            path.setAttribute("stroke-dasharray", totLen.toFixed(1) + " " + totLen.toFixed(1));
+            tl.set(path, { attr: { "stroke-dashoffset": totLen } }, t0);
+          }
+          let done = 0;
+          pts.forEach((p, i) => {
+            const pin = mk("div", "pin", mb);
+            pin.style.left = (p.x * 100) + "%"; pin.style.top = (p.y * 100) + "%";
+            const ring = mk("div", "ring", pin);
+            const dot = mk("div", "dot", pin);
+            const lb = mk("div", "pl", pin, p.label);
+            if (p.x > 0.75) { lb.style.left = "auto"; lb.style.right = "24px"; lb.style.borderLeft = "0";
+                              lb.style.borderRight = "6px solid " + ACCENT; }
+            const at = cue(i, pts.length);
+            if (path && i > 0) {
+              done += segLen[i - 1];
+              tl.to(path, { attr: { "stroke-dashoffset": totLen - done }, duration: 0.7, ease: "power2.inOut" }, Math.max(t0, at - 0.7));
+            }
+            tl.fromTo(dot, { scale: 0 }, { scale: 1, duration: 0.4, ease: "back.out(3)" }, at);
+            tl.fromTo(ring, { scale: 0.3, opacity: 1 }, { scale: 1.6, opacity: 0, duration: 1.0, ease: "power2.out" }, at);
+            tl.fromTo(lb, { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, at + 0.1);
+          });
+        }
+
+        // entrada/saída: cenas de palco deslizam; imagens e mapas entram em fusão
+        if (bleed) {
+          tl.fromTo(sc, { opacity: 0 }, { opacity: 1, duration: tin < t0 ? 0.5 : 0.4, ease: "none" }, tin);
+        } else {
+          tl.set(sc, { opacity: 1 }, t0);
+          tl.fromTo(sc, { x: 90 }, { x: 0, duration: 0.5, ease: "power3.out" }, t0);
+        }
+        const last = idx === V.scenes.length - 1;
+        if (last) {
+          tl.to(sc, { opacity: 0, duration: 0.35, ease: "power2.in" }, t1 - 0.35);
+        } else if (s.next_bleed) {
+          tl.set(sc, { opacity: 0 }, t1 + 0.05);  // a próxima imagem cobre esta; some quando ela já está inteira
+        } else {
+          tl.to(sc, bleed ? { opacity: 0, duration: 0.3, ease: "power2.in" }
+                          : { opacity: 0, x: -90, duration: 0.3, ease: "power2.in" }, t1 - 0.3);
+        }
+      });
+
+      // legenda
+      const box = document.getElementById("caption");
+      (STYLE === "none" ? [] : V.groups || []).forEach((g) => {
+        const el = mk("div", "grp", box);
+        const spans = g.words.map((w) => mk("span", "cw", el, w.text));
+        const gs = g.start_ms / 1000, ge = g.end_ms / 1000;
+        tl.set(el, { opacity: 1 }, gs);
+        tl.set(el, { opacity: 0 }, ge);
+        if (STYLE === "karaoke") {
+          g.words.forEach((w, i) => {
+            tl.set(spans[i], { attr: { "data-on": "1" } }, w.start_ms / 1000);
+            if (i < g.words.length - 1) tl.set(spans[i], { attr: { "data-on": "0" } }, g.words[i + 1].start_ms / 1000);
+          });
+        } else if (STYLE === "word-highlight") {
+          g.words.forEach((w, i) => {
+            tl.set(spans[i], { color: ACCENT }, w.start_ms / 1000);
+            if (i < g.words.length - 1) tl.set(spans[i], { color: INK }, g.words[i + 1].start_ms / 1000);
+          });
+        }
+      });
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

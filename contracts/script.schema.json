@@ -1,5 +1,76 @@
 {
   "$defs": {
+    "MapPoint": {
+      "additionalProperties": false,
+      "description": "Ponto no mapa: `x`/`y` em fração da imagem (0–1, origem no canto superior esquerdo) ou `lat`/`lon`\nquando o mapa é equirretangular e o visual informa `bbox`.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Y"
+        },
+        "lat": {
+          "anyOf": [
+            {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lat"
+        },
+        "lon": {
+          "anyOf": [
+            {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lon"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "MapPoint",
+      "type": "object"
+    },
     "Scene": {
       "additionalProperties": false,
       "properties": {
@@ -79,7 +150,7 @@
     },
     "Visual": {
       "additionalProperties": false,
-      "description": "O que aparece na cena. Campos usados por tipo:\ntitle: heading, text | kinetic: text (use *palavra* p/ destaque) | bullets: heading, items |\nstat: value, prefix, suffix, text (rótulo) | quote: text, author | image: file, text (legenda), credit |\ncompare: heading, left, right, items (esq.) e items_right (dir.).",
+      "description": "O que aparece na cena. Campos usados por tipo:\ntitle: heading, text | kinetic: text (use *palavra* p/ destaque) | bullets: heading, items |\nstat: value, prefix, suffix, text (rótulo) | quote: text, author | image: file, heading, text (legenda), credit,\nmotion, focus, layout | compare: heading, left, right, items (esq.) e items_right (dir.) |\nchapter: heading (título do capítulo), text (subtítulo) | timeline: heading, items (eventos) + dates (um por item) |\nchart: heading, items (rótulos) + values (um por item), prefix, suffix, decimals |\nmap: file (mapa licenciado), heading, points, bbox (se os pontos usam lat/lon), route.",
       "properties": {
         "kind": {
           "enum": [
@@ -89,7 +160,11 @@
             "stat",
             "quote",
             "image",
-            "compare"
+            "compare",
+            "chapter",
+            "timeline",
+            "chart",
+            "map"
           ],
           "title": "Kind",
           "type": "string"
@@ -181,6 +256,116 @@
           "default": "",
           "title": "Credit",
           "type": "string"
+        },
+        "values": {
+          "default": [],
+          "description": "chart: um valor por item",
+          "items": {
+            "type": "number"
+          },
+          "title": "Values",
+          "type": "array"
+        },
+        "dates": {
+          "default": [],
+          "description": "timeline: um rótulo de data por item (ex.: '1500', 'abr. 1792')",
+          "items": {
+            "type": "string"
+          },
+          "title": "Dates",
+          "type": "array"
+        },
+        "points": {
+          "default": [],
+          "description": "map: pontos na ordem em que aparecem (e são falados)",
+          "items": {
+            "$ref": "#/$defs/MapPoint"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "map equirretangular: lon_min, lat_min, lon_max, lat_max da imagem inteira",
+          "title": "Bbox"
+        },
+        "route": {
+          "default": false,
+          "description": "map: desenha uma rota ligando os pontos na ordem",
+          "title": "Route",
+          "type": "boolean"
+        },
+        "motion": {
+          "default": "auto",
+          "description": "image: movimento de câmera (Ken Burns); auto alterna entre cenas",
+          "enum": [
+            "auto",
+            "in",
+            "out",
+            "left",
+            "right",
+            "up",
+            "down"
+          ],
+          "title": "Motion",
+          "type": "string"
+        },
+        "focus": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "image: ponto de interesse (x, y em 0–1) para o zoom",
+          "title": "Focus"
+        },
+        "layout": {
+          "default": "full",
+          "description": "image no formato wide: tela cheia ou cartão + texto",
+          "enum": [
+            "full",
+            "card"
+          ],
+          "title": "Layout",
+          "type": "string"
         }
       },
       "required": [
@@ -236,12 +421,23 @@
       "default": null,
       "title": "Brand"
     },
+    "format": {
+      "default": "vertical",
+      "description": "vertical 1080x1920 (shorts, explainer-v1) ou wide 1920x1080 (YouTube, documentary-v1)",
+      "enum": [
+        "vertical",
+        "wide"
+      ],
+      "title": "Format",
+      "type": "string"
+    },
     "caption_style": {
       "default": "karaoke",
       "enum": [
         "word-highlight",
         "karaoke",
-        "minimal"
+        "minimal",
+        "none"
       ],
       "title": "Caption Style",
       "type": "string"

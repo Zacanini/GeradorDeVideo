@@ -80,6 +80,27 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 6. `.\studio produce <slug>` → `output/<slug>.mp4`, `.srt`, `creditos.txt`, `qc.json`, contact sheet.
    `facts_have_sources` falha se uma cena `stat`/`quote` não tiver fonte.
 
+## Formato longo 16:9 (YouTube, 3–15 min)
+
+Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template `documentary-v1`, 1920x1080).
+- Estrutura: cenas de abertura → `{"kind": "chapter", "heading": "...", "text": "subtítulo"}` → cenas do capítulo →
+  próximo `chapter`. Cartão de capítulo pode ter `"narration": ""` e `"hold_ms": 1500` (~2,7 s).
+  Um 10 min tem ~6–8 capítulos e 80–120 cenas; varie os tipos e use imagem a cada 2–3 cenas.
+- Tipos extras: `timeline` (`items` + `dates`, até 6), `chart` (`items` + `values`, barras), `map` (`file` + `points`
+  com `x`/`y` em 0–1, ou `lat`/`lon` + `bbox` se o mapa for equirretangular; `route: true` liga os pontos),
+  `image` com `layout` `full` (tela cheia, Ken Burns; `heading` vira tarja e `text` a linha abaixo) ou `card`
+  (imagem + texto ao lado), `motion` (`in`/`out`/`left`/`right`/`up`/`down`) e `focus` `[x, y]`.
+  Em `timeline`, `chart` e `map` cada item/ponto deve ser falado na narração (aparece no instante dito).
+- Imagens: `.\studio images search <slug> "<consulta em inglês>"` → olhe `previews/images_<consulta>.png`
+  (numerada) e o JSON (licença, tamanho, data) → `.\studio images get <slug> "File:..." --name <nome>`.
+  Use em `file`: `projects/<slug>/assets/media/<nome>.jpg`. O crédito na tela sai do `.license.json`.
+  Para posicionar pontos num mapa, gere uma cópia com grade e olhe uma vez.
+- `.\studio storyboard <slug> [--chapter N]` → `previews/storyboard_cNN.png` (c00 = abertura) e
+  `layout_problems` (texto que sai do quadro ou invade a legenda): corrija antes de narrar.
+- `.\studio produce <slug>` renderiza por capítulo com cache (mudou um capítulo, só ele é refeito) e gera também
+  `output/capitulos.txt` (capítulos para a descrição do YouTube). Render ≈ 2× a duração na 1ª vez.
+- Legenda recomendada: `"caption_style": "minimal"` (frase inteira embaixo) ou `"none"`.
+
 ## Acabamento (Fase 2)
 
 - **Enquadramento**: `"framing": "face-auto"` no `edit_plan.json` recorta no rosto nas cenas com apresentador

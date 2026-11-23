@@ -50,7 +50,9 @@ def clip_words(tr: Transcript, start_ms: int, end_ms: int) -> list[dict]:
     return words
 
 
-STYLE_GROUPING = {"word-highlight": (3, 18), "karaoke": (2, 14), "minimal": (5, 30)}
+STYLE_GROUPING = {"word-highlight": (3, 18), "karaoke": (2, 14), "minimal": (5, 30), "none": (5, 30)}
+# formato wide (1920x1080): faixa de legenda larga, blocos maiores
+WIDE_GROUPING = {"word-highlight": (6, 40), "karaoke": (4, 28), "minimal": (9, 56), "none": (9, 56)}
 
 
 def group_words(words: list[dict], max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS) -> list[dict]:

@@ -101,14 +101,27 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--language", default="pt")
     p.add_argument("--notes", default="")
 
-    p = sub.add_parser("storyboard", help="Um quadro por cena do roteiro -> previews/storyboard.png (aprovação).")
+    p = sub.add_parser("storyboard", help="Um quadro por cena do roteiro -> previews/storyboard*.png (aprovação).")
     p.add_argument("slug")
+    p.add_argument("--chapter", type=int, default=None, help="wide: só este capítulo (1 = o primeiro)")
+
+    p = sub.add_parser("images", help="Imagens do Wikimedia Commons com licença livre registrada.")
+    isub = p.add_subparsers(dest="images_cmd", required=True)
+    q = isub.add_parser("search", help="Lista candidatas e monta previews/images_<consulta>.png numerada.")
+    q.add_argument("slug")
+    q.add_argument("query")
+    q.add_argument("--limit", type=int, default=12)
+    q.add_argument("--min-width", type=int, default=1200)
+    q = isub.add_parser("get", help="Baixa 'File:...' para assets/media/<nome> + .license.json.")
+    q.add_argument("slug")
+    q.add_argument("title")
+    q.add_argument("--name", required=True)
 
     p = sub.add_parser("narrate", help="Narração local Kokoro (pt-br) por cena + tempos das palavras.")
     p.add_argument("slug")
     p.add_argument("--force", action="store_true")
 
-    p = sub.add_parser("produce", help="Mixa, compõe as cenas (explainer-v1), renderiza, QC e créditos.")
+    p = sub.add_parser("produce", help="Mixa, compõe as cenas (explainer-v1 ou documentary-v1), renderiza, QC e créditos.")
     p.add_argument("slug")
     p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
     p.add_argument("--workers", type=int, default=4)
@@ -215,7 +228,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "storyboard":
             from studio.brief import storyboard
 
-            _emit(storyboard(args.slug))
+            _emit(storyboard(args.slug, chapter=args.chapter))
+        elif args.command == "images":
+            from studio import images
+
+            if args.images_cmd == "search":
+                _emit(images.search(args.slug, args.query, limit=args.limit, min_width=args.min_width))
+            else:
+                _emit(images.get(args.slug, args.title, args.name))
         elif args.command == "narrate":
             from studio.brief import narrate
 
