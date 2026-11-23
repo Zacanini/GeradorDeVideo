@@ -47,7 +47,19 @@ def run_worker(engine: str, spec: dict, work: Path, log: Path) -> list[dict]:
     return lines
 
 
-def voice_test(slug: str, text: str = DEFAULT_TEXT, voices: list[str] | None = None) -> dict:
+CLONE = {"clone": {"exaggeration": 0.5, "cfg_weight": 0.5}, "clone-exp": {"exaggeration": 0.7, "cfg_weight": 0.35}}
+
+
+def prepare_ref(src: Path, start_ms: int, end_ms: int, out: Path, log: Path) -> Path:
+    """Trecho de referência para clonar: mono 24 kHz, sem graves de música, ruído atenuado, volume padrão."""
+    run_ffmpeg(["-ss", f"{start_ms / 1000:.3f}", "-to", f"{end_ms / 1000:.3f}", "-i", str(src),
+                "-af", "highpass=f=80,afftdn=nr=10:nf=-40,loudnorm=I=-20:TP=-2,aresample=24000",
+                "-ac", "1", "-c:a", "pcm_s16le", str(out)], log)
+    return out
+
+
+def voice_test(slug: str, text: str = DEFAULT_TEXT, voices: list[str] | None = None,
+               ref: Path | None = None) -> dict:
     project = Project(slug).require()
     voices = voices or DEFAULT_VOICES
     out_dir = project.path("previews", "vozes")
@@ -75,9 +87,14 @@ def voice_test(slug: str, text: str = DEFAULT_TEXT, voices: list[str] | None = N
                 raw[f"kokoro:{n}"] = {"wav": wav, "seconds": round(time.monotonic() - t0, 1), "load_s": 0}
             continue
         jobs = [{"text": text, "out": str(work / f"{eng}_{n}.wav"),
-                 **({"speaker": n} if eng == "qwen" else {})} for n in names]
+                 **({"speaker": n} if eng == "qwen" else {}), **CLONE.get(n, {})} for n in names]
+        spec = {"jobs": jobs}
+        if any(n in CLONE for n in names):
+            if not ref:
+                raise StudioError("vozes clone exigem --ref (trecho de referência)")
+            spec["ref"] = str(ref)
         t0 = time.monotonic()
-        lines = run_worker(eng, {"jobs": jobs}, work, log)
+        lines = run_worker(eng, spec, work, log)
         load = next((x["seconds"] for x in lines if x.get("event") == "loaded"), None)
         for n, res in zip(names, [x for x in lines if "out" in x]):
             raw[f"{eng}:{n}"] = {"wav": Path(res["out"]), "seconds": res["seconds"], "load_s": load}

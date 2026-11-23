@@ -52,8 +52,9 @@ def main() -> None:
         torch.manual_seed(spec.get("seed", 7))
         pieces = []
         for part in chunks(job["text"]):
-            wav = model.generate(part, language_id="pt", exaggeration=spec.get("exaggeration", 0.5),
-                                 cfg_weight=spec.get("cfg_weight", 0.5), temperature=spec.get("temperature", 0.8))
+            wav = model.generate(part, language_id="pt", exaggeration=job.get("exaggeration", spec.get("exaggeration", 0.5)),
+                                 cfg_weight=job.get("cfg_weight", spec.get("cfg_weight", 0.5)),
+                                 temperature=spec.get("temperature", 0.8))
             pieces.append(wav.squeeze(0).cpu().numpy())
         audio = join(pieces, model.sr)
         Path(job["out"]).parent.mkdir(parents=True, exist_ok=True)

@@ -111,6 +111,9 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("slug")
     q.add_argument("--text", default=None)
     q.add_argument("--voices", default=None, help="lista motor:voz separada por vírgula (ex.: kokoro:pm_alex,qwen:Ryan)")
+    q.add_argument("--ref", default=None, help="áudio com a voz a clonar (chatterbox:clone / clone-exp)")
+    q.add_argument("--ref-start", type=int, default=0, help="início do trecho de referência (ms)")
+    q.add_argument("--ref-end", type=int, default=15000, help="fim do trecho de referência (ms)")
 
     p = sub.add_parser("images", help="Imagens do Wikimedia Commons com licença livre registrada.")
     isub = p.add_subparsers(dest="images_cmd", required=True)
@@ -240,8 +243,18 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "voices":
             from studio.voices import DEFAULT_TEXT, voice_test
 
+            ref = None
+            if args.ref:
+                from pathlib import Path as _P
+
+                from studio.project import Project as _Pr
+                from studio.voices import prepare_ref
+
+                pr = _Pr(args.slug).require()
+                ref = prepare_ref(_P(args.ref), args.ref_start, args.ref_end, pr.path("assets", "voice_ref.wav"),
+                                  pr.log_path("vozes"))
             _emit(voice_test(args.slug, text=args.text or DEFAULT_TEXT,
-                             voices=args.voices.split(",") if args.voices else None))
+                             voices=args.voices.split(",") if args.voices else None, ref=ref))
         elif args.command == "images":
             from studio import images
 
