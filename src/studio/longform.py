@@ -31,6 +31,11 @@ W, H, FPS = 1920, 1080, 30
 
 
 # ── segmentos ─────────────────────────────────────────────────────────────────
+def _seg_idx(script: Script, seg: dict) -> list[int]:
+    ids = set(seg["ids"])
+    return [i for i, sc in enumerate(script.scenes) if sc.id in ids]
+
+
 def segments(script: Script, timeline: list[dict]) -> list[dict]:
     """Abertura (cenas antes do 1º capítulo) + um segmento por capítulo, com limites em quadros inteiros."""
     segs: list[dict] = []
@@ -127,14 +132,14 @@ def pacing(script: Script, timeline: list[dict], max_hold_s: float = 6.5, words:
             n = 1 + (len(v.images) if v.kind == "image" else 0)
             each = dur / n
         visuals += n + len(sc.say)   # ênfase grande também é troca de visual
-        if v.kind != "chapter" and each > max_hold_s:
+        if v.kind not in ("chapter", "geo") and each > max_hold_s:   # mapa tem câmera viva: não é plano parado
             holds.append({"scene": sc.id, "kind": v.kind, "hold_s": round(each, 1),
                           "fix": "mais fotos em `images`" if v.kind == "image" else "quebre a fala ou troque por imagem"})
     return {"visuals_per_min": round(visuals / (total / 60), 1) if total else 0, "long_holds": holds}
 
 
 def _bleed(v) -> bool:
-    return (v.kind == "image" and v.layout == "full") or v.kind == "map"
+    return (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo")
 
 
 def backdrops(project: Project, script: Script, idx: list[int], scenes: list[dict], comp: Path) -> list[dict]:
@@ -255,6 +260,10 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
         comp = prepare_composition(TEMPLATE, project.scratch("storyboard", f"seg{seg['index']:02d}"))
         data = segment_data(project, script, seg, timeline, words, comp, brand, total, speech)
         _write(comp, data)
+        from studio.mapform import embed_geo
+
+        embed_geo(project, script, _seg_idx(script, seg), timeline, words, comp, seg["f0"] / FPS, (W, H), 6,
+                  log, still=True)
         problems += fit_check(comp, log)
         index = comp / "index.html"
         index.write_text(index.read_text(encoding="utf-8").replace("</body>", SEEK_JS + "</body>"), encoding="utf-8")
@@ -374,6 +383,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
 
         speech = _speech(project, script, timeline, words, segs)
         guide_evs: list = []
+        geo_evs: list = []
 
         cache_dir = project.scratch("segments_preview" if preview else "segments")
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -382,13 +392,18 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
             comp = prepare_composition(TEMPLATE, work / f"seg{seg['index']:02d}")
             data = segment_data(project, script, seg, timeline, words, comp, brand, total, speech)
             _write(comp, data)
+            from studio.mapform import embed_geo
+
+            clips, gev = embed_geo(project, script, _seg_idx(script, seg), timeline, words, comp, seg["f0"] / FPS,
+                                   (W, H), workers, log)
+            geo_evs += gev
             if script.guide and script.guide_sfx:   # sons do boneco deste segmento (tempo absoluto)
                 try:
                     guide_evs += sfx.guide_events(comp, log, (W, H))
                 except StudioError:
                     pass
             used = sorted(p.name for p in (comp / "assets" / "media").glob("*")) if (comp / "assets" / "media").exists() else []
-            skey = sha256_json({"data": data, "template": template_hash, "quality": quality, "fps": FPS,
+            skey = sha256_json({"data": data, "template": template_hash, "quality": quality, "fps": rfps, "clips": clips,
                                 "media": {n: sha256_file(comp / "assets" / "media" / n) for n in used},
                                 "hf": tools["hyperframes"]})[:16]
             dst = cache_dir / f"seg{seg['index']:02d}_{skey}.mp4"
@@ -412,7 +427,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
 
         # áudio: narração + efeitos do vídeo + sons do boneco (convivência em sfx.merge) + trilha
         voice_src, sfx_info = narration, None
-        evs = sfx.merge(sfx.events(script, timeline, words) if script.sfx else [], guide_evs, script.sfx_db,
+        evs = sfx.merge((sfx.events(script, timeline, words) + geo_evs) if script.sfx else [], guide_evs, script.sfx_db,
                         script.guide_sfx_db)
         if evs:
             voice_src = work / "narration_sfx.wav"

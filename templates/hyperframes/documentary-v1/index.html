@@ -216,6 +216,8 @@
       .say.name .say-in { font-size: 112px; line-height: 1.05; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
       .say .hl { background: none !important; color: var(--accent); padding: 0; }
       .shot-low .tag { opacity: 0; }
+      /* cena geo (mapa dinâmico como módulo): clipe renderizado pelo motor do map-v1 */
+      .geoclip { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
       #guide { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
       #gfx { position: absolute; inset: 0; pointer-events: none; }
       .gprop { font-family: "Noto Color Emoji", var(--font); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; font-weight: 900; }
@@ -236,6 +238,7 @@
         <div id="dots"></div>
       </div>
       <div id="backs" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="1"></div>
+<!--__CLIPS__-->
       <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
       <div id="fxl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="6"><div id="grain"></div><div id="scr"></div><div id="vign"></div></div>
       <div id="chap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
@@ -352,7 +355,7 @@
       });
 
       V.scenes.forEach((s, idx) => {
-        const bleed = (s.kind === "image" && s.layout !== "card") || s.kind === "map";
+        const bleed = (s.kind === "image" && s.layout !== "card") || s.kind === "map" || s.kind === "geo";
         const sc = s.sceneEl = mk("div", "scene " + s.kind + (bleed ? " bleed" : ""), stage);
         const t0 = s.start, t1 = s.start + s.dur;
         const cue = (i, n) => (s.cues && s.cues[i] != null ? s.cues[i] : t0 + 0.5 + i * Math.max(0.5, (s.dur * 0.7) / n));
@@ -623,6 +626,13 @@
           tl.to(sc, bleed ? { opacity: 0, duration: 0.3, ease: "power2.in" }
                           : { opacity: 0, x: -90, duration: 0.3, ease: "power2.in" }, t1 - 0.3);
         }
+      });
+
+      // cenas geo: o clipe do mapa entra e sai em fusão (o tempo é o do próprio <video>)
+      document.querySelectorAll(".geoclip").forEach((v) => {
+        const a = parseFloat(v.dataset.start), b = a + parseFloat(v.dataset.duration);
+        tl.fromTo(v, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", immediateRender: false }, a);
+        tl.to(v, { opacity: 0, duration: 0.3, ease: "power2.in" }, Math.max(a + 0.4, b - 0.3));
       });
 
       // ── ênfases (scene.say) ───────────────────────────────────────────────────────────────────────────

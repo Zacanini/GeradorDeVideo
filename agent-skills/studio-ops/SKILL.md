@@ -16,6 +16,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio new <slug> --source inbox/<arquivo> --rights confirmed\|test-only` | Cria `projects/<slug>/`, copia o original para `source/` (somente leitura) | cópia do arquivo |
 | `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160] [--mode short-polish]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
 | `.\studio study <slug>` | Estuda o estilo de um vídeo de referência (baixe com `fetch --rights test-only`; transcreva antes para ter a fala): cortes/min, duração dos planos, paleta, ritmo da fala; grades de quadros em `previews/study_NN.png` | ~10 min para 20 min de vídeo (decodificação) |
+| `.\studio broll <slug>` | Planejador de B-roll: lugares (com lat/lon, propõe mapa `geo`), datas, números e pessoas da narração → `plan/broll.json` + pendências por cena | segundos |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
 | `.\studio transcribe <slug> --start 5:00 --end 7:00 [--model large-v3]` | Trecho → `analysis/bench/`. Use large-v3 para legenda final de um corte | large-v3 ≈ 5× tempo real |
@@ -116,6 +117,35 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
 - Vozes: `.\studio voices test <slug> [--voices kokoro:pm_alex,kokoro:pf_dora]` gera amostras cegas em
   `previews/vozes/` (+ `gabarito.json` com tempo de geração). Só Kokoro (Chatterbox e Qwen foram testados e removidos).
 
+## Motor único de cenas (qualquer cena em qualquer formato)
+
+O formato (`vertical` 9:16, `wide` 16:9, `map`) define só proporção, zonas seguras e ritmo. As cenas são módulos:
+
+| Cena | Para quê | vertical | wide | map |
+|---|---|---|---|---|
+| `geo` (mapa de satélite com câmera viva, rotas, tropas, clima, cartões) | todo lugar, viagem, guerra, fronteira | ✅ | ✅ | ✅ |
+| `image` com `shots` (foto na palavra) | pessoas, objetos, eventos | foto simples | ✅ | — |
+| `say` (texto grande na palavra; data sai da mão do boneco) | datas, revelações, nomes | — | ✅ | `date`/`tag` |
+| `stat`, `bullets`, `compare`, `quote`, `title`, `kinetic` | números, listas, comparação | ✅ | ✅ | `counter` |
+| `timeline`, `chart`, `chapter` | cronologia, dados, capítulos | — | ✅ | — |
+| boneco (`guide`), fechamento sincronizado | o host | ✅ | ✅ | ✅ |
+
+- Cena `geo` dentro de wide/vertical:
+  - mesmo `geo` do formato map (`look`, `pins`, `route`, `token`, `card`, `card_at`, `weather`...);
+  - os lugares vão em `places` do roteiro (lat/lon);
+  - o recorte do mapa é automático pelos lugares citados (ou `geo.region`);
+  - é renderizada como clipe (com cache) e entra em fusão; os efeitos do mapa vão para o áudio do vídeo;
+  - `"token": "guide"` faz o boneco andar pela rota.
+  - Use uma a cada 1–2 min em vídeos com lugares; 6–12 s cada.
+- **Planejador de B-roll** (`.\studio broll <slug>`, rode depois do 1º rascunho do roteiro). Lê a narração e lista:
+  - lugares com coordenadas, propondo mapa (e rota quando eles se encadeiam entre cenas);
+  - datas, que viram `say date`;
+  - números, que viram `say`/`stat`;
+  - pessoas e coisas, com a consulta pronta para `images find`.
+
+  Grava `plan/broll.json`, com `places` prontos para colar no roteiro. Tudo o que vier em `pendentes` precisa de
+  uma decisão: cobrir ou justificar por que não.
+
 ## Estilo padrão dos vídeos do zero: documentário narrado dinâmico
 
 Estudado em `projects/ref-estilo` (documentário histórico de canal grande, 21 min; `.\studio study <slug>` refaz a
@@ -182,6 +212,7 @@ Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado
 - Violência e morte: gravura P&B de domínio público em vez de imagem explícita.
 
 **Fluxo rápido (meta: primeira prévia em ~15 min):**
+0. Roteiro (rascunho) → `.\studio broll <slug>` → incorpore mapas, datas e fotos sugeridos.
 1. Imagens em lote, num container só:
    - `.\studio images find <slug> --queries projects/<slug>/plan/queries.json` (lista de consultas);
    - depois `.\studio images fetch <slug> --picks projects/<slug>/plan/picks.json` (`[{name, query, n}]`).

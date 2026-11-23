@@ -211,6 +211,9 @@ class Place(_Model):
 class GeoStep(_Model):
     """Uma cena do formato map (template map-v1): o que a câmera mostra e o que se desenha no mapa.
     Lugares são chaves de `Script.places` ou "@lat,lon" (ponto de passagem sem rótulo, p/ desviar de terra)."""
+    region: tuple[float, float, float, float] | None = Field(
+        None, description="cena geo dentro de wide/vertical: recorte oeste, sul, leste, norte (vazio = automático "
+                          "pelos lugares citados)")
     look: list[str] = Field([], description="lugares a enquadrar; vazio = segue a rota/alfinetes da cena")
     span_km: float | None = Field(None, ge=20, le=20000, description="largura da vista em km (vazio = ajusta ao look)")
     follow: bool = Field(True, description="câmera acompanha a ponta da rota enquanto ela é desenhada")

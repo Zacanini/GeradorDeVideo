@@ -73,8 +73,16 @@ def load_script(project: Project) -> Script:
         from studio.mapform import check
 
         check(script)
-    elif any(sc.visual.kind == "geo" for sc in script.scenes):
-        raise StudioError("cenas geo só no formato map (use \"format\": \"map\")")
+    elif any(sc.visual.kind == "geo" for sc in script.scenes):   # mapa como módulo dentro de wide/vertical
+        if script.format == "stage":
+            raise StudioError("cenas geo não cabem no formato stage")
+        for sc in script.scenes:
+            g = sc.visual.geo
+            if sc.visual.kind != "geo" or g is None:
+                continue
+            for ref in [*g.look, *g.pins, *g.route, *g.link, *([g.card_at] if g.card_at else [])]:
+                if not ref.startswith("@") and ref not in script.places:
+                    raise StudioError(f"cena {sc.id}: lugar '{ref}' não está em `places`")
     return script
 
 
@@ -371,7 +379,7 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
                                       "start": round(start + j * step / 1000, 4), "dur": round(step / 1000, 4),
                                       "motion": m, "focus": item["focus"] if j == 0 else None,
                                       "credit": (v.credit or _auto_credit(f)) if j == 0 else _auto_credit(f)})
-    if (v.kind == "image" and v.layout == "full") or v.kind == "map":
+    if (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo"):
         b = counters.get("bleed", 0)
         counters["bleed"] = b + 1
         item["trans"] = TRANSITIONS[b % len(TRANSITIONS)]
@@ -473,6 +481,10 @@ def storyboard(slug: str, chapter: int | None = None) -> dict:
     comp = prepare_composition(TEMPLATE, project.scratch("storyboard", "composition"))
     data = video_data(project, script, timeline, words, comp, _brand(script.brand))
     write_comp(comp, data)
+    from studio.mapform import embed_geo
+
+    embed_geo(project, script, list(range(len(script.scenes))), timeline, words, comp, 0.0, (W, H), 6,
+              project.log_path("storyboard"), still=True)
     index = comp / "index.html"
     index.write_text(index.read_text(encoding="utf-8").replace("</body>", SEEK_JS + "</body>"), encoding="utf-8")
     shots = []
@@ -587,13 +599,18 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
         data = video_data(project, script, nar["scenes"], nar["words"], comp, _brand(script.brand))
         write_comp(comp, data)
+        from studio.mapform import embed_geo
+
+        _, geo_evs = embed_geo(project, script, list(range(len(script.scenes))), nar["scenes"], nar["words"], comp,
+                               0.0, (W, H), workers, log)   # mapas dinâmicos como módulo
         mix.music_swell_at = data["finale"][0]["s"] if data["finale"] else None   # trilha sobe no fechamento
         voice, sfx_info = narration, None
-        if script.guide and script.guide_sfx:   # sons do boneco, tirados do próprio template
+        if (script.guide and script.guide_sfx) or geo_evs:   # sons do boneco (do template) + efeitos dos mapas
             try:
-                evs = sfx.merge([], sfx.guide_events(comp, log, (W, H)), script.sfx_db, script.guide_sfx_db)
+                gevs = sfx.guide_events(comp, log, (W, H)) if script.guide and script.guide_sfx else []
             except StudioError:
-                evs = []
+                gevs = []
+            evs = sfx.merge(geo_evs if script.sfx else [], gevs, script.sfx_db, script.guide_sfx_db)
             if evs:
                 voice = project.scratch("produce", "voice_sfx.wav")
                 sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)

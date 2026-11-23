@@ -90,7 +90,7 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
     ev: list[tuple[int, str]] = []
     for k, (sc, t) in enumerate(zip(script.scenes, timeline)):
         v, t0, dur = sc.visual, t["start_ms"], t["dur_ms"]
-        bleed = (v.kind == "image" and v.layout == "full") or v.kind == "map"
+        bleed = (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo")
         if v.kind == "chapter":
             ev += [(max(0, t0 - 550), "riser"), (t0 + 450, "boom")]
         elif bleed:

@@ -57,9 +57,19 @@ def _latlon(script: Script, ref: str) -> tuple[float, float]:
 
 def tall_region(region: tuple[float, float, float, float], have_south: bool) -> tuple[float, float, float, float]:
     """Estica a região na vertical até caber a largura inteira numa tela 9:16 (a câmera pode abrir até o todo)."""
+    return fit_region(region, have_south, W, H)
+
+
+def fit_region(region: tuple[float, float, float, float], have_south: bool, sw: int, sh: int) -> tuple[float, float, float, float]:
+    """Ajusta a região à proporção da tela (sw x sh): estica na vertical (tela alta) ou na horizontal (tela larga)."""
     w, s, e, n = region
     k = math.cos(math.radians((s + n) / 2))
-    need = (e - w) * k * H / W
+    need_w = (n - s) * sw / sh / k
+    if sw > sh and e - w < need_w:   # tela larga: abre para os lados
+        pad = (need_w - (e - w)) / 2
+        w, e = max(-180.0, w - pad), min(180.0, e + pad)
+        return (round(w, 3), s, round(e, 3), n)
+    need = (e - w) * k * sh / sw
     if n - s >= need:
         return region
     lo, hi = (-80.0 if have_south else 0.5), 80.0
@@ -72,12 +82,12 @@ def tall_region(region: tuple[float, float, float, float], have_south: bool) -> 
     return (w, round(s2, 3), e, round(n2, 3))
 
 
-def basemap(project: Project, script: Script) -> tuple[Path, dict]:
+def basemap(project: Project, script: Script, size: tuple[int, int] = (W, H)) -> tuple[Path, dict]:
     """Mapa base da região, com cache pelo recorte + código do geo.py + blocos usados."""
     from studio import geo
 
     south = any((geo.GEO_DIR / geo.tile_name(t)).exists() for t in ("A2", "B2", "C2", "D2"))
-    region = tall_region(tuple(script.region), south)
+    region = fit_region(tuple(script.region), south, *size)
     key = sha256_json({"region": list(region), "geo": sha256_file(Path(geo.__file__)), "v": 1})[:16]
     out = Path("/scratch/projects") / project.slug / "basemap" / key
     meta_p = out / "frame.json"
@@ -88,11 +98,12 @@ def basemap(project: Project, script: Script) -> tuple[Path, dict]:
     return out, meta
 
 
-def map_data(project: Project, script: Script, timeline: list[dict], words: list[dict], comp: Path) -> dict:
+def map_data(project: Project, script: Script, timeline: list[dict], words: list[dict], comp: Path,
+             size: tuple[int, int] = (W, H)) -> dict:
     from studio import geo
     from studio.brief import _auto_credit, _media, item_cues
 
-    bdir, meta = basemap(project, script)
+    bdir, meta = basemap(project, script, size)
     (comp / "assets").mkdir(exist_ok=True)
     for f in ("map_full.jpg", "map_low.jpg"):
         shutil.copy2(bdir / f, comp / "assets" / f)
@@ -266,10 +277,98 @@ def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> 
 
 def _write(comp: Path, data: dict) -> None:
     index = comp / "index.html"
-    index.write_text(index.read_text(encoding="utf-8").replace("__DURATION__", f"{data['duration']:.3f}"),
-                     encoding="utf-8")
+    html = index.read_text(encoding="utf-8").replace("__DURATION__", f"{data['duration']:.3f}")
+    cw, ch = data.get("canvas") or (W, H)
+    if (cw, ch) != (W, H):   # módulo em outra proporção: troca o tamanho da tela no HTML/CSS
+        for a, b in (("1080px", "\x00Wpx"), ("1920px", "\x00Hpx"), ('data-width="1080"', 'data-width="\x00W"'),
+                     ('data-height="1920"', 'data-height="\x00H"'), ("width=1080, height=1920", "width=\x00W, height=\x00H"),
+                     ("* 1080 +", "* \x00W +")):
+            html = html.replace(a, b)
+        html = html.replace("\x00W", str(cw)).replace("\x00H", str(ch))
+    index.write_text(html, encoding="utf-8")
     (comp / "video-data.js").write_text("window.__VIDEO__ = " + json.dumps(data, ensure_ascii=False) + ";\n",
                                         encoding="utf-8")
+
+
+# ── cena geo como MÓDULO (dentro de wide/vertical): clipe renderizado à parte, com cache ─────────────────
+def auto_region(script: Script, g) -> tuple[float, float, float, float]:
+    """Recorte da cena: `geo.region`, senão o retângulo dos lugares citados com folga (mín. 4° de lado)."""
+    if getattr(g, "region", None):
+        return tuple(g.region)
+    refs = [*g.look, *g.pins, *g.route, *g.link, *([g.card_at] if g.card_at else [])]
+    pts = [_latlon(script, r) for r in refs]
+    if not pts:
+        raise StudioError("cena geo sem lugares (look/pins/route) para enquadrar")
+    lats, lons = [p[0] for p in pts], [p[1] for p in pts]
+    pw, ph = max(4.0, (max(lons) - min(lons)) * 0.6), max(4.0, (max(lats) - min(lats)) * 0.6)
+    return (round(max(-180, min(lons) - pw), 3), round(max(-80, min(lats) - ph), 3),
+            round(min(180, max(lons) + pw), 3), round(min(80, max(lats) + ph), 3))
+
+
+def geo_clip(project: Project, script: Script, i: int, t: dict, words: list[dict], size: tuple[int, int],
+             quality: str, fps: int, workers: int, log: Path) -> tuple[Path, list[tuple[int, str]]]:
+    """Renderiza a cena geo `i` como clipe (tamanho da tela de quem embute) e devolve (arquivo, efeitos em ms
+    locais da cena). Mesmo motor do formato map; legenda, boneco e fechamento ficam com o vídeo hospedeiro."""
+    sc = script.scenes[i]
+    g = sc.visual.geo
+    t0 = t["start_ms"]
+    sub = script.model_copy(update={"format": "map", "region": auto_region(script, g), "scenes": [sc],
+                                    "guide": False, "outro": "", "caption_style": "none"})
+    tl = [{**t, "start_ms": 0}]
+    lw = [{**w, "start_ms": w["start_ms"] - t0, "end_ms": w["end_ms"] - t0} for w in words
+          if t0 <= w["start_ms"] < t0 + t["dur_ms"]]
+    comp = prepare_composition(TEMPLATE, project.scratch("clips", sc.id))
+    data = map_data(project, sub, tl, lw, comp, size)
+    data.update({"module": True, "canvas": list(size), "groups": [], "finale": [], "guide": False, "outro": "",
+                 "mouth": [], "mouth_w": []})
+    template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
+                                 for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
+    key = sha256_json({"data": data, "t": template_hash, "q": quality, "fps": fps, "code": sha256_file(Path(__file__)),
+                       "map": sha256_file(comp / "assets" / "map_full.jpg")})[:16]
+    out = project.scratch("clips") / f"{sc.id}_{key}.mp4"
+    evs = sfx_events(sub, data)
+    if not out.exists():
+        _write(comp, data)
+        tmp = project.scratch("clips") / f"{sc.id}_tmp.mp4"
+        tmp.unlink(missing_ok=True)
+        hyperframes_render(comp, tmp, log, quality, workers, fps=str(fps))
+        for old in project.scratch("clips").glob(f"{sc.id}_*.mp4"):
+            if old != tmp:
+                old.unlink()
+        shutil.move(tmp, out)
+    return out, evs
+
+
+CLIP_QUALITY, CLIP_FPS = "standard", 30   # clipes iguais em storyboard, prévia e final (um cache só)
+
+
+def embed_geo(project: Project, script: Script, indices: list[int], timeline: list[dict], words: list[dict],
+              comp: Path, t_shift: float, size: tuple[int, int], workers: int, log: Path,
+              still: bool = False) -> tuple[list[str], list[tuple[int, str]]]:
+    """Põe as cenas geo (de `indices`) dentro da composição hospedeira como clipes de vídeo (ou um quadro parado,
+    no storyboard). Devolve (nomes dos clipes, para o cache do segmento) e os efeitos do mapa em ms absolutos."""
+    by_id = {t["id"]: t for t in timeline}
+    tags, names, evs = [], [], []
+    (comp / "assets" / "clips").mkdir(parents=True, exist_ok=True)
+    for n, i in enumerate(k for k in indices if script.scenes[k].visual.kind == "geo"):
+        sc = script.scenes[i]
+        t = by_id[sc.id]
+        clip, ev = geo_clip(project, script, i, t, words, size, CLIP_QUALITY, CLIP_FPS, workers, log)
+        names.append(clip.name)
+        evs += [(t["start_ms"] + ms, name) for ms, name in ev]
+        start, dur = t["start_ms"] / 1000 - t_shift, t["dur_ms"] / 1000
+        if still:   # storyboard: quadro do meio do clipe (sem custo de vídeo no Chrome)
+            png = comp / "assets" / "clips" / f"{sc.id}.png"
+            run_ffmpeg(["-ss", f"{dur * 0.6:.2f}", "-i", str(clip), "-frames:v", "1", str(png)], log)
+            tags.append(f'<img class="clip geoclip" src="assets/clips/{sc.id}.png" alt="" data-start="{start:.4f}" '
+                        f'data-duration="{dur:.4f}" data-track-index="{30 + n}" />')
+        else:
+            shutil.copy2(clip, comp / "assets" / "clips" / f"{sc.id}.mp4")
+            tags.append(f'<video class="clip geoclip" src="assets/clips/{sc.id}.mp4" muted playsinline '
+                        f'data-start="{start:.4f}" data-duration="{dur:.4f}" data-track-index="{30 + n}"></video>')
+    index = comp / "index.html"
+    index.write_text(index.read_text(encoding="utf-8").replace("<!--__CLIPS__-->", "\n".join(tags)), encoding="utf-8")
+    return names, evs
 
 
 LAYOUT_JS = r"""

@@ -89,6 +89,7 @@
       #wxFlash { position: absolute; inset: 0; background: #eef3ff; opacity: 0; }
       #fog1, #fog2 { position: absolute; width: 1400px; height: 1400px; border-radius: 50%; opacity: 0;
                      background: radial-gradient(circle, rgba(220,228,240,0.55), rgba(220,228,240,0) 62%); }
+      .module #prog, .module #cap, .module #finale, .module #outro { display: none; }
       #guide { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; opacity: 0; }
       #gshow { position: absolute; inset: 0; pointer-events: none; }
       .gprop { font-family: "Noto Color Emoji", var(--condb); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; }
@@ -154,7 +155,10 @@
     </div>
     <script>
       const V = window.__VIDEO__, D = V.duration, M = V.map, S = V.scenes;
-      const SW = 1080, SH = 1920, NS = "http://www.w3.org/2000/svg";
+      // tela: 1080x1920 no formato map; como MÓDULO (cena geo dentro de wide/vertical) vem de V.canvas, sem legenda,
+      // boneco, fechamento nem barra (quem embute cuida disso)
+      const SW = (V.canvas || [1080, 1920])[0], SH = (V.canvas || [1080, 1920])[1], NS = "http://www.w3.org/2000/svg";
+      if (V.module) document.documentElement.classList.add("module");
       const $ = (id) => document.getElementById(id);
       const html = $("html"), top_ = $("top");
       ["full", "low"].forEach((id) => { $(id).style.width = M.w + "px"; $(id).style.height = M.h + "px"; });

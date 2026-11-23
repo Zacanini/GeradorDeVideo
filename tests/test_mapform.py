@@ -171,3 +171,29 @@ def test_guide_sfx_merge_keeps_both_channels_apart():
     assert (3050, "boing") in kinds               # tick do vídeo não é forte: convivem
     assert all(db == -20 for ms, n, _, db in out if n in GUIDE_SOUNDS)
     assert all(db == -16 and pan == 0 for ms, n, pan, db in out if n not in GUIDE_SOUNDS)
+
+
+def test_fit_region_wide_opens_sideways_and_auto_region():
+    w, s, e, n = mapform.fit_region((-1.0, 51.0, 1.0, 53.0), False, 1920, 1080)
+    assert (s, n) == (51.0, 53.0) and e - w > 2.0                     # tela larga: abre para os lados
+    assert mapform.fit_region((10, 30, 12, 50), False, 1080, 1920) == (10, 30, 12, 50)
+    sc = Script.model_validate({"project": "t", "title": "T", "format": "wide",
+                                "places": {"a": {"lat": 52.8, "lon": -0.6}, "b": {"lat": 52.2, "lon": 0.1}},
+                                "scenes": [{"id": "g", "narration": "x", "visual": {"kind": "geo", "geo": {"route": ["a", "b"]}}}]})
+    r = mapform.auto_region(sc, sc.scenes[0].visual.geo)
+    assert r[0] < -0.6 and r[2] > 0.1 and r[2] - r[0] >= 4.0          # folga mínima de 4°
+
+
+def test_broll_planner_finds_places_dates_people():
+    from studio.broll import plan
+
+    gz = {"cambridge": ("Cambridge", 52.2, 0.12), "londres": ("Londres", 51.5, -0.13)}
+    s = Script.model_validate({"project": "t", "title": "T", "format": "wide", "scenes": [
+        {"id": "a", "narration": "Era Natal de 1661 quando Isaac Newton chegou a Cambridge. Depois foi para Londres.",
+         "visual": {"kind": "kinetic", "text": "x"}}]})
+    p = plan(s, gz)
+    sug = p["scenes"][0]["sugestoes"]
+    assert any(x["tipo"] == "say date" and x["at"] == "1661" for x in sug)
+    assert any(x["tipo"].startswith("foto") and "Isaac Newton" in x["consulta"] for x in sug)
+    geo = [x for x in sug if x["tipo"].startswith("mapa")][0]
+    assert geo["geo"]["route"] == ["cambridge", "londres"] and "natal" not in p["places"]

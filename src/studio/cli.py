@@ -45,6 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--language", default="pt")
     p.add_argument("--notes", default="")
 
+    p = sub.add_parser("broll", help="Planejador de B-roll: lugares (mapa), datas, números e pessoas da narração")
+    p.add_argument("slug")
+
     p = sub.add_parser("study", help="Estuda o estilo de um vídeo de referência: cortes, planos em grade, paleta, fala")
     p.add_argument("slug")
     p.add_argument("--force", action="store_true")
@@ -237,6 +240,10 @@ def main(argv: list[str] | None = None) -> int:
             from studio.ingest import new_project
 
             _emit(new_project(args.slug, args.source, args.mode, args.rights, args.language, args.notes))
+        elif args.command == "broll":
+            from studio.broll import broll
+
+            _emit(broll(args.slug))
         elif args.command == "study":
             from studio.study import study
 
