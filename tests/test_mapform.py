@@ -108,3 +108,9 @@ def test_script_spelling_fixes_names():
     out = mapform.script_spelling(s, [{"start_ms": 0, "dur_ms": 3000}], heard)
     assert [w["text"] for w in out] == ["Entra", "na", "Gália,", "em", "218."]
     assert out[2]["start_ms"] == 600
+
+
+def test_finale_text_last_sentence():
+    out = mapform.finale_text("Primeira frase. E a travessia virou o maior símbolo de ousadia da história.")
+    assert out.startswith("…") and "*" in out and "Primeira" not in out
+    assert mapform.finale_text("Curta e boa.") == "*Curta* e boa."

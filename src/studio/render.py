@@ -25,6 +25,9 @@ def prepare_composition(template: str, dest: Path) -> Path:
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(src, dest)
+    shared = TEMPLATES / "shared"  # peças comuns (ex.: guide.js, o apresentador) -> <comp>/shared/
+    if shared.is_dir():
+        shutil.copytree(shared, dest / "shared", dirs_exist_ok=True)
     gsap = VENDOR_DIR / "gsap.min.js"
     if not gsap.exists():
         raise StudioError(f"GSAP local ausente em {gsap} (reconstrua a imagem)")

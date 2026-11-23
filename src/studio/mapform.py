@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
 import subprocess
 import time
@@ -124,7 +125,10 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
                 "follow": g.follow, "pins": pins, "route": [px(r) for r in g.route], "link": [px(r) for r in g.link],
                 "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear,
                 "date": g.date, "card_caption": g.card_caption, "token": g.token, "token_count": g.token_count,
-                "weather": g.weather}
+                "weather": g.weather, "guide_action": g.guide_action, "guide_show": g.guide_show}
+        if g.guide_action and g.guide_at and words:
+            gc = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [g.guide_at])[0]
+            item["guide_cue"] = None if gc is None else round(gc - 0.2, 3)
         if g.card:
             item["card"] = _media(project, g.card, comp)
             credits.append(_auto_credit(g.card))
@@ -150,10 +154,45 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
     groups = group_words(shown, *STYLE_GROUPING[script.caption_style]) if words and script.caption_style != "none" else []
     return {"duration": total / 1000, "title": script.title, "vehicle": script.vehicle, "guide": script.guide,
             "words": [[round(w["start_ms"] / 1000, 3), round(w["end_ms"] / 1000, 3)] for w in words],
-            "style": script.caption_style, "groups": groups,
+            "style": script.caption_style, "groups": groups, "outro": script.outro,
+            "finale": finale_text(script.scenes[-1].narration),
+            "mouth": mouth_envelope(project.path("analysis", "narration.wav")) if words else [],
             "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"]},
             "outlines": outlines, "scenes": scenes, "credit": geo.CREDIT,
             "media_credits": sorted({c for c in credits if c})}
+
+
+def finale_text(narration: str, max_words: int = 9) -> str:
+    """Última frase da narração (vira a legenda gigante do final); a palavra mais longa vai em *destaque*."""
+    parts = [x.strip() for x in re.split(r"(?<=[.!?])\s+", narration.strip()) if x.strip()]
+    words = (parts[-1] if parts else narration).split()
+    if len(words) > max_words:
+        words = ["…"] + words[-max_words:]
+    k = max(range(len(words)), key=lambda i: len(re.sub(r"\W", "", words[i])))
+    words[k] = f"*{words[k]}*"
+    return " ".join(words)
+
+
+def mouth_envelope(wav_path: Path, fps: int = 30) -> list[float]:
+    """Abertura da boca do boneco por quadro: energia da narração (RMS), normalizada e suavizada."""
+    import wave
+
+    import numpy as np
+
+    if not wav_path.exists():
+        return []
+    with wave.open(str(wav_path), "rb") as w:
+        sr, ch, n = w.getframerate(), w.getnchannels(), w.getnframes()
+        a = np.frombuffer(w.readframes(n), dtype=np.int16).astype(np.float32)
+    if ch > 1:
+        a = a.reshape(-1, ch).mean(axis=1)
+    hop = sr // fps
+    frames = len(a) // hop
+    rms = np.sqrt((a[:frames * hop].reshape(frames, hop) ** 2).mean(axis=1) + 1e-9)
+    ref = np.percentile(rms, 95) or 1.0
+    v = np.clip((rms / ref - 0.08) / 0.8, 0, 1)
+    v = np.convolve(v, np.ones(3) / 3, mode="same")
+    return [round(float(x), 2) for x in v]
 
 
 def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> list[dict]:
@@ -259,7 +298,8 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
 
     slug = project.slug
     narration = project.path("analysis", "narration.wav")
-    template_hash = sha256_json({p.name: sha256_file(p) for p in sorted((TEMPLATES / TEMPLATE).rglob("*")) if p.is_file()})
+    template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
+                                 for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
     media = [sc.visual.geo.card for sc in script.scenes if sc.visual.geo.card] + ([script.music] if script.music else [])
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")),
@@ -288,8 +328,11 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
                 sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)
         from types import SimpleNamespace
 
+        last = nar["scenes"][-1]
+        swell = (last.get("voice_at_ms", last["start_ms"]) + last.get("voice_ms", 0)) / 1000 + 0.1
         mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
-                              loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
+                              loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp,
+                              music_swell_at=swell)
         audio = project.scratch("produce", "audio.m4a")
         audio_info = build_audio(mix, voice, 0, nar["duration_ms"], audio, log)
         silent = project.scratch("produce", "video.mp4")

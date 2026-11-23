@@ -129,7 +129,7 @@ def build_audio(plan: EditPlan, src: Path, start: int, dur_ms: int, out: Path, l
         voice_i = integrated_lufs(src, dur_s, log, start / 1000, voice_chain(plan.audio_cleanup))
         music_i = integrated_lufs(mpath, dur_s, log)
         gain = voice_i + plan.music_db - music_i
-        graph = music_graph(plan.audio_cleanup, gain, dur_s)
+        graph = music_graph(plan.audio_cleanup, gain, dur_s, getattr(plan, "music_swell_at", None))
         inputs += ["-stream_loop", "-1", "-i", str(mpath)]
         info.update({"music": plan.music, "music_gain_db": round(gain, 1), "voice_lufs": voice_i,
                      "music_lufs": music_i})

@@ -178,6 +178,36 @@
           "title": "Weather",
           "type": "string"
         },
+        "guide_action": {
+          "default": "",
+          "description": "ação extra do boneco guia nesta cena (além das automáticas)",
+          "enum": [
+            "",
+            "point",
+            "wave",
+            "cheer",
+            "think",
+            "shrug",
+            "surprise",
+            "show",
+            "count",
+            "explain"
+          ],
+          "title": "Guide Action",
+          "type": "string"
+        },
+        "guide_show": {
+          "default": "",
+          "description": "texto/número/fórmula/emoji que sai da mão do boneco (com guide_action)",
+          "title": "Guide Show",
+          "type": "string"
+        },
+        "guide_at": {
+          "default": "",
+          "description": "palavra da narração em que a ação acontece (vazio = início da cena)",
+          "title": "Guide At",
+          "type": "string"
+        },
         "card_caption": {
           "default": "",
           "description": "legenda curta sob o cartão",
@@ -760,10 +790,16 @@
       "type": "string"
     },
     "guide": {
-      "default": false,
-      "description": "map: boneco palito no canto que fala (boca na fala) e aponta para o mapa",
+      "default": true,
+      "description": "map: boneco palito apresentador (fala, aponta, reage, solta objetos da mão)",
       "title": "Guide",
       "type": "boolean"
+    },
+    "outro": {
+      "default": "",
+      "description": "map: frase de encerramento grande no final (ex.: chamada para seguir)",
+      "title": "Outro",
+      "type": "string"
     },
     "caption_style": {
       "default": "karaoke",

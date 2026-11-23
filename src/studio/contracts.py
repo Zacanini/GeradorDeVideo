@@ -232,6 +232,10 @@ class GeoStep(_Model):
                                        "(boneco correndo) ou um emoji; vazio = `vehicle` do roteiro")
     token_count: int | None = Field(None, ge=1, le=9, description="tamanho da formação (padrão do token)")
     weather: Literal["", "rain", "snow", "storm", "fog"] = Field("", description="clima na tela durante a cena")
+    guide_action: Literal["", "point", "wave", "cheer", "think", "shrug", "surprise", "show", "count", "explain"] = Field(
+        "", description="ação extra do boneco guia nesta cena (além das automáticas)")
+    guide_show: str = Field("", description="texto/número/fórmula/emoji que sai da mão do boneco (com guide_action)")
+    guide_at: str = Field("", description="palavra da narração em que a ação acontece (vazio = início da cena)")
     card_caption: str = Field("", description="legenda curta sob o cartão")
 
 
@@ -332,7 +336,8 @@ class Script(_Model):
         None, description="map: oeste, sul, leste, norte (graus) do mapa base; cubra todos os lugares com folga")
     places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")
     vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
-    guide: bool = Field(False, description="map: boneco palito no canto que fala (boca na fala) e aponta para o mapa")
+    guide: bool = Field(True, description="map: boneco palito apresentador (fala, aponta, reage, solta objetos da mão)")
+    outro: str = Field("", description="map: frase de encerramento grande no final (ex.: chamada para seguir)")
     caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"
     backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
     sfx: bool = Field(True, description="wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio")

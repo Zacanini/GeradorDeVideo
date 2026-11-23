@@ -132,8 +132,17 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
   `knights`, `archers`, `ship`, `fleet`, `plane`, `people` (migração), `caravan`, `car`, `train`, `rocket`, `storm`
   (tempestade que se desloca), `fire`, `guide` (boneco palito correndo) ou qualquer emoji; `token_count` muda a
   formação. Clima da cena: `"weather": "rain|snow|storm|fog"` (só quando a fala justifica: neve nos Alpes etc.).
-- `"guide": true` (roteiro) põe o boneco palito no canto inferior esquerdo: mexe a boca enquanto a narração fala e
-  aponta para o último alfinete ou para a ponta da rota. A legenda se desloca para a direita.
+- Boneco palito apresentador (`"guide": true`, padrão; `templates/hyperframes/shared/guide.js`, reaproveitável em
+  todos os formatos): mexe a boca pela energia do áudio da narração e é dirigido automaticamente pelo que acontece
+  no mapa: acena na abertura, pensa se o título é pergunta, aponta para cada alfinete/rota/cartão no instante certo,
+  se assusta nas batalhas e na neve/tempestade, solta o número do `counter` da mão (o número voa até o topo) e
+  comemora; no final cresce no centro e se despede. Ação extra por cena: `guide_action`
+  (point|wave|cheer|think|shrug|surprise|show|count|explain) + `guide_show` (texto, número, fórmula ou emoji que sai
+  da mão) + `guide_at` (palavra da narração que dispara). Use `show` em números-chave que não são `counter`.
+- Final (automático no formato map): depois da última palavra há ~2,6 s sem narração; a última legenda sobe para o
+  meio e cresce, a trilha sobe +7 dB, o boneco cresce e acena. `"outro": "frase"` mostra uma chamada final grande.
+  Termine a narração com uma frase forte (ela vira a legenda gigante do final).
+- Tropas/veículo param antes do marcador do destino (alfinete/batalha), a formação para em sequência e se junta.
 - Cartões: o lado (acima/abaixo do lugar) é decidido uma vez pela posição no fim da cena; prefira lugares que fiquem
   no meio da tela no fim da cena (o cartão precisa de ~450 px livres acima ou abaixo).
 - Trilha (`library/music`, Kevin MacLeod, CC BY 4.0, crédito automático): épica/história `heroic-age`, `achilles`,

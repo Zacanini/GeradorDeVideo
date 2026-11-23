@@ -86,12 +86,18 @@ def voice_chain(cleanup: str) -> str:
     return chain + ("," + CLEANUP[cleanup] if CLEANUP[cleanup] else "")
 
 
-def music_graph(cleanup: str, music_gain_db: float, dur_s: float) -> str:
-    """[0:a] voz + [1:a] trilha -> [mix]. A trilha abaixa sozinha quando há fala (sidechaincompress)."""
+def music_graph(cleanup: str, music_gain_db: float, dur_s: float, swell_at: float | None = None,
+                swell_db: float = 7.0) -> str:
+    """[0:a] voz + [1:a] trilha -> [mix]. A trilha abaixa sozinha quando há fala (sidechaincompress).
+    `swell_at` (s): a trilha sobe `swell_db` em 1,2 s a partir dali (final sem narração)."""
     fade_out = max(0.0, dur_s - 1.5)
+    swell = ""
+    if swell_at is not None and swell_at < dur_s:
+        k = 10 ** (swell_db / 20) - 1
+        swell = f",volume='1+{k:.3f}*clip((t-{swell_at:.3f})/1.2,0,1)':eval=frame"
     return (f"[0:a]{voice_chain(cleanup)},asplit=2[voice][sc];"
             f"[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:{dur_s:.3f},"
-            f"asetpts=PTS-STARTPTS,volume={music_gain_db:.2f}dB,afade=t=in:d=1,afade=t=out:st={fade_out:.3f}:d=1.5[m];"
+            f"asetpts=PTS-STARTPTS,volume={music_gain_db:.2f}dB{swell},afade=t=in:d=1,afade=t=out:st={fade_out:.3f}:d=1.5[m];"
             f"[m][sc]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=400[md];"
             f"[voice][md]amix=inputs=2:duration=first:normalize=0[mix]")
 
