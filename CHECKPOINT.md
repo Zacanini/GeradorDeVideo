@@ -107,9 +107,15 @@ Feito nesta etapa:
 ## Próximo passo exato
 1. Galeria conferida: os 30 no wide e 8 no vertical (ponte, pirâmide, placas, luminária, tribuna, z-order
    do vertical corrigidos).
-2. Pergunta em aberto ao usuário: só cartoon (padrão atual) ou também versão 3D nos temas de espaço e ciência
-   (4 a 6 cenários com three.js; render 3–8× mais lento sem GPU).
-3. Depois, com o ok do usuário:
+2. Usuário decidiu: **só cartoon** (sem versão 3D).
+3. Newton com cenários, só roteiro e storyboard, sem render de vídeo, a pedido. Backup em `plan/script.antes-sets.json`.
+   - `maca` virou macieira (balança, a maçã cai, ideia) e a 2ª metade virou a cena `lua` (canhão + orrery);
+   - `leis` virou quadro-negro: 2× escrever, fórmula da gravidade, sublinhar;
+   - `rivais` virou detetive: cartões Hooke e Leibniz, fio, carimbo EMPATE.
+
+   Narração refeita; storyboard sem problemas de layout; ritmo de 22,8 visuais/min (antes 19,7). Prévia de vídeo só
+   quando o usuário pedir.
+4. Depois, com o ok do usuário:
    - usar `set` no Newton (cena `maca` com macieira e `leis` com quadro-negro);
    - vendorizar three/lottie;
    - adotar blocos de transição e texto nos templates.
