@@ -101,7 +101,9 @@ def test_sfx_events_follow_scenes():
     assert (150, "boom") in ev                                   # abertura
     assert (3450, "riser") in ev and (4450, "boom") in ev        # capítulo
     assert (6200, "whoosh") in ev and (9350, "swish") in ev      # foto + 2º plano no meio da fala
-    assert (12700, "swish") in ev and (12900, "hit") in ev       # número
+    assert (12700, "swish") in ev and (13650, "hit") in ev       # número: com o boneco, impacto no pouso
+    plain = events(script.model_copy(update={"guide": False}), tl, [])
+    assert (12900, "hit") in plain                               # sem boneco: logo no começo
     assert ev == sorted(ev)
 
 
