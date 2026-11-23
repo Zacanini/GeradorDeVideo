@@ -132,14 +132,19 @@ def pacing(script: Script, timeline: list[dict], max_hold_s: float = 6.5, words:
             n = 1 + (len(v.images) if v.kind == "image" else 0)
             each = dur / n
         visuals += n + len(sc.say)   # ênfase grande também é troca de visual
+        if v.kind == "set":   # cenário: cada ação é um acontecimento novo na tela
+            evs = len(v.set.events)
+            visuals += evs
+            each = dur / (evs + 1)
         if v.kind not in ("chapter", "geo") and each > max_hold_s:   # mapa tem câmera viva: não é plano parado
             holds.append({"scene": sc.id, "kind": v.kind, "hold_s": round(each, 1),
-                          "fix": "mais fotos em `images`" if v.kind == "image" else "quebre a fala ou troque por imagem"})
+                          "fix": "mais fotos em `images`" if v.kind == "image" else
+                          "mais ações no cenário (`set.events`)" if v.kind == "set" else "quebre a fala ou troque por imagem"})
     return {"visuals_per_min": round(visuals / (total / 60), 1) if total else 0, "long_holds": holds}
 
 
 def _bleed(v) -> bool:
-    return (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo")
+    return (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo", "set")
 
 
 def backdrops(project: Project, script: Script, idx: list[int], scenes: list[dict], comp: Path) -> list[dict]:

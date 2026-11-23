@@ -69,6 +69,10 @@ def load_script(project: Project) -> Script:
         bad = sorted({sc.visual.kind for sc in script.scenes if sc.visual.kind in WIDE_KINDS})
         if bad:
             raise StudioError(f"tipos só disponíveis no formato wide: {', '.join(bad)} (use \"format\": \"wide\")")
+    if any(sc.visual.kind == "set" for sc in script.scenes):   # cenários desenhados
+        from studio import sets
+
+        sets.check(script)
     if script.format == "map":
         from studio.mapform import check
 
@@ -379,7 +383,11 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
                                       "start": round(start + j * step / 1000, 4), "dur": round(step / 1000, 4),
                                       "motion": m, "focus": item["focus"] if j == 0 else None,
                                       "credit": (v.credit or _auto_credit(f)) if j == 0 else _auto_credit(f)})
-    if (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo"):
+    if v.kind == "set":
+        from studio.sets import scene_set
+
+        item["set"] = scene_set(sc, t, words, t_shift)
+    if (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo", "set"):
         b = counters.get("bleed", 0)
         counters["bleed"] = b + 1
         item["trans"] = TRANSITIONS[b % len(TRANSITIONS)]

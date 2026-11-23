@@ -78,7 +78,44 @@ interagindo com cenários. Melhor produto até agora, segundo o usuário: os sho
 - `layout_check` (sobreposição) existe só no map.
 - Legenda do wide sem `script_spelling`.
 
-## Etapa atual / onde paramos
+## Etapa atual / onde paramos (atualizado após o /compact)
+O usuário aprovou a lista de blocos e pediu **20–30 cenários animáveis**, sem gerar vídeos agora.
+
+Feito nesta etapa:
+- **Blocos HyperFrames:** 39 blocos baixados com `hyperframes add` e vendorizados em `templates/hyperframes/blocks/`
+  (+ `hyperframes.lock.json`).
+  - WebGL sem GPU funciona por software: galáxia ~2,4 s/s; orbe ~7,7 s/s (lento).
+  - Os blocos ainda carregam GSAP/three/lottie de CDN. Vendorizar essas libs antes de usá-los direto nos templates.
+- **Cena `set` (cenários desenhados):**
+  - motor: `shared/sets/sets.js` (camadas fundo/meio/frente com parallax, câmera viva também no boneco, kit de desenho,
+    `draw`/`write`/`pop`, `frame(t)`, `shake`, `flash`);
+  - 30 cenários em `sets-natureza.js`, `sets-ciencia.js`, `sets-historia.js` e `sets-sociedade.js`;
+  - catálogo em `shared/sets/catalog.json`: spots, ações, reações, sons, palavras.
+- **Diretor:** `Guide.direct` com regras de `set`:
+  - anda até o ponto; vai ao `spot` exigido antes da ação;
+  - reage; volta ao canto ao sair.
+- **Caminhada em profundidade:** o y conta como distância, e as pernas andam indo ao fundo.
+- **Python e CLI:**
+  - `src/studio/sets.py`: check, `event_times`, `scene_set`, `sfx_events`, `suggest`, `listing`, `gallery`;
+  - contratos `SetScene`/`SetEvent`, `GuideBeat.spot`;
+  - sons novos: thunder, rumble, applause, zap, chime;
+  - `pacing` conta as ações; `broll` sugere cenários;
+  - CLI `studio sets [gallery --names --vertical]`.
+- **Docs e testes:** skill (seção "Cenários desenhados — o diretor de cena" + tabela dos 30); ADR-051;
+  `tests/test_sets.py`.
+
+## Próximo passo exato
+1. Galeria conferida: os 30 no wide e 8 no vertical (ponte, pirâmide, placas, luminária, tribuna, z-order
+   do vertical corrigidos).
+2. Pergunta em aberto ao usuário: só cartoon (padrão atual) ou também versão 3D nos temas de espaço e ciência
+   (4 a 6 cenários com three.js; render 3–8× mais lento sem GPU).
+3. Depois, com o ok do usuário:
+   - usar `set` no Newton (cena `maca` com macieira e `leis` com quadro-negro);
+   - vendorizar three/lottie;
+   - adotar blocos de transição e texto nos templates.
+
+## Histórico da etapa anterior (antes do /compact)
+
 O usuário criticou que o B-roll é pouco criativo. Ele quer:
 - cenários desenhados que interajam com a narração e com o boneco: maçã caindo da árvore na cabeça do boneco; planetas e sistema solar renderizados;
 - o boneco andando pela tela, com profundidade;

@@ -48,6 +48,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("broll", help="Planejador de B-roll: lugares (mapa), datas, números e pessoas da narração")
     p.add_argument("slug")
 
+    p = sub.add_parser("sets", help="Cenários desenhados (cena set): catálogo de ações/pontos; `gallery` renderiza a conferência")
+    p.add_argument("action", nargs="?", choices=["list", "gallery"], default="list")
+    p.add_argument("--names", default="", help="gallery: cenários separados por vírgula (vazio = todos)")
+    p.add_argument("--fps", type=int, default=10)
+    p.add_argument("--vertical", action="store_true", help="gallery: confere no formato vertical (9:16)")
+
     p = sub.add_parser("study", help="Estuda o estilo de um vídeo de referência: cortes, planos em grade, paleta, fala")
     p.add_argument("slug")
     p.add_argument("--force", action="store_true")
@@ -244,6 +250,13 @@ def main(argv: list[str] | None = None) -> int:
             from studio.broll import broll
 
             _emit(broll(args.slug))
+        elif args.command == "sets":
+            from studio import sets
+
+            if args.action == "gallery":
+                _emit(sets.gallery([n for n in args.names.split(",") if n] or None, fps=args.fps, vertical=args.vertical))
+            else:
+                _emit(sets.listing())
         elif args.command == "study":
             from studio.study import study
 

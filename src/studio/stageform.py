@@ -37,7 +37,7 @@ def resolve_beats(sc, t: dict, words: list[dict]) -> list[dict]:
               or item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [b.at])[0]) if b.at and words else None
         t0 = (at - 0.15) if at is not None else s0 + b.offset_s
         out.append({"t": round(max(0.0, t0), 3), "act": b.act, "hold": b.hold, "prop": b.prop, "show": b.show,
-                    "to": TO[b.to], "place": PLACE.get(b.place), "point_to": b.point_to,
+                    "to": TO[b.to], "place": PLACE.get(b.place), "point_to": b.point_to, "spot": b.spot,
                     "sound": b.sound})
     return out
 

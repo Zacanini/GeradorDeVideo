@@ -5,7 +5,8 @@ Para cada cena encontra:
   antigos), e propõe mapa dinâmico (cena `geo`), com rota quando há 2+ lugares em sequência;
 - datas (anos, séculos, a.C.), que viram `say` `date` (a data sai da mão do boneco);
 - números com unidade, que viram `say` `big` ou `stat`;
-- pessoas (nomes próprios que não são lugares), que viram foto (consulta pronta para `images find`) com `at` no nome.
+- pessoas (nomes próprios que não são lugares), que viram foto (consulta pronta para `images find`) com `at` no nome;
+- cenários desenhados (cena `set`) cujas palavras-chave aparecem na fala (maçã -> macieira, canhão -> campo-batalha).
 
 Marca o que o roteiro já cobre (foto/ênfase na mesma palavra). É sugestão para o agente decidir, não edição
 automática: grava `plan/broll.json` e devolve um resumo curto.
@@ -166,6 +167,11 @@ def plan(script, gz: dict | None = None) -> dict:
             sug.append({"tipo": "foto (shot)", "at": p.split()[-1],
                         "consulta": f"{p} engraving" if thing else f"{p} portrait painting",
                         "coberto": any(_norm(w) in covered for w in p.split() if len(w) > 3)})
+        from studio.sets import suggest
+
+        for st in suggest(text, 2):   # cenário desenhado onde o boneco atua (maçã caindo, canhão, quadro-negro...)
+            sug.append({"tipo": "cenário (cena set)", "set": st["set"], "titulo": st["titulo"], "palavras": st["palavras"],
+                        "acoes": st["acoes"], "coberto": v.kind == "set"})
         if found_places:
             keys = [p["key"] for p in found_places]
             if v.kind != "geo":
@@ -193,6 +199,6 @@ def broll(slug: str) -> dict:
         todo = [x for x in s["sugestoes"] if not x.get("coberto")]
         if todo:
             lines.append(s["scene"] + ": " + "; ".join(
-                f"{x['tipo']} '{x.get('texto') or x.get('consulta') or ','.join(x.get('lugares', []))}'" for x in todo))
+                f"{x['tipo']} '{x.get('texto') or x.get('consulta') or x.get('set') or ','.join(x.get('lugares', []))}'" for x in todo))
     return {"project": slug, "plan": "plan/broll.json", "places": len(data["places"]),
             "pendentes": lines, "viagem": data["viagem"]}

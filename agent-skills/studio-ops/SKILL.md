@@ -16,6 +16,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio new <slug> --source inbox/<arquivo> --rights confirmed\|test-only` | Cria `projects/<slug>/`, copia o original para `source/` (somente leitura) | cópia do arquivo |
 | `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160] [--mode short-polish]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
 | `.\studio study <slug>` | Estuda o estilo de um vídeo de referência (baixe com `fetch --rights test-only`; transcreva antes para ter a fala): cortes/min, duração dos planos, paleta, ritmo da fala; grades de quadros em `previews/study_NN.png` | ~10 min para 20 min de vídeo (decodificação) |
+| `.\studio sets` / `sets gallery [--names a,b]` | Catálogo dos cenários desenhados (ações, pontos do boneco) / renderiza a galeria de conferência (`library/sets-gallery/galeria.mp4` + `galeria.png`) | instantâneo / ~10 min os 30 |
 | `.\studio broll <slug>` | Planejador de B-roll: lugares (com lat/lon, propõe mapa `geo`), datas, números e pessoas da narração → `plan/broll.json` + pendências por cena | segundos |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
@@ -124,6 +125,7 @@ O formato (`vertical` 9:16, `wide` 16:9, `map`) define só proporção, zonas se
 | Cena | Para quê | vertical | wide | map |
 |---|---|---|---|---|
 | `geo` (mapa de satélite com câmera viva, rotas, tropas, clima, cartões) | todo lugar, viagem, guerra, fronteira | ✅ | ✅ | ✅ |
+| `set` (cenário desenhado onde o boneco ATUA: maçã que cai, canhão, quadro-negro...) | cenas encenadas, humor, explicação | ✅ | ✅ | — |
 | `image` com `shots` (foto na palavra) | pessoas, objetos, eventos | foto simples | ✅ | — |
 | `say` (texto grande na palavra; data sai da mão do boneco) | datas, revelações, nomes | — | ✅ | `date`/`tag` |
 | `stat`, `bullets`, `compare`, `quote`, `title`, `kinetic` | números, listas, comparação | ✅ | ✅ | `counter` |
@@ -226,6 +228,84 @@ Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado
   - Capítulo "*capítulo N* / TÍTULO EM VERSAIS". Imagens: pinturas e gravuras clássicas, mapas antigos, estátuas.
 - `classic`: ciência, matemática, tecnologia, curiosidades modernas.
   - Sans pesada, marca-texto amarelo, fundo azul. Mesmo ritmo e mesma estrutura de roteiro.
+
+## Cenários desenhados (cena `set`) — o diretor de cena
+
+O boneco é o protagonista: em vez de só apontar para fotos, ele ENTRA num cenário desenhado e a história acontece com
+ele (a maçã cai na cabeça dele, o canhão dispara e ele se abaixa, ele escreve a fórmula no quadro, anda pela estrada
+do tempo até a placa de 1687). 30 cenários em `templates/hyperframes/shared/sets/` (catálogo em `catalog.json`,
+desenho em `sets-*.js`), todos em wide e vertical.
+
+```json
+{"id": "maca", "narration": "Até que, num dia de 1666, uma maçã caiu bem na cabeça dele. E veio a ideia.",
+ "visual": {"kind": "set", "set": {"name": "macieira",
+   "events": [{"do": "balancar", "at": "dia"}, {"do": "cair", "at": "caiu"}, {"do": "ideia", "at": "ideia"}]}}}
+```
+
+- **Como funciona**: o mundo tem 3 camadas com parallax (fundo, meio, frente). A frente fica POR CIMA do boneco
+  (sacos de areia, tribuna, mesa, arbustos), então ele passa atrás das coisas. A câmera aproxima devagar e treme nos
+  impactos, e o boneco recebe a mesma câmera, porque está no cenário. Ele entra andando até o ponto inicial; quando
+  uma ação exige outro ponto (`cair` → `sob` a árvore; `discurso` → `tribuna`), ele anda até lá antes, inclusive
+  para o fundo, menor, com passos. Cada ação tem reação automática (susto, comemorar, apontar, se abaixar) e som do
+  vídeo (boom, trovão, aplausos, giz...). No fim da cena ele volta ao canto, se a próxima não for cenário.
+- **Campos**:
+  - `set.events`: `{do, at, text?, spot?, offset_s?}`, um por palavra-chave, a cada 2–4 s;
+  - `set.texts`: textos fixos (linhas iniciais do quadro, cartões do detetive, rótulos da balança);
+  - `set.start`: ponto inicial do boneco;
+  - `set.camera`: `auto` | `static` | `push` | `pull` | `pan-left` | `pan-right`.
+
+  No `guide` da cena, `{"act": "...", "spot": "nome"}` faz o boneco andar até um ponto do cenário.
+- **Quando usar**: 1 cenário a cada ~30–45 s no wide, alternando com fotos (`shots`), mapas (`geo`) e `say`. Nos
+  verticais curtos, 1–2 por vídeo. É a melhor cena para o momento-chave da história (a descoberta, a batalha, a
+  crise), para conceitos abstratos (átomo, mente, bolsa, balança) e para piadas visuais. Dure 6–14 s, com 2–4
+  ações. `studio broll` sugere cenários pelas palavras da fala.
+- **Diretor de cena** (pense assim ao roteirizar):
+  1. O que ACONTECE no mundo nesta fala? Escolha o cenário e as ações.
+  2. Em qual palavra? Ponha o `at`.
+  3. O boneco está onde a ação acontece? Ponha o `spot` se precisar.
+  4. Como ele reage? Já é automático; acrescente `guide` só para gestos extras: segurar objeto, `think`, `show`.
+
+  Escreva a narração para o cenário: frases curtas com o verbo da ação ("caiu", "disparou", "escreveu", "despencou").
+- Conferir: `.\studio sets` (lista tudo), `.\studio sets gallery --names macieira,bolsa` (vídeo de conferência + folha).
+
+| Cenário | Temas | Ações (`do`) | Pontos do boneco |
+|---|---|---|---|
+| `macieira` | ciência, Newton, gravidade | `cair`, `balancar`, `ideia`, `por-do-sol` | frente, sob, longe |
+| `sistema-solar` | astronomia, espaço, planetas | `orbitar`, `destacar`, `gravidade`, `cometa` | lua, longe |
+| `quadro-negro` | matemática, explicação, escola | `escrever`, `formula`, `sublinhar`, `apagar` | quadro, frente, mesa |
+| `laboratorio` | química, ciência, invenção | `borbulhar`, `explodir`, `faisca`, `descoberta` | bancada, fundo |
+| `biblioteca` | história, filosofia, conhecimento | `abrir-livro`, `livro-cai`, `pilha` | mesa, estante |
+| `campo-batalha` | guerra, história militar, conflito | `disparar`, `avancar`, `bandeira` | trincheira, colina |
+| `navio-mar` | navegação, descobrimentos, viagem | `zarpar`, `tempestade`, `terra-a-vista` | cais, ponta |
+| `cidade-antiga` | Roma, Grécia, impérios | `ruir`, `fogo`, `multidao`, `faixa` | praca, escadaria |
+| `palco` | revelação, ranking, entretenimento | `abrir-cortina`, `holofote`, `aplausos` | centro, lado |
+| `piramides` | Egito, antiguidade, faraós | `construir`, `tempestade-areia`, `por-do-sol`, `hieroglifos` | duna, base |
+| `castelo` | Idade Média, reis, feudalismo | `ponte`, `catapulta`, `estandarte`, `coroa` | estrada, portao |
+| `foguete` | espaço, corrida espacial, tecnologia | `contagem`, `lancar` | pista, torre |
+| `planeta-terra` | geografia, clima, globalização | `girar`, `noite`, `satelite`, `aquecer` | lua |
+| `vulcao` | geologia, Pompeia, desastres | `fumaca`, `erupcao`, `lava` | vila, longe |
+| `fundo-mar` | oceanos, biologia, naufrágios | `peixes`, `tubarao`, `tesouro`, `bolhas` | areia, coral |
+| `acampamento` | histórias, mistério, lendas | `fogueira`, `estrela-cadente`, `sombra` | fogo, mata |
+| `cidade-moderna` | economia, urbanização, sociedade | `noite`, `trafego`, `construir` | calcada, esquina |
+| `bolsa` | economia, finanças, crise | `subir`, `cair`, `moedas`, `bolha` | painel, frente |
+| `parlamento` | política, eleições, leis | `discurso`, `votar`, `aplausos`, `martelo` | tribuna, lado |
+| `estrada-tempo` | linha do tempo, evolução, jornada | `placa` | marco0, marco1, marco2, marco3 |
+| `mapa-tesouro` | exploração, descobrimentos, estratégia | `rota`, `x`, `bussola` | mesa |
+| `tempestade` | clima, eletricidade, Franklin | `raio`, `chuva`, `pipa`, `arco-iris` | campo, longe |
+| `fazenda` | agricultura, revolução agrícola, alimentos | `crescer`, `chuva`, `colheita`, `moinho` | cerca, celeiro |
+| `fabrica` | revolução industrial, trabalho, tecnologia | `engrenagens`, `fumaca`, `apito`, `esteira` | patio, esteira |
+| `pre-historia` | dinossauros, evolução, extinção | `meteoro`, `dino`, `pescoco` | pedra, longe |
+| `mente` | psicologia, curiosidades, cérebro | `ideia`, `conexoes`, `engrenagens`, `esquecer` | frente |
+| `detetive` | mistério, crimes, enigmas | `foto`, `ligar`, `lupa`, `revelar` | mesa, quadro |
+| `atomo` | física, química, energia nuclear | `orbitar`, `dividir`, `energia` | frente |
+| `relogio` | tempo, história, prazos | `girar`, `parar`, `badalar` | frente, pendulo |
+| `balanca` | justiça, comparação, economia | `pesar-esquerda`, `pesar-direita`, `equilibrar` | frente |
+
+Textos usados por ação:
+- `destacar` (nome do planeta), `escrever`/`formula` (giz), `faixa`, `abrir-cortina`, `hieroglifos`, `placa` (datas
+  na estrada), `subir`/`cair` (rótulo, ex. "+40%"), `bolha`, `votar` (placar), `x`, `foto`, `revelar` (carimbo);
+- `girar` do relógio com "1665 → 1687" vira contador de anos; `contagem` ("3 2 1"); `bandeira` (cor);
+- `abrir-livro` (título da capa).
 
 ## Apresentador (boneco palito) — onde e como
 

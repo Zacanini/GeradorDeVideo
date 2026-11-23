@@ -214,7 +214,8 @@
       let cur = o.home;
       for (const b of places) {
         if (t < b.t) break;
-        const dur = b.dur || clamp(Math.abs(b.place.x - cur.x) / Math.max(0.1, cur.s) / 55, 0.9, 3);   // passo natural
+        const dist = Math.hypot(b.place.x - cur.x, 2.2 * (b.place.y - cur.y));   // ir ao fundo também é andar
+        const dur = b.dur || clamp(dist / Math.max(0.1, (cur.s + b.place.s) / 2) / 55, 0.9, 3.2);   // passo natural
         const u = ease(clamp((t - b.t) / dur, 0, 1));
         cur = { x: lerp(cur.x, b.place.x, u), y: lerp(cur.y, b.place.y, u), s: lerp(cur.s, b.place.s, u) };
       }
@@ -244,14 +245,15 @@
         if (wA < 1 || wB < 1) p = mix(poseOf(prev, t, pl), p, wB, wA, wH);
       }
       // caminhada: se o lugar está mudando, os pés andam (fase pela distância percorrida: sem deslizar)
-      const pa = placeAt(t - 0.05), pb = placeAt(t + 0.05), vx = (pb.x - pa.x) / 0.1 / pl.s;
-      if (Math.abs(vx) > 25 && !(cur && cur.act === "run")) {   // correndo, as pernas já seguem o ciclo da corrida
-        const ph = pl.x / pl.s / 9, w = clamp((Math.abs(vx) - 25) / 40, 0, 1);
+      const pa = placeAt(t - 0.05), pb = placeAt(t + 0.05), vx0 = (pb.x - pa.x) / 0.1 / pl.s, vy0 = 2.2 * (pb.y - pa.y) / 0.1 / pl.s;
+      const sp = Math.hypot(vx0, vy0), vx = Math.abs(vx0) > 8 ? vx0 : sp * (vy0 < 0 ? 1 : -1) * 0.0001;   // de frente/de costas
+      if (sp > 25 && !(cur && cur.act === "run")) {   // correndo, as pernas já seguem o ciclo da corrida
+        const ph = (pl.x + 2.2 * pl.y) / pl.s / 9, w = clamp((sp - 25) / 40, 0, 1);
         p.lfx = lerp(p.lfx, -3 + 15 * Math.sin(ph), w); p.rfx = lerp(p.rfx, 3 - 15 * Math.sin(ph), w);
         p.lfy = lerp(p.lfy, -9 * Math.max(0, Math.cos(ph)), w); p.rfy = lerp(p.rfy, -9 * Math.max(0, -Math.cos(ph)), w);
         p.knee = Math.sign(vx) * w; p.lean = lerp(p.lean, 0.08 * Math.sign(vx), w);
         p.lsh = lerp(p.lsh, -0.45 * Math.sin(ph), w); p.rsh = lerp(p.rsh, 0.45 * Math.sin(ph), w);
-        p.jump += 2.5 * Math.abs(Math.sin(ph)) * w; p.look = Math.sign(vx);
+        p.jump += 2.5 * Math.abs(Math.sin(ph)) * w; if (Math.abs(vx0) > 8) p.look = Math.sign(vx0);
       }
       return { p, cur, prev, wH, pl };
     }
@@ -414,7 +416,41 @@
     const P = opts.pointAt, O = opts.offset || 0;
     V.scenes.forEach((s, k) => {
       const t0 = s.start + O, cue = (i) => (s.cues && s.cues[i] != null ? s.cues[i] + O : t0 + 0.5 + i * 0.9);
-      if (k === 0 && opts.start) B(0.25, "wave", { hold: 1.2 });
+      if (k === 0 && opts.start && s.kind !== "set") B(0.25, "wave", { hold: 1.2 });
+      if (s.kind === "set" && s.set && s.set.page) {   // cenário: o boneco ATUA dentro dele
+        const S = s.set, pg = (n) => S.page[n] || S.page[S.start];
+        const t1 = t0 + s.dur, nxt = V.scenes[k + 1], mine = (s.beats || []).map((b) => b.t);
+        const free = (t) => !mine.some((m) => Math.abs(m - t) < 0.8);
+        // ação logo no começo que exige um ponto (a maçã cai em 2 s): ele já começa lá
+        const firstSpot = (S.events || []).find((e) => e.spot && S.page[e.spot]);
+        let here = firstSpot && firstSpot.t + O - t0 < 3.2 ? firstSpot.spot : S.start;
+        const tIn = Math.max(0, t0 - 0.35);
+        beats.push({ t: tIn, act: k === 0 && opts.start ? "wave" : "talk", hold: 1.2, place: pg(here), ...(t0 < 0.5 ? { dur: 0.01 } : {}) });
+        if (!(S.events || []).some((e) => e.t + O < t0 + 2.2) && free(t0 + 1.2))
+          B(t0 + 1.2, "point", { target: () => S.focusPage, hold: 1.2 });
+        (S.events || []).forEach((e) => {
+          const te = e.t + O;
+          if (e.spot && e.spot !== here && S.page[e.spot]) {   // vai até onde a ação acontece (chega antes dela)
+            const a = pg(here), b = pg(e.spot), walk = Math.min(3.2, Math.max(0.9, Math.hypot(b.x - a.x, 2.2 * (b.y - a.y)) / ((a.s + b.s) / 2) / 55));
+            beats.push({ t: Math.max(tIn + 0.05, te - walk - 0.25), act: "talk", hold: 0.1, place: b });
+            here = e.spot;
+          }
+          if (e.react && free(te + (e.delay || 0))) {
+            const nb = { t: te + (e.delay || 0), act: e.react, hold: e.hold || 1.2 };
+            if (e.react === "point") nb.target = () => S.focusPage;
+            beats.push(nb);
+          }
+        });
+        (s.beats || []).forEach((b) => {
+          const nb = { t: b.t, act: b.act, hold: b.hold, prop: b.prop || undefined, show: b.show || undefined,
+                       to: b.to, sound: b.sound || undefined, until: b.show ? Math.min(t1, b.t + 2.6) : undefined };
+          if (b.spot && S.page[b.spot]) { nb.place = pg(b.spot); here = b.spot; }
+          if (b.act === "point") nb.target = () => (b.point_to === "show" && b.to) || S.focusPage;
+          beats.push(nb);
+        });
+        if (!nxt || nxt.kind !== "set") beats.push({ t: t1 - 0.25, act: "talk", hold: 0.1, place: H });   // volta ao canto
+        return;
+      }
       // ênfases: data sai da mão e vira o texto grande; frase de impacto, ele aponta; nome, ele apresenta
       (s.say || []).forEach((x) => {
         if (!x.el) return;

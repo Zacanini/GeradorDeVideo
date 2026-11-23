@@ -1,0 +1,212 @@
+"""Cenários desenhados (cena `set`): catálogo, validação, tempos por palavra, sons e sugestões.
+
+O desenho de cada cenário está em `templates/hyperframes/shared/sets/sets-*.js`; os metadados (pontos onde o boneco
+fica, ações, reações, sons, palavras-chave) ficam em `catalog.json`, lido aqui e pelo template.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from functools import lru_cache
+
+from studio.project import StudioError
+from studio.render import TEMPLATES
+
+CATALOG = TEMPLATES / "shared" / "sets" / "catalog.json"
+
+
+@lru_cache(maxsize=1)
+def catalog() -> dict:
+    data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    return {k: v for k, v in data.items() if not k.startswith("_")}
+
+
+def _norm(s: str) -> str:
+    s = unicodedata.normalize("NFD", s.lower())
+    return re.sub(r"[^a-z0-9 -]", "", "".join(c for c in s if unicodedata.category(c) != "Mn")).strip()
+
+
+def _spot_for(meta: dict, action: str, ev_spot: str, n: int) -> str:
+    """Ponto do boneco numa ação: o do roteiro, senão o que a ação pede ('marco*' = sequência marco1, marco2...)."""
+    if ev_spot:
+        return ev_spot
+    want = meta["acoes"][action].get("spot", "")
+    return want[:-1] + str(n + 1) if want.endswith("*") else want
+
+
+def check(script) -> None:
+    cat = catalog()
+    for sc in script.scenes:
+        v = sc.visual
+        if v.kind != "set":
+            continue
+        if script.format not in ("wide", "vertical"):
+            raise StudioError(f"cena {sc.id}: cenários (set) só nos formatos wide e vertical")
+        meta = cat.get(v.set.name)
+        if not meta:
+            raise StudioError(f"cena {sc.id}: cenário '{v.set.name}' não existe (veja `studio sets`)")
+        if v.set.start and v.set.start not in meta["spots"]:
+            raise StudioError(f"cena {sc.id}: ponto '{v.set.start}' não existe em {v.set.name} ({', '.join(meta['spots'])})")
+        count: dict[str, int] = {}
+        for e in v.set.events:
+            if e.do not in meta["acoes"]:
+                raise StudioError(f"cena {sc.id}: ação '{e.do}' não existe em {v.set.name} ({', '.join(meta['acoes'])})")
+            sp = _spot_for(meta, e.do, e.spot, count.get(e.do, 0))
+            count[e.do] = count.get(e.do, 0) + 1
+            if sp and sp not in meta["spots"]:
+                raise StudioError(f"cena {sc.id}: ponto '{sp}' não existe em {v.set.name} ({', '.join(meta['spots'])})")
+        for b in sc.guide:
+            if b.spot and b.spot not in meta["spots"]:
+                raise StudioError(f"cena {sc.id}: boneco com spot '{b.spot}' inexistente em {v.set.name}")
+
+
+def event_times(sc, t: dict, words: list[dict]) -> list[float]:
+    """Instante (s absolutos) de cada evento: quando a palavra `at` é falada (em ordem), senão início + offset_s."""
+    from studio.brief import word_cue
+
+    out, after = [], t["start_ms"]
+    for e in sc.visual.set.events:
+        c = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], e.at, after) if e.at and words else None
+        if c is None:
+            c = t["start_ms"] / 1000 + e.offset_s
+        else:
+            after = round(c * 1000) + 1
+        out.append(round(c, 4))
+    return out
+
+
+def scene_set(sc, t: dict, words: list[dict], t_shift: float = 0.0) -> dict:
+    """Dados do cenário para o template (tempos locais do segmento)."""
+    v = sc.visual.set
+    meta = catalog()[v.name]
+    evs, count = [], {}
+    for e, c in zip(v.events, event_times(sc, t, words)):
+        a = meta["acoes"][e.do]
+        n = count.get(e.do, 0)
+        count[e.do] = n + 1
+        evs.append({"do": e.do, "t": round(c - t_shift, 4), "text": e.text, "n": n,
+                    "spot": _spot_for(meta, e.do, e.spot, n), "react": a.get("r", ""), "delay": a.get("a", 0.2),
+                    "hold": a.get("h", 1.2)})
+    return {"name": v.name, "spots": meta["spots"], "start": v.start or meta["start"], "focus": meta["focus"],
+            "camera": v.camera, "texts": v.texts, "events": evs}
+
+
+def sfx_events(sc, t: dict, words: list[dict]) -> list[tuple[int, str]]:
+    """Sons do vídeo nas ações do cenário (o boneco tem os dele, pelas reações)."""
+    meta = catalog()[sc.visual.set.name]
+    out = []
+    for e, c in zip(sc.visual.set.events, event_times(sc, t, words)):
+        som = meta["acoes"][e.do].get("som")
+        if som:
+            out.append((round(c * 1000), som))
+    return out
+
+
+def suggest(text: str, limit: int = 3) -> list[dict]:
+    """Cenários cujas palavras-chave aparecem no texto (para o planejador de B-roll)."""
+    norm = " " + _norm(text) + " "
+    hits = []
+    for name, m in catalog().items():
+        found = [w for w in m.get("palavras", []) if f" {_norm(w)} " in norm]
+        if found:
+            hits.append({"set": name, "titulo": m["titulo"], "palavras": found, "acoes": list(m["acoes"])})
+    hits.sort(key=lambda h: -len(h["palavras"]))
+    return hits[:limit]
+
+
+def listing() -> dict:
+    """Resumo do catálogo para o agente (`studio sets`)."""
+    out = {}
+    for name, m in catalog().items():
+        out[name] = {"titulo": m["titulo"], "temas": m["temas"], "spots": list(m["spots"]), "start": m["start"],
+                     "acoes": {a: x["d"] + (f" [boneco: {x['spot']}]" if x.get("spot") else "") for a, x in m["acoes"].items()},
+                     **({"textos": m["textos"]} if m.get("textos") else {})}
+    return out
+
+
+# ── galeria de conferência: todos os cenários com as ações em sequência (sem narração) ─────────────────────
+DEMO_TEXT = {"destacar": "Saturno", "escrever": "F = m · a", "formula": "E = mc²", "faixa": "SPQR", "abrir-cortina": "TOP 5",
+             "hieroglifos": "3.000 a.C.", "contagem": "3 2 1", "subir": "+40%", "cair": "-89%", "bolha": "BOLHA",
+             "votar": "312 x 201", "placa": "1687", "x": "Aqui!", "foto": "Suspeito", "revelar": "CULPADO",
+             "girar": "1665 → 1687", "bandeira": "", "abrir-livro": "Principia"}
+
+
+def gallery(names: list[str] | None = None, step: float = 2.6, fps: int = 10, workers: int = 4,
+            render: bool = True, vertical: bool = False) -> dict:
+    """Renderiza (rascunho) cada cenário com todas as ações e o boneco, e monta uma folha de contato."""
+    import math
+    import shutil
+
+    from studio.finish import WORKSPACE
+    from studio.media import run_ffmpeg
+    from studio.project import SCRATCH
+    from studio.render import hyperframes_render, prepare_composition
+
+    cat = catalog()
+    names = names or list(cat)
+    bad = [n for n in names if n not in cat]
+    if bad:
+        raise StudioError(f"cenários inexistentes: {', '.join(bad)}")
+    scenes, t, shots = [], 0.0, []
+    for n in names:
+        m = cat[n]
+        acts = list(m["acoes"])
+        evs, count = [], {}
+        reps = 3 if n == "estrada-tempo" else 1
+        for j, a in enumerate([x for x in acts for _ in range(reps)]):
+            meta = m["acoes"][a]
+            c = count.get(a, 0)
+            count[a] = c + 1
+            evs.append({"do": a, "t": round(t + 1.4 + j * step, 3), "text": DEMO_TEXT.get(a, "") if a != "placa" else
+                        ["1665", "1687", "1727"][c % 3], "n": c, "spot": _spot_for(m, a, "", c),
+                        "react": meta.get("r", ""), "delay": meta.get("a", 0.2), "hold": meta.get("h", 1.2)})
+        dur = round(1.4 + len(evs) * step + 1.0, 3)
+        texts = {"quadro-negro": ["Leis do movimento"], "detetive": ["Testemunha", "Arma"], "balanca": ["Ouro", "Penas"]}.get(n, [])
+        scenes.append({"id": f"g{len(scenes)}", "kind": "set", "start": round(t, 3), "dur": dur, "trans": "fade", "beats": [],
+                       "set": {"name": n, "spots": m["spots"], "start": m["start"], "focus": m["focus"], "camera": "auto",
+                               "texts": texts, "events": evs}})
+        shots += [(n, evs[0]["t"] + 1.1), (n, evs[-1]["t"] + 1.3)]
+        t = round(t + dur, 3)
+    total = t
+    mouth = [round(max(0.0, 0.35 + 0.35 * math.sin(i * 0.9) * math.sin(i * 0.13)), 3)
+             for i in range(int(total * 30) + 1)]
+    data = {"duration": total, "offset": 0, "total": total, "style": "minimal", "brand": {}, "look": "classic",
+            "scenes": scenes, "groups": [], "finale": [], "guide": True, "outro": "", "backs": [], "mouth": mouth,
+            "mouth_w": [], "moods": [], "last_word": None}
+    tag = "vertical" if vertical else "wide"
+    if vertical:
+        data["style"] = "karaoke"
+    comp = prepare_composition("explainer-v1" if vertical else "documentary-v1", SCRATCH / f"sets-gallery-{tag}" / "comp")
+    index = comp / "index.html"
+    index.write_text(index.read_text(encoding="utf-8").replace("__DURATION__", f"{total:.3f}").replace("<!--__CLIPS__-->", ""),
+                     encoding="utf-8")
+    (comp / "video-data.js").write_text("window.__VIDEO__ = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")
+    if vertical:   # o vertical toca a narração: a galeria usa silêncio
+        (comp / "assets").mkdir(exist_ok=True)
+        run_ffmpeg(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", f"{total:.2f}", "-c:a", "aac",
+                    str(comp / "assets" / "audio.m4a")], SCRATCH / "sets-gallery-vertical" / "audio.log")
+    if not render:
+        return {"comp": str(comp), "seconds": total}
+    out_dir = WORKSPACE / "library" / "sets-gallery"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    log = out_dir / "render.log"
+    log.unlink(missing_ok=True)
+    video = SCRATCH / f"sets-gallery-{tag}" / "galeria.mp4"
+    video.unlink(missing_ok=True)
+    hyperframes_render(comp, video, log, "draft", workers, fps=str(fps))
+    shutil.copy2(video, out_dir / f"galeria_{tag}.mp4")
+    fr = SCRATCH / f"sets-gallery-{tag}" / "frames"
+    shutil.rmtree(fr, ignore_errors=True)
+    fr.mkdir(parents=True)
+    for i, (_, at) in enumerate(shots):
+        run_ffmpeg(["-ss", f"{min(at, total - 0.1):.2f}", "-i", str(video), "-frames:v", "1", "-vf", "scale=-2:540" if vertical else "scale=640:-1",
+                    str(fr / f"f{i:03d}.png")], log)
+    cols = 8 if vertical else 4
+    rows = (len(shots) + cols - 1) // cols
+    sheet = out_dir / f"galeria_{tag}.png"
+    run_ffmpeg(["-i", str(fr / "f%03d.png"), "-vf", f"tile={cols}x{rows}:padding=6:color=white", "-frames:v", "1",
+                str(sheet)], log)
+    return {"video": str(out_dir / f"galeria_{tag}.mp4"), "sheet": str(sheet), "sets": names, "seconds": total,
+            "frames": [n for n, _ in shots]}

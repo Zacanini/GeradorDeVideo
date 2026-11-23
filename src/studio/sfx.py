@@ -55,12 +55,23 @@ SOUNDS = {
                 "':d=0.9:s=48000", 0.9),
     "land": ("aevalsrc='0.9*sin(2*PI*(95-35*t)*t)*exp(-28*t)+0.15*(2*random(0)-1)*exp(-90*t)':d=0.2:s=48000,"
              "lowpass=f=1800", 0.2),
+    # ── cenários (ações do mundo desenhado) ──
+    "thunder": ("anoisesrc=d=2.6:c=brown:a=1:r=48000:seed=7,lowpass=f=420,"
+                "afade=t=in:st=0:d=0.03,afade=t=out:st=0.25:d=2.35:curve=exp,volume=2.2", 2.6),
+    "rumble": ("anoisesrc=d=2.2:c=brown:a=1:r=48000:seed=19,lowpass=f=170,"
+               "afade=t=in:st=0:d=0.5:curve=exp,afade=t=out:st=0.9:d=1.3:curve=exp,volume=2.5", 2.2),
+    "applause": ("anoisesrc=d=2.4:c=white:a=0.5:r=48000:seed=3,tremolo=f=14:d=0.8,highpass=f=900,lowpass=f=6500,"
+                 "afade=t=in:st=0:d=0.25,afade=t=out:st=1.2:d=1.2", 2.4),
+    "zap": ("aevalsrc='0.35*sin(2*PI*(700+500*sin(2*PI*37*t))*t)*exp(-5*t)+0.2*(2*random(0)-1)*exp(-9*t)':d=0.55:s=48000,"
+            "highpass=f=300", 0.55),
+    "chime": ("aevalsrc='0.3*sin(2*PI*880*t)*exp(-3*t)+0.2*sin(2*PI*1320*t)*exp(-4*t)+0.12*sin(2*PI*2640*t)*exp(-6*t)"
+              "':d=1.6:s=48000", 1.6),
 }
 GAIN = {"whoosh": -4, "swish": -12, "riser": -8, "boom": -2, "hit": -6, "tick": -14, "pop": -9,  # dB, relativo à base
         "step": -5, "run_step": -6, "appear": -3, "fly": -9, "poof": -5, "boing": -5, "bubble": -6, "sparkle": -5,
-        "land": -7}
+        "land": -7, "thunder": -3, "rumble": -4, "applause": -8, "zap": -9, "chime": -8}
 GUIDE_SOUNDS = {"step", "run_step", "appear", "fly", "poof", "boing", "bubble", "sparkle", "land"}
-LOUD = {"whoosh", "boom", "hit", "riser", "pop", "swish"}
+LOUD = {"whoosh", "boom", "hit", "riser", "pop", "swish", "thunder", "rumble"}
 
 
 def library(log: Path) -> dict[str, Path]:
@@ -90,7 +101,7 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
     ev: list[tuple[int, str]] = []
     for k, (sc, t) in enumerate(zip(script.scenes, timeline)):
         v, t0, dur = sc.visual, t["start_ms"], t["dur_ms"]
-        bleed = (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo")
+        bleed = (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo", "set")
         if v.kind == "chapter":
             ev += [(max(0, t0 - 550), "riser"), (t0 + 450, "boom")]
         elif bleed:
@@ -104,6 +115,10 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
                 ev += [(round(t0 + j * dur / n - 350), "swish") for j in range(1, n)]
         elif k:
             ev.append((t0, "swish"))
+        if v.kind == "set":   # ações do cenário (a maçã que cai, o canhão, o raio...)
+            from studio.sets import sfx_events
+
+            ev += sfx_events(sc, t, words)
         if k == 0 and v.kind == "title":
             ev.append((t0 + 150, "boom"))
         if sc.say:   # ênfases: impacto nas datas/frases, whoosh nos nomes

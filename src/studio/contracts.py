@@ -184,7 +184,7 @@ class EditPlan(_Model):
 
 # ── plan/script.json (brief-to-video) ────────────────────────────────────────
 VisualKind = Literal["title", "kinetic", "bullets", "stat", "quote", "image", "compare",
-                     "chapter", "timeline", "chart", "map", "geo"]
+                     "chapter", "timeline", "chart", "map", "geo", "set"]
 
 
 class MapPoint(_Model):
@@ -261,6 +261,24 @@ class Say(_Model):
     hold: float = Field(1.6, ge=0.5, le=6)
 
 
+class SetEvent(_Model):
+    """Algo que acontece no cenário quando a palavra `at` é falada (ações de cada cenário: `studio sets`)."""
+    do: str = Field(description="ação do cenário (ex.: cair, disparar, escrever, destacar)")
+    at: str = Field("", description="palavra da narração que dispara (vazio = início + offset_s)")
+    offset_s: float = Field(0.6, ge=0, le=60, description="segundos depois do início da cena (quando `at` vazio)")
+    text: str = Field("", description="texto da ação, quando ela usa (frase no quadro, nome do planeta, placa, rótulo)")
+    spot: str = Field("", description="onde o boneco fica nesta ação (vazio = o que o cenário pede)")
+
+
+class SetScene(_Model):
+    """Cenário desenhado em camadas onde o boneco ATUA (templates/hyperframes/shared/sets/)."""
+    name: str = Field(description="cenário do catálogo (`studio sets`): macieira, sistema-solar, quadro-negro...")
+    events: list[SetEvent] = Field([], description="ações sincronizadas com a fala (1 a cada ~2–4 s)")
+    texts: list[str] = Field([], description="textos fixos do cenário (linhas do quadro, cartões, rótulos)")
+    start: str = Field("", description="ponto onde o boneco começa (vazio = padrão do cenário)")
+    camera: Literal["auto", "static", "push", "pull", "pan-left", "pan-right"] = "auto"
+
+
 class Visual(_Model):
     """O que aparece na cena. Campos usados por tipo:
     title: heading, text | kinetic: text (use *palavra* p/ destaque) | bullets: heading, items |
@@ -300,6 +318,7 @@ class Visual(_Model):
                                               "de ~3–4 s com fusão (ritmo de documentário)")
     backdrop: str | None = Field(None, description="wide, cenas de texto: foto de fundo escurecida (arquivo licenciado) "
                                                    "ou 'none'; vazio = automático (foto mais próxima do capítulo)")
+    set: SetScene | None = Field(None, description="kind set: cenário desenhado com ações por palavra e o boneco dentro")
     geo: GeoStep | None = Field(None, description="kind geo (formato map): câmera, alfinetes, rota, cartão, número. "
                                                   "heading = título-gancho no topo (*palavra* em destaque); "
                                                   "text = nota de rodapé (fonte)")
@@ -323,6 +342,8 @@ class Visual(_Model):
                     raise ValueError("map: pontos com lat/lon exigem `bbox` do mapa")
                 if not geo and (p.x is None or p.y is None):
                     raise ValueError(f"map: ponto '{p.label}' sem x/y nem lat/lon")
+        if self.kind == "set" and self.set is None:
+            raise ValueError("set: informe `set` (name do cenário e events)")
         if self.kind == "geo" and self.geo is None:
             raise ValueError("geo: informe `geo` (câmera, alfinetes, rota...)")
         if self.geo and len(self.geo.link) not in (0, 2):
@@ -347,6 +368,7 @@ class GuideBeat(_Model):
     to: Literal["top", "center", "left", "right"] = "center"
     place: Literal["", "left", "center", "right"] = Field("", description="anda até essa posição (caminhada automática)")
     point_to: Literal["", "show", "left", "right", "up"] = Field("", description="point: para onde aponta")
+    spot: str = Field("", description="cena set: anda até esse ponto do cenário (com profundidade)")
     sound: Literal["", "none", "appear", "poof", "boing", "bubble", "sparkle", "fly", "land"] = Field(
         "", description="som do boneco nesta ação: vazio = automático pela ação; none = mudo; ou um som específico")
 

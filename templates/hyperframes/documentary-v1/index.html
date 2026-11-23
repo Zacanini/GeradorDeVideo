@@ -24,6 +24,12 @@
     <script src="vendor/gsap.min.js"></script>
     <script src="video-data.js"></script>
     <script src="shared/guide.js"></script>
+    <link rel="stylesheet" href="shared/sets/sets.css" />
+    <script src="shared/sets/sets.js"></script>
+    <script src="shared/sets/sets-natureza.js"></script>
+    <script src="shared/sets/sets-ciencia.js"></script>
+    <script src="shared/sets/sets-historia.js"></script>
+    <script src="shared/sets/sets-sociedade.js"></script>
     <link rel="stylesheet" href="shared/look-cinema.css" />
     <style>
       :root {
@@ -239,6 +245,7 @@
       </div>
       <div id="backs" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="1"></div>
 <!--__CLIPS__-->
+      <div id="sets" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="19"></div>
       <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
       <div id="fxl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="6"><div id="grain"></div><div id="scr"></div><div id="vign"></div></div>
       <div id="chap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
@@ -246,7 +253,7 @@
       <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="5"></div>
       <div id="sayl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="9"><div class="saydim"></div><div class="sayflash"></div></div>
       <div id="finale" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="8"></div>
-      <div id="gwrap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="7"><svg id="guide"></svg><div id="gfx"></div></div>
+      <div id="gwrap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="7"><svg id="guide"></svg><div id="setfronts"></div><div id="gfx"></div></div>
     </div>
     <script>
       const V = window.__VIDEO__;
@@ -355,7 +362,7 @@
       });
 
       V.scenes.forEach((s, idx) => {
-        const bleed = (s.kind === "image" && s.layout !== "card") || s.kind === "map" || s.kind === "geo";
+        const bleed = (s.kind === "image" && s.layout !== "card") || s.kind === "map" || s.kind === "geo" || s.kind === "set";
         const sc = s.sceneEl = mk("div", "scene " + s.kind + (bleed ? " bleed" : ""), stage);
         const t0 = s.start, t1 = s.start + s.dur;
         const cue = (i, n) => (s.cues && s.cues[i] != null ? s.cues[i] : t0 + 0.5 + i * Math.max(0.5, (s.dur * 0.7) / n));
@@ -675,14 +682,16 @@
       const fin = Guide.finale(document.getElementById("finale"), V.finale, { outro: V.outro });
       const capEl = document.getElementById("caption"), backsEl = document.getElementById("backs");
       const lastS = V.scenes[V.scenes.length - 1] || {};
-      const dimOnly = (lastS.kind === "image" && lastS.layout !== "card") || lastS.kind === "map";   // imagem: escurece, não some
+      const dimOnly = (lastS.kind === "image" && lastS.layout !== "card") || lastS.kind === "map" || lastS.kind === "set";   // imagem: escurece, não some
+      const setsEl = document.getElementById("sets");
       const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - (dimOnly ? 0.6 : 1) * ou; capEl.style.opacity = 1 - ou;
-                                  backsEl.style.opacity = 1 - 0.5 * ou; };
+                                  backsEl.style.opacity = 1 - 0.5 * ou; setsEl.style.opacity = 1 - 0.6 * ou; };
       let drawGuide = null;
 
       // ── apresentador ───────────────────────────────────────────────────────────────────────────────────
       if (V.guide) {
         const HOME = { x: 90, y: 1045, s: 1.8 };
+        Sets.prepare(V, "wide");
         const beats = Guide.direct(V, { home: HOME, fmt, start: OFF === 0, offset: OFF, placeScale: 0.35,
                                         finalPlace: { x: 960, y: 1045, s: 2.5 },
                                         pointAt: { up: [900, 160], left: [0, 520], right: [1500, 480] } });
@@ -691,9 +700,13 @@
         window.__guideSounds = () => guide.sounds(D, OFF);
         drawGuide = (t) => guide.render(OFF + t);
       }
+      // cenários desenhados (cena set): montados depois do diretor, com a câmera aplicada também ao boneco
+      if (!V.guide) Sets.prepare(V, "wide");
+      const drawSets = Sets.mount(V, "wide", { tl, layer: document.getElementById("sets"),
+                                            front: document.getElementById("setfronts"), guideEl: document.getElementById("guide") });
       const clock = { t: 0 };
       tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none",
-                                   onUpdate: () => { drawFinale(clock.t); if (drawGuide) drawGuide(clock.t); } }, 0);
+                                   onUpdate: () => { drawSets(clock.t); drawFinale(clock.t); if (drawGuide) drawGuide(clock.t); } }, 0);
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;
