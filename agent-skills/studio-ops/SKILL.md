@@ -28,6 +28,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
 | `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
 | `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |
+| `.\studio geo pull [--tiles B1,C1]` | Mapa de satélite NASA (500 m/px, blocos de 90°) + Natural Earth em `/models/geo` | rede: ~160 MB (já baixado: B1, C1) |
 | `.\studio compare <slug> [--clip id]` | Vídeo antes/depois lado a lado → `output/<clip>_antes_depois.mp4` | ~10 s por clip |
 | `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
 | `.\studio models list` / `models pull <nome>` | Modelos locais / download (rede: **pedir aprovação**) | GBs |
@@ -105,8 +106,28 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
 - Visual: `"images": [...]` numa cena `image` full vira vários planos de ~3–4 s (ritmo; use 2–3 fotos por fala longa).
   Cenas de texto ganham foto escurecida de fundo automaticamente (`"backdrops": "auto"`); force com
   `"backdrop": "<arquivo>"` ou desligue com `"backdrop": "none"`. Efeitos sonoros: `"sfx": true`, `"sfx_db": -16`.
-- Vozes: `.\studio voices test <slug> [--voices kokoro:pm_alex,chatterbox:padrao,qwen:Ryan]` gera amostras cegas em
-  `previews/vozes/` (+ `gabarito.json` com tempo de geração). Chatterbox/Qwen são ~11–15× mais lentos que o tempo real.
+- Vozes: `.\studio voices test <slug> [--voices kokoro:pm_alex,qwen:Ryan]` gera amostras cegas em
+  `previews/vozes/` (+ `gabarito.json` com tempo de geração). Qwen é ~14× mais lento que o tempo real.
+
+## Formato mapa (short vertical "câmera sobre o mapa")
+
+Para história, geografia, política, notícias: `"format": "map"` (template `map-v1`, 1080x1920). A câmera voa sobre um
+mapa de satélite escuro; rota tracejada com veículo na ponta, alfinetes com nome + LAT/LON, cartões com imagem,
+etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption_style": "none"`); narração rápida
+(`"speed": 1.1`), ~60–120 s, uma cena por parada/fato.
+- Roteiro: `"region": [oeste, sul, leste, norte]` (cobre todos os lugares; o studio estica na vertical),
+  `"places": {"Roma": {"lat": 41.9, "lon": 12.5, "label": "opcional", "side": "auto|left|right"}}`,
+  `"vehicle": "ship|plane|army|dot|none"`. Todas as cenas são `{"kind": "geo", "heading": "gancho com *destaque*"
+  (só na 1ª), "text": "nota de fonte (rodapé)", "geo": {...}}`.
+- `geo`: `pins` (entram quando o nome é falado: escreva o nome igual na narração), `route` (lugares ou `"@lat,lon"`
+  para contornar terra/costa; continua de onde a anterior parou), `follow` (câmera segue a ponta; `false` = enquadra
+  a rota toda), `look` + `span_km` (enquadrar lugares; largura da vista em km), `link` `[a, b]` + `tag` (linha
+  pontilhada + etiqueta, ex.: distância), `card` + `card_at` (imagem num cartão), `counter` + `counter_sub`
+  ("20 ANOS", conta a partir do anterior), `outline` (mares: `"mediterraneo"` ou nomes em inglês do Natural Earth;
+  com `"outline_kind": "country"`, países), `fill` (países pintados de amarelo), `clear` (apaga rotas antigas).
+- Cobertura: blocos B1 (Atlântico Norte/Europa ocidental, lon −90..0) e C1 (Europa/África do Norte/Ásia ocidental,
+  lon 0..90), só hemisfério norte. Outras regiões (Brasil = B2, EUA = A1, Ásia = D1): `geo pull --tiles` (rede: pedir).
+- Revise com `storyboard` (1 quadro por cena) antes do `produce`. Matemática ("câmera sobre números") é o próximo passo.
 
 ## Acabamento (Fase 2)
 

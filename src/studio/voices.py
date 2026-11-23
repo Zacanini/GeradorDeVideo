@@ -2,7 +2,6 @@
 
 Motores:
 - kokoro      (venv principal, ~82M parâmetros, rápido, PT-BR travado)
-- chatterbox  (venv /opt/tts/chatterbox, Chatterbox Multilingual V3 pt-br, 0,5B)
 - qwen        (venv /opt/tts/qwen, Qwen3-TTS 0.6B CustomVoice)
 
 Saída: `previews/vozes/<letra>.m4a` com volume igualado (-16 LUFS) e `previews/vozes/gabarito.json`
@@ -23,13 +22,12 @@ from studio.project import Project, StudioError
 
 WORKERS = Path(__file__).parent / "tts_workers"
 ENGINES = {
-    "chatterbox": ("/opt/tts/chatterbox/bin/python", "chatterbox_worker.py"),
     "qwen": ("/opt/tts/qwen/bin/python", "qwen_worker.py"),
 }
 DEFAULT_TEXT = ("Por quase quinhentos anos, Roma dominou o mundo mediterrâneo. Mas, no ano de quatrocentos e setenta "
                 "e seis, o último imperador do Ocidente perdeu o trono. Como um império tão poderoso chegou ao fim? "
                 "Em quatrocentos e dez, os visigodos, liderados por Alarico, entraram em Roma.")
-DEFAULT_VOICES = ["kokoro:pm_alex", "kokoro:pf_dora", "chatterbox:padrao", "qwen:Ryan", "qwen:Serena"]
+DEFAULT_VOICES = ["kokoro:pm_alex", "kokoro:pf_dora", "qwen:Ryan", "qwen:Serena"]
 
 
 def run_worker(engine: str, spec: dict, work: Path, log: Path) -> list[dict]:
@@ -47,19 +45,7 @@ def run_worker(engine: str, spec: dict, work: Path, log: Path) -> list[dict]:
     return lines
 
 
-CLONE = {"clone": {"exaggeration": 0.5, "cfg_weight": 0.5}, "clone-exp": {"exaggeration": 0.7, "cfg_weight": 0.35}}
-
-
-def prepare_ref(src: Path, start_ms: int, end_ms: int, out: Path, log: Path) -> Path:
-    """Trecho de referência para clonar: mono 24 kHz, sem graves de música, ruído atenuado, volume padrão."""
-    run_ffmpeg(["-ss", f"{start_ms / 1000:.3f}", "-to", f"{end_ms / 1000:.3f}", "-i", str(src),
-                "-af", "highpass=f=80,afftdn=nr=10:nf=-40,loudnorm=I=-20:TP=-2,aresample=24000",
-                "-ac", "1", "-c:a", "pcm_s16le", str(out)], log)
-    return out
-
-
-def voice_test(slug: str, text: str = DEFAULT_TEXT, voices: list[str] | None = None,
-               ref: Path | None = None) -> dict:
+def voice_test(slug: str, text: str = DEFAULT_TEXT, voices: list[str] | None = None) -> dict:
     project = Project(slug).require()
     voices = voices or DEFAULT_VOICES
     out_dir = project.path("previews", "vozes")
@@ -87,12 +73,8 @@ def voice_test(slug: str, text: str = DEFAULT_TEXT, voices: list[str] | None = N
                 raw[f"kokoro:{n}"] = {"wav": wav, "seconds": round(time.monotonic() - t0, 1), "load_s": 0}
             continue
         jobs = [{"text": text, "out": str(work / f"{eng}_{n}.wav"),
-                 **({"speaker": n} if eng == "qwen" else {}), **CLONE.get(n, {})} for n in names]
+                 **({"speaker": n} if eng == "qwen" else {})} for n in names]
         spec = {"jobs": jobs}
-        if any(n in CLONE for n in names):
-            if not ref:
-                raise StudioError("vozes clone exigem --ref (trecho de referência)")
-            spec["ref"] = str(ref)
         t0 = time.monotonic()
         lines = run_worker(eng, spec, work, log)
         load = next((x["seconds"] for x in lines if x.get("event") == "loaded"), None)

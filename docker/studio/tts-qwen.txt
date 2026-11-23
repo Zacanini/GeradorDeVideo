@@ -1,5 +1,5 @@
 # Venv isolado /opt/tts/qwen: Qwen3-TTS (Alibaba, Apache-2.0), PyTorch só CPU.
-# qwen-tts fixa transformers==4.57.3 (incompatível com o Chatterbox): por isso um venv próprio.
+# qwen-tts fixa transformers==4.57.3 (incompatível com o venv principal): por isso um venv próprio.
 torch==2.8.0+cpu
 torchaudio==2.8.0+cpu
 qwen-tts==0.1.1

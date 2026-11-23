@@ -1,0 +1,100 @@
+import struct
+
+import pytest
+
+from studio import geo, mapform
+from studio.contracts import Script
+from studio.project import StudioError
+
+
+def _script(**kw):
+    base = {
+        "project": "t", "title": "T", "format": "map", "region": [-7, 33, 20, 48],
+        "places": {"Roma": {"lat": 41.9, "lon": 12.5}, "Cartago": {"lat": 36.85, "lon": 10.32}},
+        "scenes": [{"id": "a", "narration": "Roma e Cartago.",
+                    "visual": {"kind": "geo", "heading": "Por que *Roma*?",
+                               "geo": {"pins": ["Roma", "Cartago"], "link": ["Cartago", "Roma"], "tag": "600 KM"}}}],
+    }
+    base.update(kw)
+    return Script.model_validate(base)
+
+
+def test_geo_visual_requires_geo():
+    with pytest.raises(ValueError):
+        Script.model_validate({"project": "t", "title": "T", "format": "map", "scenes": [
+            {"id": "a", "narration": "x", "visual": {"kind": "geo"}}]})
+
+
+def test_link_needs_two_places():
+    with pytest.raises(ValueError):
+        _script(scenes=[{"id": "a", "narration": "x", "visual": {"kind": "geo", "geo": {"link": ["Roma"]}}}])
+
+
+def test_check_unknown_place_and_region():
+    mapform.check(_script())
+    bad = _script(scenes=[{"id": "a", "narration": "x", "visual": {"kind": "geo", "geo": {"pins": ["Atenas"]}}}])
+    with pytest.raises(StudioError, match="Atenas"):
+        mapform.check(bad)
+    with pytest.raises(StudioError, match="fora"):
+        mapform.check(_script(places={"Rio": {"lat": -22.9, "lon": -43.2}}))
+    with pytest.raises(StudioError, match="region"):
+        mapform.check(_script(region=None))
+
+
+def test_waypoints_parse():
+    s = _script()
+    assert mapform._latlon(s, "@44.5,7.25") == (44.5, 7.25)
+    assert mapform._latlon(s, "Roma") == (41.9, 12.5)
+    with pytest.raises(StudioError):
+        mapform._latlon(s, "@abc")
+
+
+def test_tall_region_fits_vertical_frame():
+    w, s, e, n = mapform.tall_region((-7, 33, 20, 48), have_south=False)
+    assert (w, e) == (-7, 20)
+    fr = geo.Frame((w, s, e, n), 240)
+    assert fr.height >= fr.width * 1920 / 1080 - 2
+    # sem blocos do hemisfério sul, não passa do equador
+    _, s2, _, _ = mapform.tall_region((-10, 2, 40, 10), have_south=False)
+    assert s2 >= 0.5
+    # região já alta fica igual
+    assert mapform.tall_region((10, 30, 12, 50), have_south=False) == (10, 30, 12, 50)
+
+
+def test_frame_projection():
+    fr = geo.Frame((0, 30, 10, 50), 100)
+    assert fr.xy(0, 50) == (0, 0)
+    x, y = fr.xy(10, 30)
+    assert y == pytest.approx(2000) and x == pytest.approx(10 * fr.k * 100)
+
+
+def test_read_shapes_minimal(tmp_path, monkeypatch):
+    # um polígono (tipo 5) com 4 pontos + dbf com um campo NAME
+    pts = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0)]
+    rec = struct.pack("<i4d2i", 5, 0, 0, 1, 1, 1, len(pts)) + struct.pack("<i", 0) \
+        + b"".join(struct.pack("<2d", *p) for p in pts)
+    shp = b"\0" * 100 + struct.pack(">II", 1, len(rec) // 2) + rec
+    d = tmp_path / "land"
+    d.mkdir()
+    (d / "data.shp").write_bytes(shp)
+    field = b"NAME".ljust(11, b"\0") + b"C" + b"\0" * 4 + bytes([10]) + b"\0" * 15
+    hlen = 32 + 32 + 1
+    dbf = struct.pack("<4BIHH", 3, 0, 0, 0, 1, hlen, 11) + b"\0" * 20 + field + b"\x0d" + b" " + b"Ilha".ljust(10)
+    (d / "data.dbf").write_bytes(dbf)
+    monkeypatch.setattr(geo, "GEO_DIR", tmp_path)
+    [(attrs, rings)] = geo.read_shapes("land")
+    assert attrs["NAME"] == "Ilha"
+    assert rings == [pts]
+
+
+def test_sfx_events_from_data():
+    data = {"scenes": [
+        {"start": 0.0, "look": [[1, 1]], "span": None, "route": [], "pins": [{"cue": 0.5}], "counter": "",
+         "heading": "x"},
+        {"start": 3.0, "look": [], "span": None, "route": [[0, 0], [1, 1]], "pins": [], "counter": "20 ANOS",
+         "heading": "", "card": "a.jpg", "card_cue": 4.0},
+    ]}
+    ev = mapform.sfx_events(_script(), data)
+    kinds = [k for _, k in ev]
+    assert ("whoosh" in kinds) and ("tick" in kinds) and ("swish" in kinds) and ("hit" in kinds) and ("boom" in kinds)
+    assert ev == sorted(ev)

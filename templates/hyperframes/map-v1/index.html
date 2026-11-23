@@ -1,0 +1,334 @@
+<!doctype html>
+<!--
+  map-v1: short vertical (1080x1920) com câmera voando sobre mapa de satélite (formato "map", ADR-042).
+  - assets/map_full.jpg (detalhe) e assets/map_low.jpg (visão geral): mapa base da região, gerado pelo studio
+  - video-data.js: window.__VIDEO__ = {
+      duration, vehicle (ship|plane|army|dot|none), map: {w, h, low, kmpx}, outlines: {chave: [caminhos SVG]},
+      scenes: [{ id, start, dur, heading, note, look: [[x,y]], span (px do mapa) | null, follow, clear,
+                 pins: [{label, xy, lat, lon, side, cue}], route: [[x,y]], link: [[x,y],[x,y]], tag,
+                 card, card_at, card_cue, counter, counter_sub, outline, fill }] }
+  Coordenadas em pixels do mapa base. Tudo é função do tempo (render(t)), sem estado: qualquer quadro é reprodutível.
+  Sem áudio aqui: o studio mixa narração + efeitos e junta depois.
+-->
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="vendor/gsap.min.js"></script>
+    <script src="video-data.js"></script>
+    <style>
+      :root { --accent: #ffcf2e; --ink: #ffffff; --sea: #05070f;
+              --cond: "Noto Sans", "DejaVu Sans", sans-serif; --mono: "DejaVu Sans Mono", "Liberation Mono", monospace; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--sea); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sea); }
+      #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+      #world img { position: absolute; left: 0; top: 0; display: block; }
+      #vign { position: absolute; inset: 0; pointer-events: none;
+              background: radial-gradient(120% 75% at 50% 50%, transparent 55%, rgba(0,0,0,0.55)),
+                          linear-gradient(rgba(0,0,0,0.35), transparent 22%, transparent 80%, rgba(0,0,0,0.35)); }
+      svg.layer { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+      #routes path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 20 13; }
+      #routes { filter: drop-shadow(0 0 6px rgba(255,255,255,0.55)); }
+      #links path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 11; }
+      .ol { fill: none; stroke: #fff; stroke-width: 5; stroke-linejoin: round; }
+      #outl { filter: drop-shadow(0 0 10px rgba(255,255,255,0.8)); }
+      .fl { fill: rgba(255, 207, 46, 0.32); stroke: var(--accent); stroke-width: 3; }
+      .ring { fill: rgba(5,7,15,0.35); stroke: #fff; stroke-width: 3.5; }
+
+      .pin { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+      .pin .name { position: absolute; bottom: 8px; white-space: nowrap; color: var(--ink); font-family: var(--cond);
+                   font-stretch: condensed; font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: 0.01em;
+                   text-shadow: 0 2px 10px rgba(0,0,0,0.85); }
+      .pin .uline { position: absolute; top: -1px; height: 3px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,0.6); }
+      .pin .coord { position: absolute; top: 10px; white-space: nowrap; color: rgba(255,255,255,0.85);
+                    font-family: var(--mono); font-size: 15px; letter-spacing: 0.04em; text-shadow: 0 1px 4px #000; }
+      .pin.r .name, .pin.r .coord { left: 22px; }
+      .pin.l .name, .pin.l .coord { right: 22px; text-align: right; }
+
+      .card { position: absolute; left: 0; top: 0; width: 470px; height: 340px; opacity: 0; }
+      .card .box { position: absolute; inset: 0; border: 5px solid #fff; border-radius: 18px; overflow: hidden;
+                   box-shadow: 0 14px 40px rgba(0,0,0,0.65); background: #111; }
+      .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .stem { position: absolute; width: 3px; background: #fff; opacity: 0; box-shadow: 0 0 6px rgba(0,0,0,0.6); }
+
+      .tag { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; background: var(--accent);
+             color: #111; font-family: var(--cond); font-stretch: condensed; font-weight: 800; font-size: 38px;
+             line-height: 1; padding: 12px 20px 10px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
+
+      .vehicle { position: absolute; left: 0; top: 0; width: 64px; height: 64px; opacity: 0; }
+      .vehicle svg { width: 64px; height: 64px; overflow: visible; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7)); }
+
+      .heading { position: absolute; left: 70px; right: 70px; top: 230px; text-align: center; opacity: 0;
+                 color: var(--ink); font-family: var(--cond); font-stretch: condensed; font-weight: 900; font-size: 96px;
+                 line-height: 1.02; text-transform: uppercase; text-shadow: 0 4px 18px rgba(0,0,0,0.8); }
+      .heading .hl { background: var(--accent); color: #111; padding: 0 14px; border-radius: 12px; text-shadow: none;
+                     box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+      .note { position: absolute; left: 140px; right: 140px; top: 1540px; text-align: center; opacity: 0;
+              color: rgba(255,255,255,0.8); font-family: var(--mono); font-size: 18px; line-height: 1.45;
+              text-shadow: 0 1px 4px #000; }
+      .counter { position: absolute; left: 0; right: 0; top: 250px; text-align: center; opacity: 0; color: var(--ink);
+                 text-shadow: 0 4px 18px rgba(0,0,0,0.85); }
+      .counter .big { font-family: var(--cond); font-stretch: condensed; font-weight: 900; font-size: 150px; line-height: 1; }
+      .counter .sub { font-family: var(--mono); font-size: 26px; letter-spacing: 0.12em; margin-top: 10px;
+                      text-transform: uppercase; opacity: 0.9; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+      <div id="mapl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0">
+        <div id="world"><img id="low" src="assets/map_low.jpg" alt="" /><img id="full" src="assets/map_full.jpg" alt="" /></div>
+        <svg id="mapsvg" class="layer"><g id="mapg"><g id="fills"></g><g id="outl"></g></g></svg>
+        <div id="vign"></div>
+      </div>
+      <div id="ovl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="1">
+        <svg id="lines" class="layer"><g id="links"></g><g id="routes"></g><g id="rings"></g></svg>
+        <div id="html"></div>
+      </div>
+    </div>
+    <script>
+      const V = window.__VIDEO__, D = V.duration, M = V.map, S = V.scenes;
+      const SW = 1080, SH = 1920, NS = "http://www.w3.org/2000/svg";
+      const $ = (id) => document.getElementById(id);
+      const html = $("html");
+      $("full").style.width = M.w + "px"; $("full").style.height = M.h + "px";
+      $("low").style.width = M.w + "px"; $("low").style.height = M.h + "px";
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, u) => a + (b - a) * u;
+      const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+      const back = (u) => { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+      const win = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a), 0, 1);
+      const km = (k) => k / M.kmpx;
+      const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; (parent || html).appendChild(e); return e; };
+      const sel = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+      // ── geometria: rotas suavizadas (Catmull-Rom) com comprimento acumulado ─────────────────────────────────
+      function smooth(pts) {
+        if (pts.length < 3) return pts.slice();
+        const out = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+          const n = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 6));
+          for (let j = 0; j < n; j++) {
+            const u = j / n, u2 = u * u, u3 = u2 * u;
+            out.push([0, 1].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2
+                                               + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3)));
+          }
+        }
+        out.push(pts[pts.length - 1]);
+        return out;
+      }
+      function measure(pts) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return L; }
+      function prefix(r, p) {  // pontos até a fração p do comprimento + ponta + direção
+        const target = p * r.L[r.L.length - 1], out = [r.pts[0]];
+        let i = 1;
+        while (i < r.pts.length && r.L[i] <= target) { out.push(r.pts[i]); i++; }
+        let head = r.pts[r.pts.length - 1], dir = [1, 0];
+        if (i < r.pts.length) {
+          const a = r.pts[i - 1], b = r.pts[i], u = (target - r.L[i - 1]) / Math.max(1e-6, r.L[i] - r.L[i - 1]);
+          head = [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]; out.push(head); dir = [b[0] - a[0], b[1] - a[1]];
+        } else if (r.pts.length > 1) { const a = r.pts[r.pts.length - 2]; dir = [head[0] - a[0], head[1] - a[1]]; }
+        return { pts: out, head, dir };
+      }
+
+      // ── preparação por cena ─────────────────────────────────────────────────────────────────────────────────
+      const FOLLOW_SPAN = km(700), MIN_SPAN = SW / 1.6, MAX_SPAN = Math.min(M.w, M.h * SW / SH);
+      function bboxOf(pts) { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+      function fit(pts, span) {
+        const b = bboxOf(pts), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+        const need = Math.max((b[2] - b[0]) * 1.45, (b[3] - b[1]) * 1.45 * SW / SH, km(220));
+        return { x: cx, y: cy, s: span || need };
+      }
+      S.forEach((s, i) => {
+        s.end = s.start + s.dur;
+        if (s.route.length > 1) {
+          const pts = smooth(s.route);
+          s.r = { pts, L: measure(pts), t0: s.start + 0.2, t1: s.start + clamp(s.dur * 0.8, 1.0, s.dur - 0.2), scene: i };
+        }
+        if (s.look.length) s.cam = fit(s.look, s.span);
+        else if (s.r && !s.follow) s.cam = fit(s.route, s.span);
+        else if (!s.r && s.pins.length) s.cam = fit(s.pins.map((p) => p.xy), s.span || (s.pins.length === 1 ? FOLLOW_SPAN : null));
+        else if (!s.r && s.link.length) s.cam = fit(s.link, s.span);
+      });
+      function camClamp(c) {
+        const s = clamp(c.s, MIN_SPAN, MAX_SPAN), hw = s / 2, hh = s * SH / SW / 2;
+        return { x: clamp(c.x, hw, M.w - hw), y: clamp(c.y, hh, M.h - hh), s };
+      }
+      const endCam = [];
+      function own(i, t) {  // câmera da cena i sem a transição de entrada
+        const s = S[i];
+        if (s.cam) return s.cam;
+        if (s.r && s.follow) { const h = prefix(s.r, win(t, s.r.t0, s.r.t1)).head; return { x: h[0], y: h[1], s: s.span || FOLLOW_SPAN }; }
+        return i ? endCam[i - 1] : { x: M.w / 2, y: M.h / 2, s: MAX_SPAN };
+      }
+      function fly(a, b, u) {
+        const la = Math.log(a.s), lb = Math.log(b.s), d = Math.hypot(b.x - a.x, b.y - a.y);
+        const base = Math.exp(lerp(la, lb, u)), mid = Math.exp((la + lb) / 2), peak = d * 1.15;
+        const s = base + Math.max(0, peak - mid) * Math.sin(Math.PI * u);
+        return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), s };
+      }
+      function camAt(i, t) {
+        const s = S[i], cur = camClamp(own(i, t));
+        if (!i) return cur;
+        const prev = endCam[i - 1], tr = Math.min(1.3, s.dur * 0.45), u = win(t, s.start, s.start + tr);
+        return u >= 1 ? cur : camClamp(fly(prev, cur, ease(u)));
+      }
+      S.forEach((s, i) => { endCam[i] = camAt(i, s.end); });
+
+      // ── elementos ───────────────────────────────────────────────────────────────────────────────────────────
+      const ICONS = {
+        ship: '<svg viewBox="-32 -32 64 64"><path d="M-22 6 L22 6 L14 18 L-15 18 Z" fill="#e0262b" stroke="#fff" stroke-width="2.5"/><path d="M-2 4 L-2 -26 L18 2 Z" fill="#fff"/><path d="M-5 4 L-5 -18 L-19 2 Z" fill="#f2f2f2"/></svg>',
+        plane: '<svg viewBox="-32 -32 64 64"><path d="M28 0 L-6 -6 L-14 -26 L-20 -26 L-14 -5 L-26 -4 L-30 -12 L-34 -12 L-32 0 L-34 12 L-30 12 L-26 4 L-14 5 L-20 26 L-14 26 L-6 6 Z" fill="#fff" stroke="#e0262b" stroke-width="2"/></svg>',
+        army: '<svg viewBox="-32 -32 64 64"><path d="M-24 -12 L8 -12 L8 -24 L30 0 L8 24 L8 12 L-24 12 Z" fill="#e0262b" stroke="#fff" stroke-width="3"/></svg>',
+        dot: '<svg viewBox="-32 -32 64 64"><circle r="12" fill="#e0262b" stroke="#fff" stroke-width="4"/></svg>',
+      };
+      const veh = el("div", "vehicle"); veh.innerHTML = ICONS[V.vehicle] || "";
+      const rotates = V.vehicle === "plane" || V.vehicle === "army";
+
+      S.forEach((s) => {
+        if (s.r) s.r.path = sel("path", {}, $("routes"));
+        s.pins.forEach((p) => {
+          p.ring = sel("circle", { r: 11, class: "ring", opacity: 0 }, $("rings"));
+          p.el = el("div", "pin");
+          p.el.innerHTML = '<div class="name"></div><div class="uline"></div><div class="coord"></div>';
+          p.el.querySelector(".name").textContent = p.label;
+          p.el.querySelector(".coord").textContent = "LAT " + p.lat.toFixed(4) + " · LON " + p.lon.toFixed(4);
+        });
+        if (s.link.length === 2) s.linkPath = sel("path", {}, $("links"));
+        if (s.tag) { s.tagEl = el("div", "tag"); s.tagEl.textContent = s.tag; }
+        if (s.card) {
+          s.stem = el("div", "stem");
+          s.cardEl = el("div", "card"); s.cardEl.innerHTML = '<div class="box"><img alt="" /></div>';
+          s.cardEl.querySelector("img").src = s.card;
+        }
+        if (s.heading) {
+          s.hEl = el("div", "heading");
+          s.heading.split(/(\*[^*]+\*)/).forEach((part) => {
+            if (!part) return;
+            const sp = document.createElement("span");
+            if (part.startsWith("*")) { sp.className = "hl"; sp.textContent = part.slice(1, -1); } else sp.textContent = part;
+            s.hEl.appendChild(sp);
+          });
+        }
+        if (s.note) { s.nEl = el("div", "note"); s.nEl.textContent = s.note; }
+        if (s.counter) {
+          s.cEl = el("div", "counter"); s.cEl.innerHTML = '<div class="big"></div><div class="sub"></div>';
+          s.cEl.querySelector(".sub").textContent = s.counter_sub || "";
+        }
+        ["outline", "fill"].forEach((k) => {
+          if (!s[k]) return;
+          const g = sel("g", { opacity: 0 }, k === "outline" ? $("outl") : $("fills"));
+          (V.outlines[s[k]] || []).forEach((d) => sel("path", { d, class: k === "outline" ? "ol" : "fl", "vector-effect": "non-scaling-stroke", pathLength: 1 }, g));
+          s[k + "G"] = g;
+        });
+      });
+      // contador: conta a partir do número anterior
+      let lastNum = 0;
+      S.forEach((s) => { const m = /^(\d+)(.*)$/.exec(s.counter || ""); if (m) { s.cFrom = lastNum; s.cTo = +m[1]; s.cRest = m[2]; lastNum = s.cTo; } });
+
+      // ── render(t): tudo a partir do tempo ───────────────────────────────────────────────────────────────────
+      function sceneAt(t) { let i = 0; while (i < S.length - 1 && t >= S[i + 1].start) i++; return i; }
+      function fadeWin(t, a, b, fi, fo) { return Math.min(win(t, a, a + fi), 1 - win(t, b - fo, b)); }
+      function render(t) {
+        const i = sceneAt(t), c = camAt(i, t), k = SW / c.s, tx = SW / 2 - c.x * k, ty = SH / 2 - c.y * k;
+        const P = (p) => [p[0] * k + tx, p[1] * k + ty];
+        $("world").style.transform = "translate(" + tx + "px," + ty + "px) scale(" + k + ")";
+        const useLow = k < M.low * 1.3;
+        $("low").style.visibility = useLow ? "visible" : "hidden";
+        $("full").style.visibility = useLow ? "hidden" : "visible";
+        $("mapg").setAttribute("transform", "matrix(" + k + ",0,0," + k + "," + tx + "," + ty + ")");
+
+        // rotas: anteriores mais apagadas; `clear` some com as antigas
+        let clearAt = -1; for (let j = 0; j <= i; j++) if (S[j].clear) clearAt = j;
+        let lastR = null;
+        S.forEach((s, j) => {
+          if (!s.r) return;
+          if (j > i || j < clearAt) { s.r.path.setAttribute("d", ""); return; }
+          const pr = prefix(s.r, win(t, s.r.t0, s.r.t1));
+          s.r.path.setAttribute("d", "M" + pr.pts.map((p) => P(p).map((v) => v.toFixed(1)).join(",")).join("L"));
+          s.r.path.setAttribute("opacity", j === i ? 1 : 0.5);
+          lastR = pr;
+        });
+        if (lastR && V.vehicle !== "none") {
+          const h = P(lastR.head);
+          let tr = "translate(" + (h[0] - 32) + "px," + (h[1] - 42) + "px)";
+          if (rotates) tr = "translate(" + (h[0] - 32) + "px," + (h[1] - 32) + "px) rotate(" + Math.atan2(lastR.dir[1], lastR.dir[0]) + "rad)";
+          else if (lastR.dir[0] < 0) tr += " scaleX(-1)";
+          veh.style.transform = tr; veh.style.opacity = 1;
+        } else veh.style.opacity = 0;
+
+        // alfinetes: anel fica; rótulo vive da fala do nome até o fim da cena
+        S.forEach((s, j) => s.pins.forEach((p) => {
+          const q = P(p.xy), on = t >= p.cue && j <= i;
+          p.ring.setAttribute("cx", q[0]); p.ring.setAttribute("cy", q[1]);
+          p.ring.setAttribute("opacity", on ? Math.min(1, (t - p.cue) / 0.2) : 0);
+          const a = j === i ? fadeWin(t, p.cue, s.end + 0.25, 0.25, 0.3) : (j === i - 1 ? 1 - win(t, s.end, s.end + 0.3) : 0);
+          if (a <= 0) { p.el.style.opacity = 0; return; }
+          const right = p.side === "right" || (p.side === "auto" && q[0] < SW * 0.62);
+          p.el.className = "pin " + (right ? "r" : "l");
+          const nm = p.el.querySelector(".name"), ul = p.el.querySelector(".uline");
+          const w = nm.offsetWidth + 22;
+          ul.style.left = right ? "0px" : -w + "px"; ul.style.width = w * ease(win(t, p.cue, p.cue + 0.35)) + "px";
+          if (!right) { ul.style.left = (-w * ease(win(t, p.cue, p.cue + 0.35))) + "px"; }
+          p.el.style.transform = "translate(" + q[0] + "px," + q[1] + "px)";
+          p.el.style.opacity = a;
+        }));
+
+        S.forEach((s, j) => {
+          const live = j === i || (j === i - 1 && t < s.end + 0.3);
+          // link pontilhado + etiqueta
+          if (s.linkPath) {
+            const a = P(s.link[0]), b = P(s.link[1]), u = ease(win(t, s.start + 0.5, s.start + 1.2));
+            const vis = live ? fadeWin(t, s.start, s.end + 0.3, 0.01, 0.3) : 0;
+            s.linkPath.setAttribute("d", "M" + a.join(",") + "L" + [lerp(a[0], b[0], u), lerp(a[1], b[1], u)].join(","));
+            s.linkPath.setAttribute("opacity", vis);
+          }
+          if (s.tagEl) {
+            const mid = s.link.length === 2 ? P([(s.link[0][0] + s.link[1][0]) / 2, (s.link[0][1] + s.link[1][1]) / 2])
+                      : s.r ? P(s.r.pts[Math.floor(s.r.pts.length / 2)]) : [SW / 2, SH / 2];
+            const u = win(t, s.start + 1.0, s.start + 1.35);
+            s.tagEl.style.opacity = live ? Math.min(u, 1 - win(t, s.end - 0.25, s.end)) : 0;
+            s.tagEl.style.transform = "translate(" + (mid[0] - s.tagEl.offsetWidth / 2) + "px," + (mid[1] - s.tagEl.offsetHeight / 2) + "px) scale(" + (0.7 + 0.3 * back(u)) + ")";
+          }
+          // cartão com haste
+          if (s.cardEl) {
+            const q = P(s.card_at), below = q[1] < 700, u = win(t, s.card_cue, s.card_cue + 0.4);
+            const a = j === i ? Math.min(u, 1 - win(t, s.end - 0.3, s.end)) : 0;
+            const cw = 470, ch = 340, gap = 95;
+            const x = clamp(q[0] - cw / 2, 40, SW - cw - 40), y = below ? q[1] + gap : q[1] - gap - ch;
+            s.cardEl.style.opacity = a;
+            s.cardEl.style.transform = "translate(" + x + "px," + y + "px) scale(" + (0.6 + 0.4 * back(u)) + ")";
+            s.cardEl.style.transformOrigin = (q[0] - x) + "px " + (below ? 0 : ch) + "px";
+            s.stem.style.opacity = a;
+            s.stem.style.left = (q[0] - 1.5) + "px";
+            s.stem.style.top = (below ? q[1] + 12 : y + ch) + "px";
+            s.stem.style.height = Math.max(0, gap - 12) * ease(u) + "px";
+          }
+          if (s.hEl) { const u = win(t, s.start, s.start + 0.4); s.hEl.style.opacity = j === i ? Math.min(u, 1 - win(t, s.end - 0.3, s.end)) : 0; s.hEl.style.transform = "translateY(" + (1 - ease(u)) * 30 + "px)"; }
+          if (s.nEl) s.nEl.style.opacity = j === i ? 0.9 * fadeWin(t, s.start + 0.3, s.end, 0.4, 0.3) : 0;
+          if (s.cEl) {
+            const u = win(t, s.start, s.start + 0.35);
+            s.cEl.style.opacity = j === i ? Math.min(u, 1 - win(t, s.end - 0.3, s.end)) : 0;
+            s.cEl.style.transform = "scale(" + (0.8 + 0.2 * back(u)) + ")";
+            const big = s.cEl.querySelector(".big");
+            big.textContent = s.cTo !== undefined ? Math.round(lerp(s.cFrom, s.cTo, ease(win(t, s.start + 0.1, s.start + 1.0)))) + s.cRest : s.counter;
+          }
+          if (s.outlineG) {
+            const u = ease(win(t, s.start + 0.3, s.start + 2.0));
+            s.outlineG.setAttribute("opacity", j <= i ? 1 : 0);
+            s.outlineG.querySelectorAll("path").forEach((p) => { p.style.strokeDasharray = "1 1"; p.style.strokeDashoffset = String(1 - u); });
+          }
+          if (s.fillG) s.fillG.setAttribute("opacity", j === i ? win(t, s.start + 0.2, s.start + 0.8) * (1 - win(t, s.end - 0.3, s.end)) : 0);
+        });
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => render(clock.t) }, 0);
+      render(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

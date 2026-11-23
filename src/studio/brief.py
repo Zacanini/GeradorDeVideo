@@ -69,6 +69,12 @@ def load_script(project: Project) -> Script:
         bad = sorted({sc.visual.kind for sc in script.scenes if sc.visual.kind in WIDE_KINDS})
         if bad:
             raise StudioError(f"tipos só disponíveis no formato wide: {', '.join(bad)} (use \"format\": \"wide\")")
+    if script.format == "map":
+        from studio.mapform import check
+
+        check(script)
+    elif any(sc.visual.kind == "geo" for sc in script.scenes):
+        raise StudioError("cenas geo só no formato map (use \"format\": \"map\")")
     return script
 
 
@@ -360,6 +366,10 @@ def storyboard(slug: str, chapter: int | None = None) -> dict:
     current = nar and [s["id"] for s in nar["scenes"]] == [s.id for s in script.scenes]
     timeline = nar["scenes"] if current else estimate_timeline(script)
     words = nar["words"] if current else []
+    if script.format == "map":
+        from studio.mapform import storyboard_map
+
+        return storyboard_map(project, script, timeline, words, "narração" if current else "estimado")
     if script.format == "wide":
         from studio.longform import storyboard_wide
 
@@ -439,6 +449,10 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
     nar = _narration(project)
     if not nar or [s["id"] for s in nar["scenes"]] != [s.id for s in script.scenes]:
         raise StudioError("narração ausente ou desatualizada: rode `studio narrate` depois de mudar cenas")
+    if script.format == "map":
+        from studio.mapform import produce_map
+
+        return produce_map(project, script, nar, quality, workers, force)
     if script.format == "wide":
         from studio.longform import produce_wide
 

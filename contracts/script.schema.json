@@ -1,5 +1,147 @@
 {
   "$defs": {
+    "GeoStep": {
+      "additionalProperties": false,
+      "description": "Uma cena do formato map (template map-v1): o que a câmera mostra e o que se desenha no mapa.\nLugares são chaves de `Script.places` ou \"@lat,lon\" (ponto de passagem sem rótulo, p/ desviar de terra).",
+      "properties": {
+        "look": {
+          "default": [],
+          "description": "lugares a enquadrar; vazio = segue a rota/alfinetes da cena",
+          "items": {
+            "type": "string"
+          },
+          "title": "Look",
+          "type": "array"
+        },
+        "span_km": {
+          "anyOf": [
+            {
+              "maximum": 20000,
+              "minimum": 20,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "largura da vista em km (vazio = ajusta ao look)",
+          "title": "Span Km"
+        },
+        "follow": {
+          "default": true,
+          "description": "câmera acompanha a ponta da rota enquanto ela é desenhada",
+          "title": "Follow",
+          "type": "boolean"
+        },
+        "pins": {
+          "default": [],
+          "description": "lugares marcados nesta cena (entram quando o nome é falado)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Pins",
+          "type": "array"
+        },
+        "route": {
+          "default": [],
+          "description": "trajeto desenhado nesta cena (tracejado + veículo na ponta)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Route",
+          "type": "array"
+        },
+        "link": {
+          "default": [],
+          "description": "[a, b]: linha pontilhada reta entre dois lugares (distância/comparação)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Link",
+          "type": "array"
+        },
+        "tag": {
+          "default": "",
+          "description": "etiqueta amarela no meio do link (ou da rota)",
+          "title": "Tag",
+          "type": "string"
+        },
+        "card": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "imagem do cartão (arquivo com .license.json)",
+          "title": "Card"
+        },
+        "card_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "lugar do cartão (vazio = último alfinete ou fim da rota)",
+          "title": "Card At"
+        },
+        "counter": {
+          "default": "",
+          "description": "número grande no topo (ex.: '20 ANOS'); conta a partir do anterior",
+          "title": "Counter",
+          "type": "string"
+        },
+        "counter_sub": {
+          "default": "",
+          "description": "linha pequena sob o número (ex.: '10 na guerra · 10 no mar')",
+          "title": "Counter Sub",
+          "type": "string"
+        },
+        "outline": {
+          "default": [],
+          "description": "mares ou países destacados com contorno (nomes do Natural Earth)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Outline",
+          "type": "array"
+        },
+        "outline_kind": {
+          "default": "sea",
+          "enum": [
+            "sea",
+            "country"
+          ],
+          "title": "Outline Kind",
+          "type": "string"
+        },
+        "fill": {
+          "default": [],
+          "description": "países pintados com a cor de destaque (política, notícias)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Fill",
+          "type": "array"
+        },
+        "clear": {
+          "default": false,
+          "description": "apaga as rotas anteriores",
+          "title": "Clear",
+          "type": "boolean"
+        }
+      },
+      "title": "GeoStep",
+      "type": "object"
+    },
     "MapPoint": {
       "additionalProperties": false,
       "description": "Ponto no mapa: `x`/`y` em fração da imagem (0–1, origem no canto superior esquerdo) ou `lat`/`lon`\nquando o mapa é equirretangular e o visual informa `bbox`.",
@@ -69,6 +211,47 @@
         "label"
       ],
       "title": "MapPoint",
+      "type": "object"
+    },
+    "Place": {
+      "additionalProperties": false,
+      "description": "Lugar do roteiro no formato map: coordenadas reais; o rótulo aparece em caixa alta com LAT/LON.",
+      "properties": {
+        "lat": {
+          "maximum": 85,
+          "minimum": -85,
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Lon",
+          "type": "number"
+        },
+        "label": {
+          "default": "",
+          "description": "nome na tela (vazio = a chave do lugar)",
+          "title": "Label",
+          "type": "string"
+        },
+        "side": {
+          "default": "auto",
+          "description": "lado do rótulo em relação ao alfinete",
+          "enum": [
+            "auto",
+            "left",
+            "right"
+          ],
+          "title": "Side",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "title": "Place",
       "type": "object"
     },
     "Scene": {
@@ -164,7 +347,8 @@
             "chapter",
             "timeline",
             "chart",
-            "map"
+            "map",
+            "geo"
           ],
           "title": "Kind",
           "type": "string"
@@ -388,6 +572,18 @@
           "default": null,
           "description": "wide, cenas de texto: foto de fundo escurecida (arquivo licenciado) ou 'none'; vazio = automático (foto mais próxima do capítulo)",
           "title": "Backdrop"
+        },
+        "geo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GeoStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "kind geo (formato map): câmera, alfinetes, rota, cartão, número. heading = título-gancho no topo (*palavra* em destaque); text = nota de rodapé (fonte)"
         }
       },
       "required": [
@@ -445,12 +641,64 @@
     },
     "format": {
       "default": "vertical",
-      "description": "vertical 1080x1920 (shorts, explainer-v1) ou wide 1920x1080 (YouTube, documentary-v1)",
+      "description": "vertical 1080x1920 (shorts, explainer-v1), wide 1920x1080 (YouTube, documentary-v1) ou map 1080x1920 (câmera sobre mapa de satélite, map-v1)",
       "enum": [
         "vertical",
-        "wide"
+        "wide",
+        "map"
       ],
       "title": "Format",
+      "type": "string"
+    },
+    "region": {
+      "anyOf": [
+        {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "map: oeste, sul, leste, norte (graus) do mapa base; cubra todos os lugares com folga",
+      "title": "Region"
+    },
+    "places": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Place"
+      },
+      "default": {},
+      "description": "map: lugares citados pelas cenas geo",
+      "title": "Places",
+      "type": "object"
+    },
+    "vehicle": {
+      "default": "ship",
+      "description": "map: ícone na ponta da rota",
+      "enum": [
+        "ship",
+        "plane",
+        "army",
+        "dot",
+        "none"
+      ],
+      "title": "Vehicle",
       "type": "string"
     },
     "caption_style": {

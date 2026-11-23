@@ -184,7 +184,7 @@ class EditPlan(_Model):
 
 # ── plan/script.json (brief-to-video) ────────────────────────────────────────
 VisualKind = Literal["title", "kinetic", "bullets", "stat", "quote", "image", "compare",
-                     "chapter", "timeline", "chart", "map"]
+                     "chapter", "timeline", "chart", "map", "geo"]
 
 
 class MapPoint(_Model):
@@ -195,6 +195,34 @@ class MapPoint(_Model):
     y: float | None = Field(None, ge=0, le=1)
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
+
+
+class Place(_Model):
+    """Lugar do roteiro no formato map: coordenadas reais; o rótulo aparece em caixa alta com LAT/LON."""
+    lat: float = Field(ge=-85, le=85)
+    lon: float = Field(ge=-180, le=180)
+    label: str = Field("", description="nome na tela (vazio = a chave do lugar)")
+    side: Literal["auto", "left", "right"] = Field("auto", description="lado do rótulo em relação ao alfinete")
+
+
+class GeoStep(_Model):
+    """Uma cena do formato map (template map-v1): o que a câmera mostra e o que se desenha no mapa.
+    Lugares são chaves de `Script.places` ou "@lat,lon" (ponto de passagem sem rótulo, p/ desviar de terra)."""
+    look: list[str] = Field([], description="lugares a enquadrar; vazio = segue a rota/alfinetes da cena")
+    span_km: float | None = Field(None, ge=20, le=20000, description="largura da vista em km (vazio = ajusta ao look)")
+    follow: bool = Field(True, description="câmera acompanha a ponta da rota enquanto ela é desenhada")
+    pins: list[str] = Field([], description="lugares marcados nesta cena (entram quando o nome é falado)")
+    route: list[str] = Field([], description="trajeto desenhado nesta cena (tracejado + veículo na ponta)")
+    link: list[str] = Field([], description="[a, b]: linha pontilhada reta entre dois lugares (distância/comparação)")
+    tag: str = Field("", description="etiqueta amarela no meio do link (ou da rota)")
+    card: str | None = Field(None, description="imagem do cartão (arquivo com .license.json)")
+    card_at: str | None = Field(None, description="lugar do cartão (vazio = último alfinete ou fim da rota)")
+    counter: str = Field("", description="número grande no topo (ex.: '20 ANOS'); conta a partir do anterior")
+    counter_sub: str = Field("", description="linha pequena sob o número (ex.: '10 na guerra · 10 no mar')")
+    outline: list[str] = Field([], description="mares ou países destacados com contorno (nomes do Natural Earth)")
+    outline_kind: Literal["sea", "country"] = "sea"
+    fill: list[str] = Field([], description="países pintados com a cor de destaque (política, notícias)")
+    clear: bool = Field(False, description="apaga as rotas anteriores")
 
 
 class Visual(_Model):
@@ -233,6 +261,9 @@ class Visual(_Model):
                                               "de ~3–4 s com fusão (ritmo de documentário)")
     backdrop: str | None = Field(None, description="wide, cenas de texto: foto de fundo escurecida (arquivo licenciado) "
                                                    "ou 'none'; vazio = automático (foto mais próxima do capítulo)")
+    geo: GeoStep | None = Field(None, description="kind geo (formato map): câmera, alfinetes, rota, cartão, número. "
+                                                  "heading = título-gancho no topo (*palavra* em destaque); "
+                                                  "text = nota de rodapé (fonte)")
 
     @model_validator(mode="after")
     def _check_kind(self) -> "Visual":
@@ -251,6 +282,10 @@ class Visual(_Model):
                     raise ValueError("map: pontos com lat/lon exigem `bbox` do mapa")
                 if not geo and (p.x is None or p.y is None):
                     raise ValueError(f"map: ponto '{p.label}' sem x/y nem lat/lon")
+        if self.kind == "geo" and self.geo is None:
+            raise ValueError("geo: informe `geo` (câmera, alfinetes, rota...)")
+        if self.geo and len(self.geo.link) not in (0, 2):
+            raise ValueError("geo.link: exatamente dois lugares")
         if self.kind == "chapter" and not self.heading:
             raise ValueError("chapter: informe `heading` (título do capítulo)")
         return self
@@ -280,8 +315,13 @@ class Script(_Model):
     voice: str = Field("pf_dora", description="voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)")
     speed: float = Field(1.05, ge=0.7, le=1.4)
     brand: str | None = None
-    format: Literal["vertical", "wide"] = Field(
-        "vertical", description="vertical 1080x1920 (shorts, explainer-v1) ou wide 1920x1080 (YouTube, documentary-v1)")
+    format: Literal["vertical", "wide", "map"] = Field(
+        "vertical", description="vertical 1080x1920 (shorts, explainer-v1), wide 1920x1080 (YouTube, documentary-v1) "
+                                "ou map 1080x1920 (câmera sobre mapa de satélite, map-v1)")
+    region: tuple[float, float, float, float] | None = Field(
+        None, description="map: oeste, sul, leste, norte (graus) do mapa base; cubra todos os lugares com folga")
+    places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")
+    vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
     caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"
     backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
     sfx: bool = Field(True, description="wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio")
