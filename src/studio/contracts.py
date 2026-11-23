@@ -263,7 +263,8 @@ class Visual(_Model):
     credit: str = ""
     values: list[float] = Field([], description="chart: um valor por item")
     dates: list[str] = Field([], description="timeline: um rótulo de data por item (ex.: '1500', 'abr. 1792')")
-    points: list[MapPoint] = Field([], description="map: pontos na ordem em que aparecem (e são falados)")
+    points: list[MapPoint] = Field([], description="map: pontos na ordem em que aparecem (e são falados); image (wide): "
+                                   "rótulos de nome sobre a imagem com x/y em fração da TELA, entram quando o nome é falado")
     bbox: tuple[float, float, float, float] | None = Field(
         None, description="map equirretangular: lon_min, lat_min, lon_max, lat_max da imagem inteira")
     route: bool = Field(False, description="map: desenha uma rota ligando os pontos na ordem")
@@ -360,11 +361,14 @@ class Script(_Model):
     places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")
     vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
     guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")
-    outro: str = Field("", description="map: frase de encerramento grande no final (ex.: chamada para seguir)")
+    outro: str = Field("", description="chamada final embaixo da última frase no fechamento (ex.: siga para mais)")
     caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"
     backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
     sfx: bool = Field(True, description="wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio")
     sfx_db: float = Field(-16.0, ge=-40, le=0, description="volume base dos efeitos sonoros")
+    look: Literal["classic", "cinema"] = Field(
+        "classic", description="identidade visual: classic (sans, marca-texto, fundo azul) ou cinema (documentário "
+                               "histórico: serifa elegante, cor quente/sépia, película, capítulos em itálico + versais)")
     guide_sfx: bool = Field(True, description="sons do boneco (passos, objeto surgindo da mão, susto...), canal próprio")
     guide_sfx_db: float = Field(-20.0, ge=-40, le=0, description="volume base dos sons do boneco (abaixo dos do vídeo)")
     music: str | None = None

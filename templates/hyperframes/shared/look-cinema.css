@@ -1,0 +1,59 @@
+/* look "cinema" (Script.look = "cinema"): documentário histórico de canal grande, estudado em projects/ref-estilo.
+   Tipografia serifada elegante (Noto Serif Display), destaque = negrito dourado (sem caixa), títulos centralizados sobre
+   pinturas, capítulo "capítulo N / TÍTULO", cor quente/sépia, grão forte + riscos de película + vinheta pesada,
+   rótulos de nome sobre a imagem. Só sobrescreve; o template continua o mesmo. */
+body.look-cinema {
+  --accent: #e3b66a; --accent-ink: #1a1208; --ink: #f4ecdd; --bg1: #0d0907; --bg2: #2a1c14;
+  --serif: "Noto Serif Display", "Noto Serif", "DejaVu Serif", serif;
+}
+body.look-cinema #blob1 { background: radial-gradient(circle, #c98a4b 0%, transparent 62%); opacity: 0.18; }
+body.look-cinema #blob2 { background: radial-gradient(circle, #6b3b22 0%, transparent 62%); opacity: 0.22; }
+body.look-cinema #dots { display: none; }
+
+body.look-cinema .h-xl, body.look-cinema .h-l, body.look-cinema .kin, body.look-cinema .qtext, body.look-cinema .sub,
+body.look-cinema .num, body.look-cinema .label, body.look-cinema .item, body.look-cinema .col h3, body.look-cinema .col p,
+body.look-cinema .tl-date, body.look-cinema .tl-text, body.look-cinema .row .lb, body.look-cinema .val, body.look-cinema .qauthor {
+  font-family: var(--serif);
+}
+body.look-cinema .h-xl, body.look-cinema .h-l, body.look-cinema .kin { font-weight: 400; letter-spacing: 0; }
+body.look-cinema .qtext { font-weight: 400; }
+body.look-cinema .hl { background: none !important; color: var(--accent); font-weight: 700; padding: 0; }
+body.look-cinema .kicker { background: none; color: var(--accent); font-family: var(--serif); font-style: italic; font-weight: 400;
+                           text-transform: none; letter-spacing: 0.02em; padding: 0; font-size: 42px; }
+body.look-cinema .rule { height: 2px; width: 160px; }
+body.look-cinema .num { font-weight: 700; letter-spacing: -0.01em; }
+body.look-cinema .badge { font-family: var(--serif); font-weight: 700; border-radius: 50%; }
+body.look-cinema .item { background: rgba(20, 12, 8, 0.45); border-color: rgba(227, 182, 106, 0.22); }
+
+/* capítulo: sem cortina; "capítulo N" em itálico + título em versais douradas, centralizado */
+body.look-cinema .chapter { align-items: center; text-align: center; }
+body.look-cinema .chapter .wipe, body.look-cinema .chapter .flash, body.look-cinema .chapter .cnum { display: none; }
+body.look-cinema .clabel { font-family: var(--serif); font-style: italic; font-weight: 400; text-transform: none;
+                           letter-spacing: 0.02em; font-size: 46px; color: var(--ink); opacity: 0.9; margin: 0 0 6px; }
+body.look-cinema .chapter .h-xl { text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent);
+                                  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.8); }
+
+/* imagens: cor quente, título centralizado em serifa por cima da pintura */
+body.look-cinema .photo::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                                 background: linear-gradient(rgba(96, 54, 22, 0.14), rgba(50, 26, 10, 0.26)); }
+body.look-cinema .back img { filter: sepia(0.35) saturate(0.7); }
+body.look-cinema .back::after { background: radial-gradient(90% 90% at 50% 50%, rgba(14, 9, 6, 0.62), rgba(10, 6, 4, 0.9)); }
+body.look-cinema .lower { left: 0; right: 0; bottom: auto; top: 42%; max-width: none; text-align: center; }
+body.look-cinema .lower .tag { background: none; color: var(--ink); font-family: var(--serif); font-weight: 400; font-size: 96px;
+                               line-height: 1.05; padding: 0; text-shadow: 0 4px 34px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.6); }
+body.look-cinema .lower .line { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 46px; color: var(--ink);
+                                text-shadow: 0 3px 20px rgba(0, 0, 0, 0.9); }
+body.look-cinema .credit { font-family: var(--serif); font-style: italic; }
+
+/* rótulo de nome sobre a imagem (image.points: x/y em fração da TELA), entra quando o nome é falado */
+.plabel { position: absolute; transform: translate(-50%, -100%); opacity: 0; white-space: nowrap; pointer-events: none;
+          font-family: var(--serif, serif); font-weight: 700; font-size: 30px; letter-spacing: 0.12em; text-transform: uppercase;
+          color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); padding-bottom: 8px; }
+.plabel::after { content: ""; position: absolute; left: 20%; right: 20%; bottom: 0; height: 2px; background: var(--accent); }
+
+/* película: grão mais forte, riscos que pulam de lugar, vinheta pesada */
+body.look-cinema #grain { opacity: 0.15; }
+body.look-cinema #vign { background: radial-gradient(115% 95% at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.72)); }
+.scr { position: absolute; top: 0; bottom: 0; width: 1.5px; opacity: 0; background: rgba(255, 238, 214, 0.22); }
+body.look-cinema #chap { font-family: var(--serif); font-style: italic; }
+body.look-cinema #chap b { font-style: normal; background: none; color: var(--accent); padding: 0; letter-spacing: 0.08em; }

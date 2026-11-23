@@ -79,14 +79,17 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
                                           "end_ms": round(w["end_ms"] - shift_ms)} for w in g["words"]]})
     data = {"duration": round(seg["frames"] / FPS, 6), "offset": round(shift, 6), "total": total_ms / 1000,
             "style": script.caption_style, "brand": brand, "chapter": seg["chapter"], "scenes": scenes, "backs": backs,
-            "groups": groups, "title": script.title, "guide": script.guide}
+            "groups": groups, "title": script.title, "guide": script.guide, "look": script.look}
+    sp = speech or {}
+    fin = (sp.get("finale") or []) if seg["index"] == sp.get("last_seg") else []   # fechamento: só no último segmento
+    data["finale"] = [{**w, "s": round(w["s"] - shift, 3), "e": round(w["e"] - shift, 3)} for w in fin]
+    data["outro"] = script.outro
     if script.guide:  # apresentador: beats, boca e clima em tempo ABSOLUTO (o boneco anda no tempo do vídeo inteiro)
         from studio.mapform import speech_data
         from studio.stageform import resolve_beats
 
         for item, i in zip(scenes, idx):
             item["beats"] = resolve_beats(script.scenes[i], by_id[script.scenes[i].id], words)
-        sp = speech or {}
         f0, f1 = seg["f0"], seg["f0"] + seg["frames"] + 30
         # boca: só a janela do segmento (+1 s), com zeros antes, para o índice continuar absoluto
         data.update({"mouth": [0] * f0 + sp.get("mouth", [])[f0:f1], "mouth_w": [0.5] * f0 + sp.get("mouth_w", [])[f0:f1],
@@ -94,6 +97,34 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
         last = round(words[-1]["start_ms"] / 1000, 3) if words else None
         data["last_word"] = last if last is not None and seg["start_ms"] <= last * 1000 < seg["end_ms"] else None
     return data
+
+
+def _speech(project: Project, script: Script, timeline: list[dict], words: list[dict], segs: list[dict]) -> dict | None:
+    """Boca/clima do boneco e o fechamento sincronizado (última frase), com o índice do último segmento."""
+    if not words:
+        return None
+    from studio.mapform import finale_words, script_spelling, speech_data
+
+    sp = speech_data(project, script, timeline, words) if script.guide else {}
+    sp["finale"] = finale_words(script, timeline, script_spelling(script, timeline, words))
+    sp["last_seg"] = segs[-1]["index"]
+    return sp
+
+
+def pacing(script: Script, timeline: list[dict], max_hold_s: float = 6.5) -> dict:
+    """Ritmo visual: quantos visuais novos por minuto (cena ou foto extra) e quais ficam parados tempo demais.
+    Referência estudada (documentário histórico de canal grande): ~18 cortes/min, plano mediano de 2,6 s."""
+    total = sum(t["dur_ms"] for t in timeline) / 1000
+    visuals, holds = 0, []
+    for sc, t in zip(script.scenes, timeline):
+        v, dur = sc.visual, t["dur_ms"] / 1000
+        n = 1 + (len(v.images) if v.kind == "image" else 0)
+        visuals += n
+        each = dur / n
+        if v.kind != "chapter" and each > max_hold_s:
+            holds.append({"scene": sc.id, "kind": v.kind, "hold_s": round(each, 1),
+                          "fix": "mais fotos em `images`" if v.kind == "image" else "quebre a fala ou troque por imagem"})
+    return {"visuals_per_min": round(visuals / (total / 60), 1) if total else 0, "long_holds": holds}
 
 
 def _bleed(v) -> bool:
@@ -206,7 +237,7 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
     segs = segments(script, timeline)
     from studio.mapform import speech_data
 
-    speech = speech_data(project, script, timeline, words) if script.guide and words else None
+    speech = _speech(project, script, timeline, words, segs)
     total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
     if chapter is not None:
         segs = [s for s in segs if (s["chapter"] or {}).get("n", 0) == chapter]
@@ -239,7 +270,7 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
         grid(shots, board, log, tile=(480, 270), per_row=4)
         boards.append({"chapter": seg["chapter"], "file": project.rel(board), "scenes": seg["ids"]})
     return {"project": project.slug, "format": "wide", "timing": timing, "storyboards": boards,
-            "layout_problems": problems, "duration_s": round(total / 1000, 1),
+            "layout_problems": problems, "pacing": pacing(script, timeline), "duration_s": round(total / 1000, 1),
             "chapters": [{"n": (s["chapter"] or {}).get("n", 0), "start_s": round(s["start_ms"] / 1000, 1),
                           "dur_s": round((s["end_ms"] - s["start_ms"]) / 1000, 1), "scenes": len(s["ids"])}
                          for s in segments(script, timeline)]}
@@ -329,7 +360,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         from studio import sfx
         from studio.mapform import speech_data
 
-        speech = speech_data(project, script, timeline, words) if script.guide else None
+        speech = _speech(project, script, timeline, words, segs)
         guide_evs: list = []
 
         cache_dir = project.scratch("segments")
@@ -374,6 +405,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         if evs:
             voice_src = work / "narration_sfx.wav"
             sfx_info = sfx.mix(narration, evs, script.sfx_db, voice_src, log)
+        mix.music_swell_at = speech["finale"][0]["s"] if speech and speech.get("finale") else None
         audio_info = build_audio(mix, voice_src, 0, total, audio, log)
         audio_info["sfx"] = sfx_info
 

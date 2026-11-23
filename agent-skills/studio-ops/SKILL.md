@@ -15,6 +15,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio doctor` | Verifica FFmpeg, Chromium, HyperFrames, Whisper, RAM, disco | segundos |
 | `.\studio new <slug> --source inbox/<arquivo> --rights confirmed\|test-only` | Cria `projects/<slug>/`, copia o original para `source/` (somente leitura) | cópia do arquivo |
 | `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160] [--mode short-polish]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
+| `.\studio study <slug>` | Estuda o estilo de um vídeo de referência (baixe com `fetch --rights test-only`; transcreva antes para ter a fala): cortes/min, duração dos planos, paleta, ritmo da fala; grades de quadros em `previews/study_NN.png` | ~10 min para 20 min de vídeo (decodificação) |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
 | `.\studio transcribe <slug> --start 5:00 --end 7:00 [--model large-v3]` | Trecho → `analysis/bench/`. Use large-v3 para legenda final de um corte | large-v3 ≈ 5× tempo real |
@@ -115,6 +116,59 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
 - Vozes: `.\studio voices test <slug> [--voices kokoro:pm_alex,kokoro:pf_dora]` gera amostras cegas em
   `previews/vozes/` (+ `gabarito.json` com tempo de geração). Só Kokoro (Chatterbox e Qwen foram testados e removidos).
 
+## Estilo padrão dos vídeos do zero: documentário narrado dinâmico
+
+Estudado em `projects/ref-estilo` (documentário histórico de canal grande, 21 min; `.\studio study <slug>` refaz a
+análise de qualquer referência: `analysis/style_study.json` + `previews/study_NN.png`). Vale para história,
+política, geografia, curiosidades, ciência e matemática; muda só o `look`.
+
+**Números da referência** (use como alvo):
+- 18 cortes/min, plano mediano de 2,6 s (10% abaixo de 1 s, só 5% acima de 8 s), ritmo igual do início ao fim;
+- 12 cortes nos primeiros 30 s;
+- fala contínua de ~170 palavras/min, quase sem pausa longa: Kokoro `"speed": 1.15`;
+- frases de ~17 palavras (mediana), ~10 perguntas em 21 min, quase nenhuma exclamação.
+
+**Roteiro (estrutura que segura a atenção):**
+1. Abertura fria (0–60 s): comece no meio da ação com o contexto visual ("Este era o Império X quando Y morreu.").
+   Monte a tensão em 4–6 frases curtas com causa e consequência e feche com a virada:
+   "Mas a história muda para sempre quando…".
+2. Ganchos em pergunta, 3 seguidas: "Mas por quê? O que X fez de tão impressionante? E se eu te falar que…?",
+   depois "Como X…? E como Y…? Hoje, no <série>." (cartão com o nome da série).
+3. Apresentação + tese em uma frase: "X foi, sem sombra de dúvidas, …". Depois, por que importa: o significado do
+   nome, a ligação com a cultura pop (filmes, livros, séries) e "Mas o que você não sabe é que…".
+4. Corpo em ordem cronológica, em capítulos, encadeado por conectivos de causa: "Isso porque", "E assim",
+   "Enquanto isso, em…", "No entanto", "O problema é que", "Diante disso", "Mas assim que…".
+   - Cada bloco termina com um gancho: "…um conflito que mudaria a história do Egito para sempre."
+   - Enumere exigências e motivos: "Primeiro… Segundo… Terceiro…".
+   - Uma pitada de humor seco a cada 1–2 min ("um nome chique para um governo de três homens. É coisa de romano.").
+5. Fechamento: consequência histórica + legado em 2–3 frases. A ÚLTIMA frase é o fecho forte (vira o fechamento
+   sincronizado na tela). Chamada curta no `outro`.
+- Nunca deixe uma afirmação sem imagem: cada nome, lugar, data ou objeto falado ganha visual NA HORA em que é dito.
+
+**Edição (o que o sistema faz e o que você pede no roteiro):**
+- Troque de visual a cada 2–4 s:
+  - `image` full com 2–4 fotos em `images`, uma por ideia da fala;
+  - cenas de 4–8 s; nada parado mais de 6,5 s;
+  - o storyboard do wide devolve `pacing` (`visuals_per_min`, alvo ≥ 15, e `long_holds` para corrigir).
+- O apresentador (boneco) é o "host": ele reage, aponta e solta objetos entre as imagens. Use `guide` nos momentos
+  de pergunta, revelação e humor.
+- Palavra-chave na tela: `heading` curto (1–3 palavras: "influência egípcia", "44 a.C.", "Octavius") sobre a pintura;
+  no `look` cinema ele vira título centralizado em serifa.
+- Nomes de pessoas numa pintura: `points` com `label` e `x`/`y` (fração da tela) na cena `image`. O rótulo entra
+  quando o nome é falado.
+- Capítulos: `chapter` com título curto e forte ("Casos de família", "O segundo triunvirato").
+- Mapas para todo deslocamento ou divisão de território (`map` com pontos, ou o formato `map`).
+- Datas e números grandes: `stat` (o número sai da mão do boneco).
+- Violência e morte: gravura P&B de domínio público em vez de imagem explícita.
+- Trilha contínua por baixo (`music`, `music_db` ≈ −22) + efeitos (`sfx`): whoosh nas fotos, impacto nos números.
+
+**Identidade visual (`"look"`):**
+- `cinema`: história, política, biografias, guerras, mitologia.
+  - Serifa elegante, destaque em negrito dourado, cor quente/sépia, grão, riscos de película e vinheta pesada.
+  - Capítulo "*capítulo N* / TÍTULO EM VERSAIS". Imagens: pinturas e gravuras clássicas, mapas antigos, estátuas.
+- `classic`: ciência, matemática, tecnologia, curiosidades modernas.
+  - Sans pesada, marca-texto amarelo, fundo azul. Mesmo ritmo e mesma estrutura de roteiro.
+
 ## Apresentador (boneco palito) — onde e como
 
 - Onde: em TODO vídeo feito do zero (brief-to-video: vertical, wide, map, stage), inclusive os do zero baseados num
@@ -125,6 +179,11 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
   `stat` → o número SAI DA MÃO e voa até virar o número grande, depois comemora; `bullets` → aponta cada item quando
   é falado; `compare` → aponta cada coluna; `image`/`timeline`/`chart`/`map` → aponta; `quote` e capítulo →
   apresenta (palma para cima); última palavra → tchau. Cena com `guide` próprio ignora o automático.
+- Fechamento sincronizado em TODOS os formatos do zero (vertical, wide, map; sem tempo extra no vídeo): a última
+  frase da narração (3–12 palavras) aparece no centro palavra por palavra enquanto é falada (a falada em destaque),
+  o conteúdo esmaece e a legenda sai; o boneco anda até o meio, apresenta a frase e comemora na última palavra; a
+  trilha sobe +7 dB. Escreva a última frase como fecho forte e curto. `"outro": "Siga para mais"` aparece embaixo
+  depois da última palavra (opcional; deixe ~1 s de `hold_ms` na última cena se usar). No wide só o último capítulo.
 - Posição: vertical no canto inferior esquerdo (pés em 1510 px, legenda vai para a direita dele); wide na margem
   esquerda (pés em 1045 px). No wide o boneco anda no tempo do vídeo inteiro (contínuo entre capítulos).
 - Motor: `templates/hyperframes/shared/guide.js` v3:

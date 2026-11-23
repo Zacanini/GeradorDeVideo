@@ -24,6 +24,7 @@
     <script src="vendor/gsap.min.js"></script>
     <script src="video-data.js"></script>
     <script src="shared/guide.js"></script>
+    <link rel="stylesheet" href="shared/look-cinema.css" />
     <style>
       :root {
         --ink: #ffffff;
@@ -197,6 +198,12 @@
                                         text-shadow: none; }
       .style-minimal #caption { font-size: 44px; font-weight: 700; -webkit-text-stroke: 0; }
 
+      #finale { position: absolute; left: 240px; right: 240px; top: 250px; z-index: 6; text-align: center; color: #fff;
+                font-size: 78px; line-height: 1.08; font-weight: 900; text-transform: uppercase; pointer-events: none; }
+      #finale .fw { display: inline-block; opacity: 0; white-space: pre; -webkit-text-stroke: 8px rgba(0,0,0,0.9); paint-order: stroke fill;
+                    text-shadow: 0 6px 22px rgba(0,0,0,0.7); }
+      #finale .fw.on, #finale .fw.hl { color: var(--accent); }
+      #finale .fin-outro { margin-top: 26px; opacity: 0; font-size: 46px; line-height: 1.1; }
       #guide { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
       #gfx { position: absolute; inset: 0; pointer-events: none; }
       .gprop { font-family: "Noto Color Emoji", var(--font); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; font-weight: 900; }
@@ -218,10 +225,11 @@
       </div>
       <div id="backs" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="1"></div>
       <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
-      <div id="fxl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="6"><div id="grain"></div><div id="vign"></div></div>
+      <div id="fxl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="6"><div id="grain"></div><div id="scr"></div><div id="vign"></div></div>
       <div id="chap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
       <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
       <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="5"></div>
+      <div id="finale" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="8"></div>
       <div id="gwrap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="7"><svg id="guide"></svg><div id="gfx"></div></div>
     </div>
     <script>
@@ -232,6 +240,8 @@
       [["accent", "--accent"], ["accent_ink", "--accent-ink"], ["ink", "--ink"], ["panel", "--panel"],
        ["font", "--font"], ["bg1", "--bg1"], ["bg2", "--bg2"]].forEach(([k, v]) => { if (B[k]) rs.setProperty(v, B[k]); });
       document.body.classList.add("style-" + STYLE);
+      const CINEMA = V.look === "cinema";
+      if (CINEMA) document.body.classList.add("look-cinema");
       const ACCENT = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
       const INK = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
       const tl = gsap.timeline({ paused: true });
@@ -251,7 +261,12 @@
       // grão: 12 posições por segundo (aspecto de película), determinístico pelo tempo absoluto
       const gsteps = Math.max(1, Math.round(D * 12));
       const grain = document.getElementById("grain"), gs = { v: 0 }, g0 = Math.round(OFF * 12);
-      const gset = () => { const k = g0 + Math.round(gs.v); grain.style.transform = "translate(" + (-(k * 97) % 128) + "px," + (-(k * 61) % 128) + "px)"; };
+      // riscos de película (look cinema): 3 riscos finos que aparecem e pulam de lugar a cada passo do grão
+      const scrs = CINEMA ? [0, 1, 2].map(() => { const e = document.createElement("div"); e.className = "scr"; document.getElementById("scr").appendChild(e); return e; }) : [];
+      const hh = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+      const gset = () => { const k = g0 + Math.round(gs.v); grain.style.transform = "translate(" + (-(k * 97) % 128) + "px," + (-(k * 61) % 128) + "px)";
+                           scrs.forEach((e, j) => { const on = hh(k * 3 + j) > 0.72; e.style.opacity = on ? 0.5 + 0.5 * hh(k + j * 7) : 0;
+                                                     e.style.left = (hh(k * 5 + j * 13) * 1920).toFixed(0) + "px"; }); };
       tl.fromTo(gs, { v: 0 }, { v: gsteps, duration: D, ease: "none", onUpdate: gset }, 0);
       gset();
 
@@ -430,6 +445,14 @@
             }
           });
           mk("div", "vig", ph);
+          // rótulos de nome sobre a imagem (x/y em fração da tela), quando o nome é falado
+          (s.points || []).forEach((p, i) => {
+            const lb = mk("div", "plabel", sc, p.label);
+            lb.style.left = (p.x * 1920) + "px"; lb.style.top = (p.y * 1080) + "px";
+            const at = cue(i, s.points.length);
+            tl.fromTo(lb, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, at);
+            tl.to(lb, { opacity: 0, duration: 0.3 }, Math.min(t1 - 0.3, at + 3.2));
+          });
           if (s.heading || s.text) {
             const low = mk("div", "lower", sc);
             if (s.heading) {
@@ -594,17 +617,27 @@
         }
       });
 
+      // ── fechamento sincronizado (só no último segmento): última frase no centro; palco esmaece, legenda sai ──
+      const fin = Guide.finale(document.getElementById("finale"), V.finale, { outro: V.outro });
+      const capEl = document.getElementById("caption"), backsEl = document.getElementById("backs");
+      const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou;
+                                  backsEl.style.opacity = 1 - 0.5 * ou; };
+      let drawGuide = null;
+
       // ── apresentador ───────────────────────────────────────────────────────────────────────────────────
       if (V.guide) {
         const HOME = { x: 90, y: 1045, s: 1.8 };
         const beats = Guide.direct(V, { home: HOME, fmt, start: OFF === 0, offset: OFF, placeScale: 0.35,
+                                        finalPlace: { x: 960, y: 1045, s: 2.5 },
                                         pointAt: { up: [900, 160], left: [0, 520], right: [1500, 480] } });
         const guide = Guide(document.getElementById("guide"), { home: HOME, beats, width: 1920,
                                                                 fxLayer: document.getElementById("gfx"), rest: "talk", ...Guide.speech(V) });
         window.__guideSounds = () => guide.sounds(D, OFF);
-        const clock = { t: 0 };
-        tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => guide.render(OFF + clock.t) }, 0);
+        drawGuide = (t) => guide.render(OFF + t);
       }
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none",
+                                   onUpdate: () => { drawFinale(clock.t); if (drawGuide) drawGuide(clock.t); } }, 0);
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;

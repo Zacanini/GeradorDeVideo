@@ -117,3 +117,45 @@ def test_sfx_mix_runs_in_ffmpeg(tmp_path):
                tmp_path / "log")
     assert info["events"] == 4 and info["by_kind"]["tick"] == 2
     assert (tmp_path / "o.wav").stat().st_size > 48000 * 2 * 2
+
+
+def test_finale_only_in_last_segment_with_local_times():
+    from studio.longform import segment_data, segments
+
+    script = Script(project="t", title="T", format="wide", guide=False, scenes=[
+        {"id": "a", "narration": "Abertura curta.", "visual": {"kind": "title", "heading": "T"}},
+        {"id": "b", "narration": "", "visual": {"kind": "chapter", "heading": "C"}},
+        {"id": "c", "narration": "E assim Roma caiu de vez.", "visual": {"kind": "kinetic", "text": "fim"}},
+    ])
+    tl = [{"id": "a", "start_ms": 0, "dur_ms": 3000}, {"id": "b", "start_ms": 3000, "dur_ms": 2000},
+          {"id": "c", "start_ms": 5000, "dur_ms": 3000}]
+    words = [{"text": w, "start_ms": 5100 + i * 300, "end_ms": 5350 + i * 300} for i, w in enumerate("E assim Roma caiu de vez.".split())]
+    segs = segments(script, tl)
+    fin = [{"text": w["text"], "s": w["start_ms"] / 1000, "e": w["end_ms"] / 1000, "hl": False} for w in words]
+    speech = {"finale": fin, "last_seg": segs[-1]["index"]}
+    datas = [segment_data(None, script, s, tl, words, None, {}, 8000, speech) for s in segs]
+    assert all(not d["finale"] for d in datas[:-1])
+    last = datas[-1]
+    assert last["finale"][0]["s"] == round(5.1 - segs[-1]["f0"] / 30, 3)
+
+
+def test_pacing_flags_long_holds_and_counts_visuals():
+    from studio.longform import pacing
+
+    script = Script(project="t", title="T", format="wide", scenes=[
+        {"id": "a", "narration": "x", "visual": {"kind": "title", "heading": "T"}},
+        {"id": "b", "narration": "x", "visual": {"kind": "image", "file": "f.jpg", "images": ["g.jpg", "h.jpg"]}},
+        {"id": "c", "narration": "", "visual": {"kind": "chapter", "heading": "C"}},
+    ])
+    tl = [{"id": "a", "start_ms": 0, "dur_ms": 9000}, {"id": "b", "start_ms": 9000, "dur_ms": 9000},
+          {"id": "c", "start_ms": 18000, "dur_ms": 12000}]
+    p = pacing(script, tl)
+    assert p["visuals_per_min"] == 10.0                      # 1 + 3 + 1 visuais em 30 s
+    assert [h["scene"] for h in p["long_holds"]] == ["a"]    # foto troca a cada 3 s; capítulo não conta
+
+
+def test_look_cinema_and_image_labels():
+    s = Script(project="t", title="T", format="wide", look="cinema", scenes=[
+        {"id": "a", "narration": "César e Cleópatra.", "visual": {"kind": "image", "file": "f.jpg",
+         "points": [{"label": "Júlio César", "x": 0.3, "y": 0.4}]}}])
+    assert s.look == "cinema" and s.scenes[0].visual.points[0].label == "Júlio César"

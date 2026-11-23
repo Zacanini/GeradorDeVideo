@@ -312,8 +312,11 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
 
         item["aspect"] = _aspect(licensed_file(v.file))
         item["points"] = map_points(v)
+    if v.kind == "image" and v.points:   # rótulos de nome (x/y na tela)
+        item["points"] = [{"label": p.label, "x": p.x if p.x is not None else 0.5, "y": p.y if p.y is not None else 0.3}
+                          for p in v.points]
     seq = {"bullets": v.items, "compare": v.items + v.items_right, "timeline": v.items, "chart": v.items,
-           "map": [p.label for p in v.points]}.get(v.kind)
+           "map": [p.label for p in v.points], "image": [p.label for p in v.points]}.get(v.kind)
     if words and seq:
         cues = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], seq)
         item["cues"] = [None if c is None else round(c - t_shift, 4) for c in cues]
@@ -330,8 +333,11 @@ def video_data(project: Project, script: Script, timeline: list[dict], words: li
     shown = script_spelling(script, timeline, words) if words else []   # legenda com a grafia do roteiro
     groups = group_words(shown, *STYLE_GROUPING[script.caption_style]) if shown else []
     total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
+    from studio.mapform import finale_words
+
     data = {"duration": total / 1000, "style": script.caption_style, "brand": brand, "scenes": scenes,
-            "groups": groups, "title": script.title, "guide": script.guide}
+            "groups": groups, "title": script.title, "guide": script.guide, "outro": script.outro, "look": script.look,
+            "finale": finale_words(script, timeline, shown) if shown else []}
     if script.guide:  # apresentador: ações por cena, boca, clima e a última palavra (despedida)
         from studio.mapform import speech_data
         from studio.stageform import resolve_beats
@@ -513,6 +519,7 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
         data = video_data(project, script, nar["scenes"], nar["words"], comp, _brand(script.brand))
         write_comp(comp, data)
+        mix.music_swell_at = data["finale"][0]["s"] if data["finale"] else None   # trilha sobe no fechamento
         voice, sfx_info = narration, None
         if script.guide and script.guide_sfx:   # sons do boneco, tirados do próprio template
             try:

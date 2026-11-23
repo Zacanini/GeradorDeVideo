@@ -441,8 +441,43 @@
       } else if (s.kind === "quote") B(t0 + 0.3, "present", { hold: 1.6 });
       else if (["image", "timeline", "chart", "map"].includes(s.kind) && main) B((s.cues && s.cues[0] != null ? cue(0) : t0 + 0.45) - 0.05, "point", { target: center(main), hold: 1.5 });
     });
-    if (V.last_word != null) B(V.last_word - 0.1, "wave", { hold: 0 });
+    const FWs = V.finale || [];
+    if (FWs.length && opts.finalPlace) {     // fechamento: anda até o meio, apresenta a frase, comemora na última palavra
+      const F0 = FWs[0].s + O - 0.2, last = FWs[FWs.length - 1].s + O;
+      for (let i = beats.length - 1; i >= 0; i--) if (beats[i].t >= F0 - 0.3) beats.splice(i, 1);
+      B(F0, "present", { place: opts.finalPlace, dur: 1.1, hold: Math.max(0.6, last - F0 - 0.4) });
+      B(last - 0.1, "cheer", { hold: 0 });
+    } else if (V.last_word != null) B(V.last_word - 0.1, "wave", { hold: 0 });
     return beats;
+  };
+
+  /* Fechamento sincronizado (todos os formatos do zero): a última frase da narração aparece no centro, palavra por
+     palavra no instante em que é falada (a falada em destaque), sem tempo extra no vídeo; `outro` opcional logo
+     abaixo, depois da última palavra. words: [{text, s, e, hl}] (s locais). Devolve {F0, render(t) -> 0..1}. */
+  window.Guide.finale = function (box, words, o = {}) {
+    const win = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+    const FW = (words || []).map((w) => {
+      const sp = document.createElement("span"); sp.className = "fw" + (w.hl ? " hl" : ""); sp.textContent = w.text;
+      box.appendChild(sp); box.appendChild(document.createTextNode(" "));
+      return { ...w, sp };
+    });
+    const F0 = FW.length ? FW[0].s - 0.2 : Infinity;
+    let outro = null;
+    if (o.outro && FW.length) { outro = document.createElement("div"); outro.className = "fin-outro"; outro.textContent = o.outro; box.appendChild(outro); }
+    function render(t) {
+      FW.forEach((w) => {
+        const u = win(t, w.s - 0.05, w.s + 0.25);
+        w.sp.style.opacity = u;
+        w.sp.style.transform = "translateY(" + (1 - out3(u)) * 50 + "px) scale(" + (0.75 + 0.25 * back(u)) + ")";
+        w.sp.className = "fw" + (w.hl ? " hl" : "") + (t >= w.s && t < w.e + 0.05 ? " on" : "");
+      });
+      if (outro) {
+        const u2 = win(t, FW[FW.length - 1].e, FW[FW.length - 1].e + 0.35);
+        outro.style.opacity = u2; outro.style.transform = "translateY(" + (1 - out3(u2)) * 40 + "px) scale(" + (0.8 + 0.2 * back(u2)) + ")";
+      }
+      return ease(win(t, F0, F0 + 0.35));
+    }
+    return { F0, render, words: FW };
   };
 
   // liga boca e clima aos dados do vídeo: {mouth: [30/s], mouth_w: [30/s], moods: [[t_s, nome], ...]}
