@@ -125,7 +125,7 @@ política, geografia, curiosidades, ciência e matemática; muda só o `look`.
 **Números da referência** (use como alvo):
 - 18 cortes/min, plano mediano de 2,6 s (10% abaixo de 1 s, só 5% acima de 8 s), ritmo igual do início ao fim;
 - 12 cortes nos primeiros 30 s;
-- fala contínua de ~170 palavras/min, quase sem pausa longa: Kokoro `"speed": 1.15`;
+- fala contínua de ~170 palavras/min, quase sem pausa longa: Kokoro `"speed": 1.07` (com a prosódia, dá ~170–175 palavras/min);
 - frases de ~17 palavras (mediana), ~10 perguntas em 21 min, quase nenhuma exclamação.
 
 **Roteiro (estrutura que segura a atenção):**

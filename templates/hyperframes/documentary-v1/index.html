@@ -458,6 +458,8 @@
             if (s.heading) {
               const tag = mk("div", "tag", low, s.heading);
               tl.fromTo(tag, { opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power3.out" }, t0 + 0.4);
+              // cinema: a palavra-chave pertence à 1ª foto; sai quando a foto troca
+              if (CINEMA && shots.length > 1) tl.to(low, { opacity: 0, duration: 0.35, ease: "power2.in" }, shots[1].start - 0.4);
             }
             if (s.text) {
               const line = mk("div", "line", low, s.text);
@@ -620,7 +622,9 @@
       // ── fechamento sincronizado (só no último segmento): última frase no centro; palco esmaece, legenda sai ──
       const fin = Guide.finale(document.getElementById("finale"), V.finale, { outro: V.outro });
       const capEl = document.getElementById("caption"), backsEl = document.getElementById("backs");
-      const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou;
+      const lastS = V.scenes[V.scenes.length - 1] || {};
+      const dimOnly = (lastS.kind === "image" && lastS.layout !== "card") || lastS.kind === "map";   // imagem: escurece, não some
+      const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - (dimOnly ? 0.6 : 1) * ou; capEl.style.opacity = 1 - ou;
                                   backsEl.style.opacity = 1 - 0.5 * ou; };
       let drawGuide = null;
 
