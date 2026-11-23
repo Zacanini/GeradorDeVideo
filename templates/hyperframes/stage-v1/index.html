@@ -64,8 +64,7 @@
         }
         beats.push(nb);
       }));
-      const guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("fx"), rest: "talk",
-                                        mouth: (t) => (V.mouth.length ? V.mouth[clamp(Math.floor(t * 30), 0, V.mouth.length - 1)] || 0 : 0) });
+      const guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("fx"), rest: "talk", ...Guide.speech(V) });
       const G = (V.groups || []).map((g, k, all) => {
         const e = document.createElement("div"); e.className = "grp"; $("cap").appendChild(e);
         const ws = g.words.map((w) => { const sp = document.createElement("span"); sp.className = "cw"; sp.textContent = w.text.trim(); e.appendChild(sp); return sp; });

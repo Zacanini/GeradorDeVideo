@@ -160,7 +160,7 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
             "words": [[round(w["start_ms"] / 1000, 3), round(w["end_ms"] / 1000, 3)] for w in words],
             "style": script.caption_style, "groups": groups, "outro": script.outro,
             "finale": finale_words(script, timeline, shown),
-            "mouth": mouth_envelope(project.path("analysis", "narration.wav")) if words else [],
+            **speech_data(project, script, timeline, words),
             "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"]},
             "outlines": outlines, "scenes": scenes, "credit": geo.CREDIT,
             "media_credits": sorted({c for c in credits if c})}
@@ -182,14 +182,18 @@ def finale_words(script: Script, timeline: list[dict], shown: list[dict], max_wo
     return out
 
 
-def mouth_envelope(wav_path: Path, fps: int = 30) -> list[float]:
-    """Abertura da boca do boneco por quadro: energia da narração (RMS), normalizada e suavizada."""
+def speech_track(wav_path: Path, fps: int = 30) -> dict:
+    """Rosto do boneco guiado pelo áudio, por quadro (30/s).
+
+    - `mouth`: abertura (energia RMS); abre rápido e fecha um pouco mais devagar; adiantada 1 quadro, como no
+      desenho animado (a boca forma a sílaba um instante antes do som).
+    - `mouth_w`: largura (centroide espectral): sons agudos (i, e, s) esticam a boca; graves (o, u) arredondam."""
     import wave
 
     import numpy as np
 
     if not wav_path.exists():
-        return []
+        return {"mouth": [], "mouth_w": []}
     with wave.open(str(wav_path), "rb") as w:
         sr, ch, n = w.getframerate(), w.getnchannels(), w.getnframes()
         a = np.frombuffer(w.readframes(n), dtype=np.int16).astype(np.float32)
@@ -197,11 +201,40 @@ def mouth_envelope(wav_path: Path, fps: int = 30) -> list[float]:
         a = a.reshape(-1, ch).mean(axis=1)
     hop = sr // fps
     frames = len(a) // hop
-    rms = np.sqrt((a[:frames * hop].reshape(frames, hop) ** 2).mean(axis=1) + 1e-9)
+    if not frames:
+        return {"mouth": [], "mouth_w": []}
+    blk = a[:frames * hop].reshape(frames, hop)
+    rms = np.sqrt((blk ** 2).mean(axis=1) + 1e-9)
     ref = np.percentile(rms, 95) or 1.0
     v = np.clip((rms / ref - 0.08) / 0.8, 0, 1)
-    v = np.convolve(v, np.ones(3) / 3, mode="same")
-    return [round(float(x), 2) for x in v]
+    env = np.zeros_like(v)
+    for i, x in enumerate(v):  # ataque imediato, soltura ~0,1 s
+        env[i] = x if i == 0 or x >= env[i - 1] else max(x, env[i - 1] * 0.62)
+    env = np.concatenate([env[1:], env[-1:]])
+    win = np.hanning(hop)
+    spec = np.abs(np.fft.rfft(blk * win, axis=1))
+    freqs = np.fft.rfftfreq(hop, 1 / sr)
+    cen = (spec * freqs).sum(axis=1) / (spec.sum(axis=1) + 1e-9)
+    voiced = env > 0.12
+    if voiced.sum() > 10:
+        lo, hi = np.percentile(cen[voiced], [10, 90])
+        wide = np.clip((cen - lo) / max(1.0, hi - lo), 0, 1)
+    else:
+        wide = np.full(frames, 0.5)
+    wide = np.where(voiced, wide, 0.5)
+    wide = np.convolve(wide, np.ones(3) / 3, mode="same")
+    wide = np.concatenate([wide[1:], wide[-1:]])
+    return {"mouth": [round(float(x), 2) for x in env], "mouth_w": [round(float(x), 2) for x in wide]}
+
+
+def mouth_envelope(wav_path: Path, fps: int = 30) -> list[float]:
+    return speech_track(wav_path, fps)["mouth"]
+
+
+def speech_data(project: Project, script: Script, timeline: list[dict], words: list[dict]) -> dict:
+    """Boca (abertura e largura) e clima por cena para o boneco: {mouth, mouth_w, moods: [[t_s, mood], ...]}."""
+    tr = speech_track(project.path("analysis", "narration.wav")) if words else {"mouth": [], "mouth_w": []}
+    return {**tr, "moods": [[round(t["start_ms"] / 1000, 3), sc.mood] for sc, t in zip(script.scenes, timeline)]}
 
 
 def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> list[dict]:

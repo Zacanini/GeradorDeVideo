@@ -79,8 +79,10 @@ def load_script(project: Project) -> Script:
 
 
 # ── narração ──────────────────────────────────────────────────────────────────
-def _voice_key(text: str, voice: str, speed: float) -> str:
-    return sha256_json({"t": text, "v": voice, "s": speed, "m": "kokoro-v1.0"})[:12]
+def _voice_key(text: str, voice: str, speed: float, mood: str = "neutral", last: bool = False) -> str:
+    from studio.prosody import VERSION
+    return sha256_json({"t": text, "v": voice, "s": speed, "m": "kokoro-v1.0", "mood": mood, "last": last,
+                        "pv": VERSION})[:12]
 
 
 def _wav_ms(path: Path) -> int:
@@ -88,7 +90,7 @@ def _wav_ms(path: Path) -> int:
         return round(w.getnframes() * 1000 / w.getframerate())
 
 
-def tts_scene(text: str, voice: str, speed: float, out: Path) -> None:
+def tts_scene(text: str, voice: str, speed: float, out: Path, mood: str = "neutral", last: bool = False) -> None:
     import soundfile as sf
     from kokoro_onnx import Kokoro
 
@@ -98,7 +100,8 @@ def tts_scene(text: str, voice: str, speed: float, out: Path) -> None:
     kokoro = _KOKORO.get("k")
     if kokoro is None:
         kokoro = _KOKORO["k"] = Kokoro(str(model), str(voices))
-    samples, sr = kokoro.create(text, voice=voice, speed=speed, lang="pt-br")
+    from studio.prosody import synth
+    samples, sr = synth(kokoro, text, voice, speed, mood, last)
     out.parent.mkdir(parents=True, exist_ok=True)
     sf.write(str(out), samples, sr, subtype="PCM_16")
 
@@ -147,11 +150,13 @@ def narrate(slug: str, force: bool = False) -> dict:
     log = project.log_path("narrate")
     vdir = project.path("assets", "voice")
     parts, made, reused = [], 0, 0
+    spoken = [sc for sc in script.scenes if sc.narration.strip()]
     for sc in script.scenes:
-        out = vdir / f"{sc.id}_{_voice_key(sc.narration, script.voice, script.speed)}.wav"
+        last = bool(spoken) and sc is spoken[-1]
+        out = vdir / f"{sc.id}_{_voice_key(sc.narration, script.voice, script.speed, sc.mood, last)}.wav"
         if force or not out.exists():
             if sc.narration.strip():
-                tts_scene(sc.narration, script.voice, script.speed, out)
+                tts_scene(sc.narration, script.voice, script.speed, out, sc.mood, last)
             else:
                 silence(out, SILENT_MS)
             made += 1

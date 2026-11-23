@@ -329,6 +329,8 @@ class Scene(_Model):
     sources: list[str] = Field([], description="ids de `sources` que sustentam os fatos desta cena")
     hold_ms: int = Field(350, ge=0, le=3000, description="respiro depois da fala antes da próxima cena")
     guide: list[GuideBeat] = Field([], description="ações do boneco apresentador nesta cena (formatos do zero)")
+    mood: Literal["neutral", "happy", "excited", "curious", "tense", "serious", "sad"] = Field(
+        "neutral", description="clima da cena: ajusta ritmo e pausas da voz e a expressão do boneco (sem exagero)")
 
 
 class Source(_Model):

@@ -42,7 +42,7 @@ def resolve_beats(sc, t: dict, words: list[dict]) -> list[dict]:
 
 def stage_data(project: Project, script: Script, timeline: list[dict], words: list[dict]) -> dict:
     from studio.captions import STYLE_GROUPING, group_words
-    from studio.mapform import mouth_envelope, script_spelling
+    from studio.mapform import script_spelling, speech_data
 
     scenes = []
     for sc, t in zip(script.scenes, timeline):
@@ -54,7 +54,7 @@ def stage_data(project: Project, script: Script, timeline: list[dict], words: li
     groups = group_words(shown, *STYLE_GROUPING[script.caption_style]) if shown and script.caption_style != "none" else []
     total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
     return {"duration": total / 1000, "title": script.title, "groups": groups,
-            "mouth": mouth_envelope(project.path("analysis", "narration.wav")) if words else [], "scenes": scenes}
+            **speech_data(project, script, timeline, words), "scenes": scenes}
 
 
 def _write(comp: Path, data: dict) -> None:

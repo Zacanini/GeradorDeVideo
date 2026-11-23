@@ -133,3 +133,24 @@ def test_guide_beats_resolved_by_word():
                                                                               end_ms=w["end_ms"] + 1000) for w in words])
     assert b[0]["t"] == round(1000 / 1000 + 1.2 - 0.15, 3) and b[0]["to"] == [540, 330] and b[0]["show"] == "E = mc²"
     assert b[1]["t"] == 2.0 and b[1]["act"] == "wave"
+
+
+def test_prosody_plan_splits_and_paces():
+    from studio.prosody import plan
+
+    p = plan("Roma tremeu. Quem venceria? Ninguém sabia... Até que Aníbal cruzou os Alpes.", "tense", last=True)
+    assert [x["text"] for x in p] == ["Roma tremeu.", "Quem venceria?", "Ninguém sabia...", "Até que Aníbal cruzou os Alpes."]
+    assert p[1]["pause_ms"] > p[0]["pause_ms"] and p[2]["pause_ms"] > p[1]["pause_ms"]   # ? > . ; ... é a maior
+    assert p[-1]["pause_ms"] == 0 and p[-1]["speed"] < 1.0                                # última frase fecha devagar
+    assert all(0.85 < x["speed"] < 1.1 for x in p)
+    assert plan("Eram 2.000 km de marcha.")[0]["text"] == "Eram 2.000 km de marcha."     # número não quebra a frase
+    calm, hype = plan("Uma frase qualquer aqui.", "sad")[0], plan("Uma frase qualquer aqui.", "excited")[0]
+    assert calm["speed"] < hype["speed"]
+
+
+def test_scene_mood_default_and_values():
+    from studio.contracts import Scene
+
+    base = {"id": "a", "narration": "oi", "visual": {"kind": "title", "heading": "x"}}
+    assert Scene.model_validate(base).mood == "neutral"
+    assert Scene.model_validate({**base, "mood": "sad"}).mood == "sad"

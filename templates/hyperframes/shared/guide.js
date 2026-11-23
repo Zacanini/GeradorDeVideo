@@ -6,9 +6,12 @@
   const g = Guide(svgLayer, {
     home: {x, y, s},        // posição dos PÉS na página e escala (s=1 -> ~135 px de altura)
     beats: [...],           // ações no tempo (abaixo)
-    mouth: (t) => 0..1,     // energia da fala (envelope do áudio) -> boca, cabeça e gestos
+    mouth: (t) => 0..1,     // abertura da boca (envelope do áudio) -> boca, cabeça e gestos
+    mouthW: (t) => 0..1,    // largura da boca (agudo = esticada, grave = redonda)
+    mood: (t) => {name, prev, since},  // clima da cena -> sobrancelhas, canto da boca, energia dos gestos
     fxLayer: elemento HTML  // onde surgem objetos (adereços, objetos que voam, símbolos ? ! ♪ ✨)
   });
+  Atalho: Guide(layer, {home, beats, ...Guide.speech(window.__VIDEO__)}) liga mouth, mouthW e mood aos dados.
   g.render(t, ov?)          // ov = {x, y, s, face, act} controla de fora (ex.: correndo numa rota)
 
   beat = { t, act, hold, target(t)->[x,y], prop: "📍", show: "37", to: [x,y] | fn, until, place: {x,y,s}, face, fx }
@@ -20,6 +23,10 @@
   braços em FK com cotovelo relativo; mistura por grupo (corpo 0,28 s; braços 0,4 s com leve passada do ponto;
   cabeça 0,2 s); respiração, troca de apoio, piscadas, cabeça acompanha a fala; gestos de fala abertos que mudam
   a cada frase de gesto; caminhada com passos que não deslizam quando `place` muda.
+  v3: corpo como uma peça só: traço curvo (coluna, braços e pernas em curva que passa pela junta); antebraço e
+  cabeça seguem o movimento com atraso (ação sobreposta); tronco compensa o braço levantado. Sem tremor parado:
+  a fala mexe o corpo pela energia suavizada, nunca quadro a quadro. Rosto: boca com formato (abertura, largura
+  e canto), sobrancelhas que sobem na ênfase e seguem o clima, olhos que apertam no sorriso.
 */
 (function () {
   const NS = "http://www.w3.org/2000/svg";
@@ -42,7 +49,7 @@
     const sway = Math.sin(t * 0.55) * 0.8 + Math.sin(t * 0.23 + 1) * 0.4;
     return { lean: 0.02 * Math.sin(t * 0.8), hipX: 3 * sway, crouch: 0.04 + 0.02 * Math.sin(t * 2.1), jump: 0, knee: 0,
              lfx: -11, lfy: 0, rfx: 11, rfy: 0,
-             lsh: -0.16 - 0.03 * Math.sin(t * 1.1), lel: 0.22, rsh: 0.16 + 0.03 * Math.sin(t * 1.3 + 1), rel: -0.22,
+             lsh: -0.16 - 0.015 * Math.sin(t * 0.9), lel: 0.22, rsh: 0.16 + 0.015 * Math.sin(t * 0.9 + 0.6), rel: -0.22,
              tilt: 0.05 * Math.sin(t * 0.7), look: 0, mopen: -1, brow: 0 };
   }
   // gestos de fala: frases de gesto abertas, trocadas a cada ~0,95 s (sementes fixas -> determinístico)
@@ -55,12 +62,16 @@
     { lsh: -0.18, lel: 0.25, rsh: 0.9, rel: 0.7 },       // mão direita para o lado
   ];
   function talkPose(t, c) {
-    const b = relaxed(t), m = c.talk(t), slot = Math.floor(t / 0.95), u = (t / 0.95) - slot;
+    const b = relaxed(t), slot = Math.floor(t / 0.95), u = (t / 0.95) - slot;
     const g0 = GESTS[Math.floor(hash(slot) * GESTS.length)], g1 = GESTS[Math.floor(hash(slot + 1) * GESTS.length)];
-    const w = sm(0.55, 1.0, u), amt = clamp(c.talkAvg(t) * 1.6, 0, 1);
+    const w = sm(0.5, 1.0, u), en = c.energy(t);
+    // quanto gesticular é decidido por frase de gesto (fica parado enquanto segura o gesto)
+    const a0 = clamp(c.phrase(slot * 0.95 + 0.47) * 1.7 * en, 0, 1), a1 = clamp(c.phrase(slot * 0.95 + 1.42) * 1.7 * en, 0, 1);
+    const amt = lerp(a0, a1, w);
     ARMS.forEach((k) => { b[k] = lerp(b[k], lerp(g0[k], g1[k], w), amt); });
-    b.lsh -= 0.08 * m; b.rsh += 0.08 * m;           // batida na sílaba forte
-    b.tilt += 0.06 * Math.sin(t * 2.7) * amt; b.jump += 1.2 * m;
+    const acc = c.accent(t);                         // ênfase da frase: mãos e corpo acompanham, sem tremer
+    b.lsh -= 0.1 * acc * amt; b.rsh += 0.1 * acc * amt;
+    b.tilt += 0.05 * Math.sin(t * 1.6) * amt; b.crouch += 0.03 * acc;
     return b;
   }
 
@@ -126,6 +137,25 @@
     return o;
   }
 
+  // clima -> rosto e energia (misturado em 0,6 s quando muda)
+  const MOOD = {
+    neutral: { smile: 0.25, brow: 0, browIn: 0, energy: 1, tilt: 0, down: 0, asym: 0 },
+    happy: { smile: 0.8, brow: 0.35, browIn: 0, energy: 1.1, tilt: 0.03, down: 0, asym: 0 },
+    excited: { smile: 1, brow: 0.7, browIn: 0, energy: 1.3, tilt: 0, down: 0, asym: 0 },
+    curious: { smile: 0.15, brow: 0.5, browIn: 0, energy: 0.95, tilt: 0.08, down: 0, asym: 1 },
+    tense: { smile: -0.25, brow: -0.2, browIn: -1, energy: 0.85, tilt: 0, down: 0, asym: 0 },
+    serious: { smile: -0.1, brow: -0.15, browIn: -0.6, energy: 0.8, tilt: 0, down: 0.3, asym: 0 },
+    sad: { smile: -0.55, brow: 0.1, browIn: 1, energy: 0.6, tilt: -0.05, down: 1, asym: 0 },
+  };
+  const FACE_KEYS = ["smile", "brow", "browIn", "energy", "tilt", "down", "asym"];
+  // a ação também muda o rosto (soma ao clima)
+  const ACT_FACE = {
+    surprise: { brow: 1.4, smile: -0.2, eye: 0.5 }, cheer: { smile: 1, squint: 1, brow: 0.5 }, think: { asym: 1.2, smile: -0.15 },
+    shrug: { brow: 0.9, smile: -0.2, asym: 0.4 }, wave: { smile: 0.7, squint: 0.4 }, present: { smile: 0.5, brow: 0.3 },
+    count: { smile: 0.4, brow: 0.3 }, dance: { smile: 1, squint: 0.7 }, hold2: { smile: 0.5 }, kick: { smile: 0.3, brow: -0.3 },
+    point: { brow: 0.25 },
+  };
+
   function leg(hip, foot, out) {  // IK de 2 ossos; joelho dobra para fora (vista de frente)
     const dx = foot[0] - hip[0], dy = foot[1] - hip[1], d = Math.min(Math.hypot(dx, dy), THIGH + SHIN - 0.01);
     const a = Math.acos(clamp((THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d), -1, 1));
@@ -138,12 +168,13 @@
     layer.appendChild(g);
     g.innerHTML = '<ellipse class="shadow" fill="rgba(0,0,0,0.35)"/><path class="k"/><path class="w"/>' +
       '<circle class="hk"/><circle class="hw"/><path class="brow" fill="none"/>' +
-      '<circle class="eye" fill="#111"/><circle class="eye" fill="#111"/><ellipse class="mouth" fill="#111"/>';
+      '<ellipse class="eye" fill="#111"/><ellipse class="eye" fill="#111"/><path class="mouth"/>';
     const P = { k: g.querySelector("path.k"), w: g.querySelector("path.w"), hk: g.querySelector(".hk"), hw: g.querySelector(".hw"),
                 eyes: g.querySelectorAll(".eye"), mouth: g.querySelector(".mouth"), brow: g.querySelector(".brow"), sh: g.querySelector(".shadow") };
     P.k.setAttribute("style", "stroke:rgba(8,10,18,0.85);stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round;fill:none");
     P.w.setAttribute("style", "stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;fill:none");
-    P.brow.setAttribute("style", "stroke:#111;stroke-width:1.6;stroke-linecap:round");
+    P.brow.setAttribute("style", "stroke:#111;stroke-width:1.7;stroke-linecap:round");
+    P.mouth.setAttribute("style", "stroke:#111;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round");
     P.hk.setAttribute("fill", "rgba(8,10,18,0.85)"); P.hw.setAttribute("fill", "#fff");
     const fxl = o.fxLayer || o.showLayer || document.body;
 
@@ -165,8 +196,19 @@
     const shows = beats.filter((b) => b.show).map((b) => ({ b, e: mk("gshow", b.show) }));
     const syms = beats.filter((b) => SYMBOL[b.act] && b.fx !== false).map((b) => ({ b, e: mk("gsym", b.fx || SYMBOL[b.act]) }));
     const talk = (t) => (o.mouth ? o.mouth(t) : 0);
-    const talkAvg = (t) => (talk(t - 0.3) + talk(t - 0.15) + talk(t) + talk(t + 0.15)) / 4;
-    const C = { talk, talkAvg };
+    const avg = (t, half, n) => { let a = 0; for (let i = 0; i < n; i++) a += talk(t - half + (2 * half * i) / (n - 1)); return a / n; };
+    const talkS = (t) => avg(t, 0.12, 7);                       // energia sem o tremido de quadro a quadro
+    const phrase = (t) => avg(t, 0.45, 10);                     // quanto está falando nesta frase de gesto
+    const accent = (t) => clamp((talkS(t) - avg(t - 0.3, 0.2, 5)) * 2.2, 0, 1);   // subida da energia = ênfase
+    const moodAt = (t) => {
+      const md = o.mood ? o.mood(t) : null, cur = MOOD[(md && md.name) || "neutral"] || MOOD.neutral;
+      if (!md || md.prev == null) return cur;
+      const pv = MOOD[md.prev] || MOOD.neutral, u = sm(0, 0.6, t - md.since), r = {};
+      FACE_KEYS.forEach((k) => { r[k] = lerp(pv[k], cur[k], u); });
+      return r;
+    };
+    const energy = (t) => moodAt(t).energy;
+    const C = { talk, talkS, phrase, accent, energy };
 
     function placeAt(t) {
       let cur = o.home;
@@ -189,58 +231,104 @@
     }
 
     let hand = [[0, 0], [0, 0]], place = o.home;
-    function render(t, ov) {
+    function poseFull(t) {
       let k = -1;
       while (k + 1 < beats.length && beats[k + 1].t <= t) k++;
-      let cur = beats[k], prev = beats[k - 1];
-      if (ov) { cur = { t: 0, act: ov.act || "idle", face: ov.face }; prev = null; }
-      place = ov ? { x: ov.x, y: ov.y, s: ov.s } : placeAt(t);
-      let p = poseOf(cur, t, place);
-      if (cur && !ov) {
+      const cur = beats[k], prev = beats[k - 1], pl = placeAt(t);
+      let p = poseOf(cur, t, pl), wH = 1;
+      if (cur) {
         const d = t - cur.t;
-        const wB = ease(clamp(d / 0.28, 0, 1)), wA = outBack(clamp(d / 0.4, 0, 1)), wH = ease(clamp(d / 0.2, 0, 1));
-        if (wA < 1 || wB < 1) p = mix(poseOf(prev, t, place), p, wB, wA, wH);
+        const wB = ease(clamp(d / 0.28, 0, 1)), wA = outBack(clamp(d / 0.4, 0, 1));
+        wH = ease(clamp(d / 0.2, 0, 1));
+        if (wA < 1 || wB < 1) p = mix(poseOf(prev, t, pl), p, wB, wA, wH);
       }
       // caminhada: se o lugar está mudando, os pés andam (fase pela distância percorrida: sem deslizar)
-      if (!ov) {
-        const pa = placeAt(t - 0.05), pb = placeAt(t + 0.05), vx = (pb.x - pa.x) / 0.1 / place.s;
-        if (Math.abs(vx) > 25) {
-          const ph = place.x / place.s / 16, w = clamp((Math.abs(vx) - 25) / 40, 0, 1);
-          p.lfx = lerp(p.lfx, -3 + 15 * Math.sin(ph), w); p.rfx = lerp(p.rfx, 3 - 15 * Math.sin(ph), w);
-          p.lfy = lerp(p.lfy, -9 * Math.max(0, Math.cos(ph)), w); p.rfy = lerp(p.rfy, -9 * Math.max(0, -Math.cos(ph)), w);
-          p.knee = Math.sign(vx) * w; p.lean = lerp(p.lean, 0.08 * Math.sign(vx), w);
-          p.lsh = lerp(p.lsh, -0.45 * Math.sin(ph), w); p.rsh = lerp(p.rsh, 0.45 * Math.sin(ph), w);
-          p.jump += 2.5 * Math.abs(Math.sin(ph)) * w; p.look = Math.sign(vx);
-        }
+      const pa = placeAt(t - 0.05), pb = placeAt(t + 0.05), vx = (pb.x - pa.x) / 0.1 / pl.s;
+      if (Math.abs(vx) > 25) {
+        const ph = pl.x / pl.s / 16, w = clamp((Math.abs(vx) - 25) / 40, 0, 1);
+        p.lfx = lerp(p.lfx, -3 + 15 * Math.sin(ph), w); p.rfx = lerp(p.rfx, 3 - 15 * Math.sin(ph), w);
+        p.lfy = lerp(p.lfy, -9 * Math.max(0, Math.cos(ph)), w); p.rfy = lerp(p.rfy, -9 * Math.max(0, -Math.cos(ph)), w);
+        p.knee = Math.sign(vx) * w; p.lean = lerp(p.lean, 0.08 * Math.sign(vx), w);
+        p.lsh = lerp(p.lsh, -0.45 * Math.sin(ph), w); p.rsh = lerp(p.rsh, 0.45 * Math.sin(ph), w);
+        p.jump += 2.5 * Math.abs(Math.sin(ph)) * w; p.look = Math.sign(vx);
       }
+      return { p, cur, prev, wH, pl };
+    }
+    const faceOf = (b) => (b && ACT_FACE[b.act]) || {};
+
+    function render(t, ov) {
+      let p, cur, fx;
+      if (ov) {
+        cur = { t: 0, act: ov.act || "idle", face: ov.face };
+        place = { x: ov.x, y: ov.y, s: ov.s };
+        p = poseOf(cur, t, place); fx = faceOf(cur);
+      } else {
+        const A = poseFull(t), L = poseFull(t - 0.07), Hd = poseFull(t - 0.05);
+        p = A.p; cur = A.cur; place = A.pl;
+        p.lel = L.p.lel; p.rel = L.p.rel;                     // antebraço chega depois (arrasto natural)
+        p.tilt = Hd.p.tilt; p.look = Hd.p.look;               // cabeça segue o corpo com atraso
+        const f0 = faceOf(A.prev), f1 = faceOf(A.cur); fx = {};
+        ["smile", "brow", "asym", "squint", "eye"].forEach((k) => { fx[k] = lerp(f0[k] || 0, f1[k] || 0, A.wH); });
+      }
+      // o corpo é uma peça só: braço que sobe puxa o peito e inclina o tronco; o quadril compensa
+      const la = Math.max(0, -p.lsh - 0.5), ra = Math.max(0, p.rsh - 0.5);
+      p.lean += 0.03 * (ra - la); p.hipX -= 1.6 * (ra - la); p.crouch -= 0.015 * (la + ra); p.tilt += 0.03 * (ra - la);
+      const md = moodAt(t), acc = ov ? 0 : accent(t);
+      p.tilt += md.tilt;
       const face = cur && cur.face ? cur.face : 1;
-      const m = p.mopen >= 0 ? p.mopen : talk(t);
+      const tm = talk(t), m = p.mopen >= 0 ? Math.max(p.mopen, tm * 0.7) : tm;
+      const mw = o.mouthW ? o.mouthW(t) : 0.5;
 
       const hip = [p.hipX, HIP0 + p.crouch * 28 - p.jump];
       const lf = [p.lfx, p.lfy - p.jump * 0.35], rf = [p.rfx, p.rfy - p.jump * 0.35];
       // joelhos: para fora parado; para a frente (sentido do passo) andando/correndo
       const kd = p.knee || 0, lk = leg(hip, lf, lerp(1, -Math.sign(kd) || 1, Math.abs(kd))), rk = leg(hip, rf, lerp(-1, -Math.sign(kd) || -1, Math.abs(kd)));
-      const neck = [hip[0] + TORSO * Math.sin(p.lean), hip[1] - TORSO * Math.cos(p.lean)];
+      const neck = [hip[0] + TORSO * Math.sin(p.lean) - 0.45 * p.hipX, hip[1] - TORSO * Math.cos(p.lean)];
       const sh = [neck[0] - 4 * Math.sin(p.lean), neck[1] + 4 * Math.cos(p.lean)];
       const arm = (s, e) => { const ua = p.lean + s, el = [sh[0] + UPPER * Math.sin(ua), sh[1] + UPPER * Math.cos(ua)];
                               const fa = ua + e; return [el, [el[0] + FORE * Math.sin(fa), el[1] + FORE * Math.cos(fa)]]; };
       const [lel, lha] = arm(p.lsh, p.lel), [rel, rha] = arm(p.rsh, p.rel);
-      const ha = p.lean * 0.6 + p.tilt + 0.05 * talk(t);
-      const head = [neck[0] + 22 * Math.sin(ha), neck[1] - 22 * Math.cos(ha)];
+      const ha = p.lean * 0.6 + p.tilt + 0.04 * talkS(t);
+      const head = [neck[0] + 22 * Math.sin(ha), neck[1] - 22 * Math.cos(ha) + 1.6 * acc + 1.5 * md.down];
       const f2 = (a) => a[0].toFixed(1) + "," + a[1].toFixed(1);
-      const d = "M" + f2(lf) + "L" + f2(lk) + "L" + f2(hip) + "L" + f2(rk) + "L" + f2(rf) + "M" + f2(hip) + "L" + f2(neck)
-              + "M" + f2(lha) + "L" + f2(lel) + "L" + f2(sh) + "L" + f2(rel) + "L" + f2(rha);
+      // curva que passa perto da junta (braço e perna sem "dobra de régua"; o corpo vira uma linha só)
+      const soft = (a, j, b, k = 0.75) => [lerp(j[0], 2 * j[0] - (a[0] + b[0]) / 2, k), lerp(j[1], 2 * j[1] - (a[1] + b[1]) / 2, k)];
+      const spine = [(hip[0] + neck[0]) / 2 + 0.35 * p.hipX + 10 * p.lean, (hip[1] + neck[1]) / 2];
+      const d = "M" + f2(lf) + "Q" + f2(soft(lf, lk, hip, 0.3)) + " " + f2(hip) + "Q" + f2(soft(hip, rk, rf, 0.3)) + " " + f2(rf)
+              + "M" + f2(hip) + "Q" + f2(spine) + " " + f2(neck)
+              + "M" + f2(lha) + "Q" + f2(soft(lha, lel, sh)) + " " + f2(sh) + "Q" + f2(soft(sh, rel, rha)) + " " + f2(rha);
       P.k.setAttribute("d", d); P.w.setAttribute("d", d);
       P.hk.setAttribute("cx", head[0]); P.hk.setAttribute("cy", head[1]); P.hk.setAttribute("r", R + 3.4);
       P.hw.setAttribute("cx", head[0]); P.hw.setAttribute("cy", head[1]); P.hw.setAttribute("r", R);
-      const lx = 4.5 * p.look, blink = (t % 3.7) < 0.11 || ((t + 1.3) % 5.9) < 0.09;
-      P.eyes.forEach((e, n) => { e.setAttribute("cx", head[0] + lx + (n ? 5.5 : -5.5)); e.setAttribute("cy", head[1] - 3);
-                                  e.setAttribute("r", blink ? 0.5 : 1.7); });
-      const by = head[1] - 8 - 1.6 * p.brow;
-      P.brow.setAttribute("d", p.brow > 0.2 ? "M" + (head[0] + lx - 8) + "," + (by + 1) + "L" + (head[0] + lx - 3) + "," + by +
-                          "M" + (head[0] + lx + 3) + "," + by + "L" + (head[0] + lx + 8) + "," + (by + 1) : "");
-      P.mouth.setAttribute("cx", head[0] + lx); P.mouth.setAttribute("cy", head[1] + 7);
-      P.mouth.setAttribute("rx", 3.2 + 1.2 * m); P.mouth.setAttribute("ry", 0.7 + 4.6 * m);
+      // rosto: olhar, piscada, sobrancelhas (clima + ação + ênfase da fala) e boca com formato
+      const lx = 4.5 * p.look, ly = 1.4 * md.down, mdi = o.mood ? o.mood(t) : null;
+      const blink = (t % 3.7) < 0.11 || ((t + 1.3) % 5.9) < 0.09 || (mdi && t - mdi.since >= 0 && t - mdi.since < 0.1);
+      const squint = clamp(fx.squint || 0, 0, 1), eyeR = 1.7 + 0.5 * (fx.eye || 0);
+      P.eyes.forEach((e, n) => { e.setAttribute("cx", head[0] + lx + (n ? 5.5 : -5.5)); e.setAttribute("cy", head[1] - 3 + ly);
+                                  e.setAttribute("rx", eyeR); e.setAttribute("ry", blink ? 0.35 : eyeR * (1 - 0.55 * squint)); });
+      const raise = md.brow + (fx.brow || 0) + (p.brow > 0.2 ? 0.8 * p.brow : 0) + 0.7 * acc;
+      const asym = md.asym + (fx.asym || 0), bIn = md.browIn;   // bIn > 0: pontas de dentro sobem (triste); < 0: descem
+      const brow = (sx) => {
+        const yb = head[1] - 8.5 + ly - 1.8 * raise - (sx > 0 ? 1.6 * asym : 0);
+        const xo = head[0] + lx + sx * 8.5, xi = head[0] + lx + sx * 2.8, xm = head[0] + lx + sx * 5.6;
+        return "M" + xo.toFixed(1) + "," + (yb + 0.8).toFixed(1) + "Q" + xm.toFixed(1) + "," + (yb - 0.9).toFixed(1) +
+               " " + xi.toFixed(1) + "," + (yb - 1.6 * bIn).toFixed(1);
+      };
+      P.brow.setAttribute("d", brow(-1) + brow(1));
+      // boca: fechada = linha que sorri ou entristece; aberta = abertura com largura pelo som (i/e estica, o/u arredonda)
+      const smile = clamp(md.smile + (fx.smile || 0), -1, 1.3);
+      const mx = head[0] + lx, my = head[1] + 7 + ly * 0.6, cy = my - 1.2 * smile;
+      const hw = clamp(3.4 + 2.4 * mw * (0.3 + m) + 1.3 * Math.max(0, smile) - 1.3 * m * (1 - mw), 2.6, 8);
+      const f1 = (v) => v.toFixed(1);
+      if (m < 0.06) {
+        P.mouth.setAttribute("d", "M" + f1(mx - hw) + "," + f1(cy) + "Q" + f1(mx) + "," + f1(cy + 2.6 * smile) + " " + f1(mx + hw) + "," + f1(cy));
+        P.mouth.setAttribute("fill", "none");
+      } else {
+        const top = cy - 1.6 * m + 1.1 * Math.max(0, smile), bot = cy + 9 * m + 1.4 * Math.max(0, smile) * m;
+        P.mouth.setAttribute("d", "M" + f1(mx - hw) + "," + f1(cy) + "Q" + f1(mx) + "," + f1(top) + " " + f1(mx + hw) + "," + f1(cy) +
+                                  "Q" + f1(mx) + "," + f1(bot) + " " + f1(mx - hw) + "," + f1(cy) + "Z");
+        P.mouth.setAttribute("fill", "#111");
+      }
       const air = clamp(p.jump / 30, 0, 1);
       P.sh.setAttribute("cx", hip[0] * 0.5); P.sh.setAttribute("cy", 2); P.sh.setAttribute("rx", 26 * (1 - 0.4 * air)); P.sh.setAttribute("ry", 4.5 * (1 - 0.4 * air));
       g.setAttribute("transform", "translate(" + place.x.toFixed(1) + "," + place.y.toFixed(1) + ") scale(" + (place.s * face) + "," + place.s + ")");
@@ -279,5 +367,21 @@
       });
     }
     return { render, hand: () => hand, place: () => place };
+  };
+
+  // liga boca e clima aos dados do vídeo: {mouth: [30/s], mouth_w: [30/s], moods: [[t_s, nome], ...]}
+  window.Guide.speech = function (V) {
+    const at = (arr, t, d) => (arr && arr.length ? (arr[clamp(Math.floor(t * 30), 0, arr.length - 1)] ?? d) : d);
+    const ms = (V.moods || []).slice().sort((a, b) => a[0] - b[0]);
+    return {
+      mouth: (t) => at(V.mouth, t, 0),
+      mouthW: (t) => at(V.mouth_w, t, 0.5),
+      mood: (t) => {
+        let k = -1; while (k + 1 < ms.length && ms[k + 1][0] <= t) k++;
+        if (k < 0) return { name: "neutral", prev: null, since: -9 };
+        let j = k; while (j > 0 && ms[j - 1][1] === ms[k][1]) j--;   // início do trecho com o mesmo clima
+        return { name: ms[k][1], prev: j > 0 ? ms[j - 1][1] : null, since: j > 0 ? ms[j][0] : -9 };
+      },
+    };
   };
 })();

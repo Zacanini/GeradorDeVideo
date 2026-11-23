@@ -434,8 +434,7 @@
           B(F0, "present", { place: { x: 540, y: 1550, s: 2.3 }, hold: Math.max(0.6, FW[FW.length - 1].s - F0 - 0.4) });
           B(FW[FW.length - 1].s - 0.1, "cheer", { hold: 0 });
         } else B(TV - 0.6, "wave", { hold: 0 });
-        guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("gshow"), rest: "talk",
-                                    mouth: (t) => (V.mouth ? V.mouth[clamp(Math.floor(t * 30), 0, V.mouth.length - 1)] || 0 : 0) });
+        guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("gshow"), rest: "talk", ...Guide.speech(V) });
         $("cap").style.left = "270px"; $("cap").style.right = "30px";
       }
       S.forEach((s) => { if (s.runner) s.runnerG = Guide(s.runner, { home: { x: 0, y: 0, s: 0.9 }, beats: [], showLayer: $("gshow") }); });

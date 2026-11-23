@@ -78,6 +78,12 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
    uma palavra (≥ 4 letras) que a narração fala, assim o item aparece no instante em que é dito.
 4. `.\studio storyboard <slug>` → olhe `previews/storyboard.png` e ajuste antes de narrar (barato).
 5. `.\studio narrate <slug>` (Kokoro pt-br; voz `pf_dora`, `pm_alex` ou `pm_santa`; cache por cena).
+   A voz é falada frase a frase (`src/studio/prosody.py`): pergunta um pouco mais lenta, exclamação mais viva,
+   frase curta de impacto mais pausada, pausas medidas (`.` < `?` < `...`), micro-variação de ritmo e a última frase
+   do vídeo fecha devagar. Para escrever com emoção sem exagero:
+   - pontue como se fala: `...` para suspense, `?` em perguntas reais, `!` raro (só no ápice), `—` para virada;
+   - frases curtas nos momentos fortes ("Roma tremeu."), longas nos trechos de contexto;
+   - marque `mood` na cena quando o tom mudar (ajusta velocidade e pausas: `sad`/`serious` mais lentos, `excited` mais rápido).
 6. `.\studio produce <slug>` → `output/<slug>.mp4`, `.srt`, `creditos.txt`, `qc.json`, contact sheet.
    `facts_have_sources` falha se uma cena `stat`/`quote` não tiver fonte.
 
@@ -115,8 +121,15 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
   filme/live (usando cenas como assunto). NUNCA em cortes de filme/vídeo longo (long-to-shorts) nem no short-polish:
   nesses, se pedirem versão "com boneco", ela é um vídeo do zero à parte. Hoje está em `map` e `stage`;
   `vertical`/`wide` ainda não (pendente).
-- Motor: `templates/hyperframes/shared/guide.js` (pernas com IK e pés no chão, poses que se misturam, gestos abertos
-  na fala, boca pela energia do áudio, caminhada sem deslizar, símbolos ? ! ♪ ✨, objetos na mão e objetos que voam).
+- Motor: `templates/hyperframes/shared/guide.js` v3:
+  - corpo de uma peça só: traço curvo, antebraço e cabeça chegam com atraso, tronco compensa o braço;
+  - sem tremor: a fala mexe o corpo pela energia suavizada; o gesto é escolhido por frase e fica parado enquanto dura;
+  - pernas com IK e pés no chão; caminhada sem deslizar; símbolos ? ! ♪ ✨; objetos na mão e objetos que voam;
+  - rosto: boca com abertura (energia) e largura (agudo/grave) do áudio, sobrancelhas sobem na ênfase,
+    olhos apertam no sorriso. Liga nos templates com `Guide(layer, {home, beats, ...Guide.speech(V)})`.
+- Clima por cena: `"mood"`: `neutral` (padrão), `happy`, `excited`, `curious`, `tense`, `serious`, `sad`. Ele muda
+  a expressão e a energia dos gestos do boneco E o ritmo da voz. Use com parcimônia: a maioria das cenas fica
+  `neutral`; marque só onde o texto muda de tom (abertura animada, pergunta, ameaça, perda, fechamento).
 - Dirija por cena com `"guide": [...]` (ações sincronizadas por palavra):
   `{"act": "present", "at": "fórmula", "show": "E = mc²", "to": "top"}` — objeto sai da mão e voa;
   `{"act": "present", "at": "mapa", "prop": "🗺️"}` — segura um objeto; `{"act": "hold2", "prop": "🍎 🍊"}` — um em
