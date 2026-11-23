@@ -53,7 +53,7 @@ def segments(script: Script, timeline: list[dict]) -> list[dict]:
 
 
 def segment_data(project: Project, script: Script, seg: dict, timeline: list[dict], words: list[dict],
-                 comp: Path, brand: dict, total_ms: int) -> dict:
+                 comp: Path, brand: dict, total_ms: int, speech: dict | None = None) -> dict:
     from studio.brief import scene_item
 
     shift = seg["f0"] / FPS                      # s absolutos -> s locais do segmento
@@ -77,9 +77,23 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
                                "end_ms": round(min(g["end_ms"], seg["end_ms"]) - shift_ms),
                                "words": [{"text": w["text"], "start_ms": round(w["start_ms"] - shift_ms),
                                           "end_ms": round(w["end_ms"] - shift_ms)} for w in g["words"]]})
-    return {"duration": round(seg["frames"] / FPS, 6), "offset": round(shift, 6), "total": total_ms / 1000,
+    data = {"duration": round(seg["frames"] / FPS, 6), "offset": round(shift, 6), "total": total_ms / 1000,
             "style": script.caption_style, "brand": brand, "chapter": seg["chapter"], "scenes": scenes, "backs": backs,
-            "groups": groups, "title": script.title}
+            "groups": groups, "title": script.title, "guide": script.guide}
+    if script.guide:  # apresentador: beats, boca e clima em tempo ABSOLUTO (o boneco anda no tempo do vídeo inteiro)
+        from studio.mapform import speech_data
+        from studio.stageform import resolve_beats
+
+        for item, i in zip(scenes, idx):
+            item["beats"] = resolve_beats(script.scenes[i], by_id[script.scenes[i].id], words)
+        sp = speech or {}
+        f0, f1 = seg["f0"], seg["f0"] + seg["frames"] + 30
+        # boca: só a janela do segmento (+1 s), com zeros antes, para o índice continuar absoluto
+        data.update({"mouth": [0] * f0 + sp.get("mouth", [])[f0:f1], "mouth_w": [0.5] * f0 + sp.get("mouth_w", [])[f0:f1],
+                     "moods": sp.get("moods", [])})
+        last = round(words[-1]["start_ms"] / 1000, 3) if words else None
+        data["last_word"] = last if last is not None and seg["start_ms"] <= last * 1000 < seg["end_ms"] else None
+    return data
 
 
 def _bleed(v) -> bool:
@@ -190,6 +204,9 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
     from studio.finish import _chrome
 
     segs = segments(script, timeline)
+    from studio.mapform import speech_data
+
+    speech = speech_data(project, script, timeline, words) if script.guide and words else None
     total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
     if chapter is not None:
         segs = [s for s in segs if (s["chapter"] or {}).get("n", 0) == chapter]
@@ -199,7 +216,7 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
     boards, problems = [], []
     for seg in segs:
         comp = prepare_composition(TEMPLATE, project.scratch("storyboard", f"seg{seg['index']:02d}"))
-        data = segment_data(project, script, seg, timeline, words, comp, brand, total)
+        data = segment_data(project, script, seg, timeline, words, comp, brand, total, speech)
         _write(comp, data)
         problems += fit_check(comp, log)
         index = comp / "index.html"
@@ -281,14 +298,16 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
 
     slug = project.slug
     narration = project.path("analysis", "narration.wav")
-    template_hash = sha256_json({p.name: sha256_file(p) for p in sorted((TEMPLATES / TEMPLATE).rglob("*")) if p.is_file()})
+    template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
+                                 for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
     media = [sc.visual.file for sc in script.scenes if sc.visual.file] + ([script.music] if script.music else [])
     media_hash = {rel: (sha256_file(WORKSPACE / rel) if (WORKSPACE / rel).exists() else "missing") for rel in media}
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")), **media_hash}
     brand = _brand(script.brand)
     params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 2, "brand": brand,
-              "sfx": sha256_file(Path(__file__).with_name("sfx.py")) if script.sfx else None}
+              "sfx": sha256_file(Path(__file__).with_name("sfx.py")) if script.sfx or script.guide else None,
+              "guide": script.guide, "guide_sfx": script.guide_sfx}
     tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": __import__("os").environ.get("HYPERFRAMES_VERSION", "?")}
     key = cache_key(inputs, params, tools)
     out = project.path("output", f"{slug}.mp4")
@@ -307,22 +326,24 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         audio = work / "audio.m4a"
         mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
-        voice_src, sfx_info = narration, None
-        if script.sfx:
-            from studio import sfx
+        from studio import sfx
+        from studio.mapform import speech_data
 
-            voice_src = work / "narration_sfx.wav"
-            sfx_info = sfx.mix(narration, sfx.events(script, timeline, words), script.sfx_db, voice_src, log)
-        audio_info = build_audio(mix, voice_src, 0, total, audio, log)
-        audio_info["sfx"] = sfx_info
+        speech = speech_data(project, script, timeline, words) if script.guide else None
+        guide_evs: list = []
 
         cache_dir = project.scratch("segments")
         cache_dir.mkdir(parents=True, exist_ok=True)
         rendered, reused, render_s, problems, seg_files, frame_errors = 0, 0, 0.0, [], [], []
         for seg in segs:
             comp = prepare_composition(TEMPLATE, work / f"seg{seg['index']:02d}")
-            data = segment_data(project, script, seg, timeline, words, comp, brand, total)
+            data = segment_data(project, script, seg, timeline, words, comp, brand, total, speech)
             _write(comp, data)
+            if script.guide and script.guide_sfx:   # sons do boneco deste segmento (tempo absoluto)
+                try:
+                    guide_evs += sfx.guide_events(comp, log, (W, H))
+                except StudioError:
+                    pass
             used = sorted(p.name for p in (comp / "assets" / "media").glob("*")) if (comp / "assets" / "media").exists() else []
             skey = sha256_json({"data": data, "template": template_hash, "quality": quality, "fps": FPS,
                                 "media": {n: sha256_file(comp / "assets" / "media" / n) for n in used},
@@ -345,6 +366,16 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         for old in cache_dir.glob("seg*.mp4"):
             if old.name not in keep:
                 old.unlink()
+
+        # áudio: narração + efeitos do vídeo + sons do boneco (convivência em sfx.merge) + trilha
+        voice_src, sfx_info = narration, None
+        evs = sfx.merge(sfx.events(script, timeline, words) if script.sfx else [], guide_evs, script.sfx_db,
+                        script.guide_sfx_db)
+        if evs:
+            voice_src = work / "narration_sfx.wav"
+            sfx_info = sfx.mix(narration, evs, script.sfx_db, voice_src, log)
+        audio_info = build_audio(mix, voice_src, 0, total, audio, log)
+        audio_info["sfx"] = sfx_info
 
         # emenda sem reencode + narração mixada
         lst = work / "concat.txt"

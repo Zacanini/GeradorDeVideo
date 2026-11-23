@@ -119,8 +119,14 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
 
 - Onde: em TODO vídeo feito do zero (brief-to-video: vertical, wide, map, stage), inclusive os do zero baseados num
   filme/live (usando cenas como assunto). NUNCA em cortes de filme/vídeo longo (long-to-shorts) nem no short-polish:
-  nesses, se pedirem versão "com boneco", ela é um vídeo do zero à parte. Hoje está em `map` e `stage`;
-  `vertical`/`wide` ainda não (pendente).
+  nesses, se pedirem versão "com boneco", ela é um vídeo do zero à parte. Está em `vertical`, `wide`, `map` e `stage`
+  (`"guide": true` é o padrão; `false` desliga).
+- Diretor automático (`Guide.direct` em guide.js, vertical e wide): acena no começo; título/texto com "?" → pensa;
+  `stat` → o número SAI DA MÃO e voa até virar o número grande, depois comemora; `bullets` → aponta cada item quando
+  é falado; `compare` → aponta cada coluna; `image`/`timeline`/`chart`/`map` → aponta; `quote` e capítulo →
+  apresenta (palma para cima); última palavra → tchau. Cena com `guide` próprio ignora o automático.
+- Posição: vertical no canto inferior esquerdo (pés em 1510 px, legenda vai para a direita dele); wide na margem
+  esquerda (pés em 1045 px). No wide o boneco anda no tempo do vídeo inteiro (contínuo entre capítulos).
 - Motor: `templates/hyperframes/shared/guide.js` v3:
   - corpo de uma peça só: traço curvo, antebraço e cabeça chegam com atraso, tronco compensa o braço;
   - sem tremor: a fala mexe o corpo pela energia suavizada; o gesto é escolhido por frase e fica parado enquanto dura;
@@ -148,7 +154,8 @@ Mesmo fluxo do brief-to-video, com `"format": "wide"` no `script.json` (template
   andar até lá. `hold` = quanto tempo dura antes de voltar a falar. Sem `at`, usa `offset_s` desde o início da cena.
 - Regra de direção: 1 ação forte a cada 2–4 s, ligada à palavra-chave; objetos/números importantes saem da mão;
   perguntas → `think`; revelação → `surprise` ou `present`; números/fórmulas (matemática) → `present` + `show`;
-  comparação → `hold2`. No mapa o diretor automático já aponta/reage; use `guide` só para o que a fala pedir.
+  comparação → `hold2`. Em todos os formatos o diretor automático já aponta/reage; use `guide` só para o que a fala
+  pedir (ele substitui o automático daquela cena).
 - Afinar animação: formato `"format": "stage"` (boneco sozinho, fundo escuro; `visual` `{"kind":"title","heading":
   "nome da ação"}` aparece pequeno no topo). O storyboard tira 1 quadro no meio de cada ação.
 

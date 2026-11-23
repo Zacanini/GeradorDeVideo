@@ -101,8 +101,8 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
             ev.append((t0, "swish"))
         if k == 0 and v.kind == "title":
             ev.append((t0 + 150, "boom"))
-        if v.kind == "stat":
-            ev.append((t0 + 200, "hit"))
+        if v.kind == "stat":   # com o boneco, o número voa da mão e pousa ~0,95 s depois: o impacto vai junto
+            ev.append((t0 + (950 if getattr(script, "guide", False) and not sc.guide else 200), "hit"))
         seq = {"bullets": v.items, "timeline": v.items, "chart": v.items,
                "map": [p.label for p in v.points]}.get(v.kind)
         if seq and words:

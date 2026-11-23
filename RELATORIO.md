@@ -90,7 +90,7 @@ Estúdio local de vídeo operado por agentes (Claude Code / Codex). O agente dec
   - `enem-matematica` e `engenho-cajaiba` (cortes).
 
 ## Próximos passos (ordem sugerida)
-1. **Boneco nos formatos vertical e wide:**
+1. ✅ **Boneco nos formatos vertical e wide** (feito: diretor comum, sons do boneco):
    - diretor automático: pergunta → pensar; número → sai da mão; imagem → aponta; final → comemora;
    - posição segura em relação à legenda e aos textos;
    - checagem de layout.

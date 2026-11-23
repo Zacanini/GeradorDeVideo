@@ -14,6 +14,8 @@
   `backs`: [{image, start, dur, motion, focus}] = foto escurecida atrás das cenas de texto.
   Layout: palco 110–870 px; legenda 900–1020 px; rótulo do capítulo no canto superior esquerdo.
   Sem áudio aqui: o studio mixa a narração e a trilha e coloca no vídeo final.
+  Apresentador (V.guide): boneco de shared/guide.js no canto inferior esquerdo (na margem de 200 px do palco),
+  dirigido por Guide.direct; anda no tempo absoluto (contínuo entre segmentos). Sons: window.__guideSounds().
 -->
 <html lang="pt-BR" data-resolution="landscape">
   <head>
@@ -21,6 +23,7 @@
     <meta name="viewport" content="width=1920, height=1080" />
     <script src="vendor/gsap.min.js"></script>
     <script src="video-data.js"></script>
+    <script src="shared/guide.js"></script>
     <style>
       :root {
         --ink: #ffffff;
@@ -194,6 +197,13 @@
                                         text-shadow: none; }
       .style-minimal #caption { font-size: 44px; font-weight: 700; -webkit-text-stroke: 0; }
 
+      #guide { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+      #gfx { position: absolute; inset: 0; pointer-events: none; }
+      .gprop { font-family: "Noto Color Emoji", var(--font); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; font-weight: 900; }
+      .gshow { font-family: var(--font), "Noto Color Emoji"; font-weight: 900; font-size: 96px; color: var(--accent);
+               text-shadow: 0 0 26px rgba(0,0,0,0.35), 0 6px 20px rgba(0,0,0,0.7); }
+      .gsym { font-family: var(--font), "Noto Color Emoji"; font-weight: 900; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,0.8); }
+
       #bar { position: absolute; left: 0; bottom: 0; height: 6px; width: 1920px; background: var(--accent); z-index: 6;
              transform-origin: 0 50%; opacity: 0.9; }
     </style>
@@ -212,6 +222,7 @@
       <div id="chap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
       <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
       <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="5"></div>
+      <div id="gwrap" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="7"><svg id="guide"></svg><div id="gfx"></div></div>
     </div>
     <script>
       const V = window.__VIDEO__;
@@ -314,7 +325,7 @@
 
       V.scenes.forEach((s, idx) => {
         const bleed = (s.kind === "image" && s.layout !== "card") || s.kind === "map";
-        const sc = mk("div", "scene " + s.kind + (bleed ? " bleed" : ""), stage);
+        const sc = s.sceneEl = mk("div", "scene " + s.kind + (bleed ? " bleed" : ""), stage);
         const t0 = s.start, t1 = s.start + s.dur;
         const cue = (i, n) => (s.cues && s.cues[i] != null ? s.cues[i] : t0 + 0.5 + i * Math.max(0.5, (s.dur * 0.7) / n));
         // imagens em sequência entram em fusão sobre a cena anterior
@@ -356,7 +367,7 @@
         } else if (s.kind === "bullets") {
           if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
           const box = mk("div", "items", sc);
-          const els = s.items.map((txt, i) => {
+          const els = s.itemEls = s.items.map((txt, i) => {
             const it = mk("div", "item", box);
             mk("div", "badge", it, String(i + 1));
             mk("div", "", it, txt);
@@ -370,13 +381,13 @@
           });
         } else if (s.kind === "stat") {
           sc.classList.add("stat");
-          const num = mk("div", "num", sc);
+          const num = s.numEl = mk("div", "num", sc);
           const val = mk("span", "", num, (s.prefix || "") + fmt(0, s.decimals || 0));
           if (s.suffix) mk("small", "", num, s.suffix);
-          const st = { v: 0 };
-          tl.fromTo(num, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, t0 + 0.1);
+          const st = { v: 0 }, late = V.guide && !(s.beats || []).length ? 0.75 : 0;   // espera o número voar da mão
+          tl.fromTo(num, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, t0 + 0.1 + late);
           tl.to(st, { v: s.value || 0, duration: Math.min(1.6, s.dur * 0.5), ease: "power2.out",
-                      onUpdate: () => { val.textContent = (s.prefix || "") + fmt(st.v, s.decimals || 0); } }, t0 + 0.2);
+                      onUpdate: () => { val.textContent = (s.prefix || "") + fmt(st.v, s.decimals || 0); } }, t0 + 0.2 + late);
           const m = mk("div", "meter", sc); const fill = mk("i", "", m);
           tl.fromTo(fill, { scaleX: 0 }, { scaleX: 1, duration: Math.min(1.6, s.dur * 0.5), ease: "power2.out" }, t0 + 0.2);
           if (s.text) revealWords(words(mk("div", "label", sc), s.text), t0 + 0.7, 0.05);
@@ -390,7 +401,7 @@
           }
         } else if (s.kind === "image" && s.layout === "card") {
           const wrap = mk("div", "split", sc);
-          const card = mk("div", "card", wrap);
+          const card = s.cardEl = mk("div", "card", wrap);
           const img = mk("img", "", card); img.src = s.image;
           if (s.credit) mk("div", "credit", card, s.credit);
           const txt = mk("div", "", wrap);
@@ -434,6 +445,7 @@
           if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
           const cols = mk("div", "cols", sc);
           const L = mk("div", "col", cols), R = mk("div", "col r", cols);
+          s.colEls = [L, R];
           mk("h3", "", L, s.left || "Antes"); mk("h3", "", R, s.right || "Depois");
           tl.fromTo([L, R], { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", stagger: 0.15 }, t0 + 0.3);
           const ps = [];
@@ -581,6 +593,18 @@
           });
         }
       });
+
+      // ── apresentador ───────────────────────────────────────────────────────────────────────────────────
+      if (V.guide) {
+        const HOME = { x: 90, y: 1045, s: 1.8 };
+        const beats = Guide.direct(V, { home: HOME, fmt, start: OFF === 0, offset: OFF, placeScale: 0.35,
+                                        pointAt: { up: [900, 160], left: [0, 520], right: [1500, 480] } });
+        const guide = Guide(document.getElementById("guide"), { home: HOME, beats, width: 1920,
+                                                                fxLayer: document.getElementById("gfx"), rest: "talk", ...Guide.speech(V) });
+        window.__guideSounds = () => guide.sounds(D, OFF);
+        const clock = { t: 0 };
+        tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => guide.render(OFF + clock.t) }, 0);
+      }
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;

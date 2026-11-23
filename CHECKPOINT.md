@@ -47,7 +47,8 @@ os vídeos feitos do zero.
   - usuário: "estão boas, quase perfeitas".
 
 ## Etapa atual / onde paramos
-- Boneco v3 + prosódia da voz feitos (ADR-044); relatório geral em `RELATORIO.md`.
+- Boneco v3 + prosódia (ADR-044), sons do boneco (ADR-045) e boneco no vertical/wide (ADR-046) feitos.
+- Próximo: fechamento sincronizado e `layout_check` no vertical e no wide; depois template de matemática.
 - O usuário aprovou as animações do boneco.
 - Próximo passo combinado: **levar o boneco aos formatos do zero vertical (explainer-v1) e wide (documentary-v1)**.
 

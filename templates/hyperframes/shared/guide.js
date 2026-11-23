@@ -371,11 +371,11 @@
     // (beat.sound: "" = automático, "none" = mudo, ou o nome de um som). pan pela posição x na tela.
     const ACT_SOUND = { surprise: [["boing", 0.02]], think: [["bubble", 0.1]], shrug: [["bubble", 0.05]],
                         cheer: [["sparkle", 0.1], ["land", 1 / 2.2], ["land", 2 / 2.2], ["land", 3 / 2.2]], kick: [["fly", 0.15]] };
-    function sounds(D) {
+    function sounds(D, T0 = 0) {   // instantes em [T0, T0 + D) (T0 = início do segmento, no wide)
       const W = o.width || 1080, ev = [], pan = (x) => clamp((x / W - 0.5) * 1.2, -0.6, 0.6);
-      const add = (t, kind) => { if (t >= 0 && t < D) ev.push({ t: +t.toFixed(3), kind, pan: +pan(placeAt(t).x).toFixed(2) }); };
+      const add = (t, kind) => { if (t >= T0 && t < T0 + D) ev.push({ t: +t.toFixed(3), kind, pan: +pan(placeAt(t).x).toFixed(2) }); };
       let prev = null;
-      for (let t = 0; t < D; t += 1 / 60) {
+      for (let t = T0; t < T0 + D; t += 1 / 60) {
         let k = -1; while (k + 1 < beats.length && beats[k + 1].t <= t) k++;
         const b = beats[k], pl = placeAt(t), pa = placeAt(t - 0.05), pb = placeAt(t + 0.05);
         const vx = (pb.x - pa.x) / 0.1 / pl.s;
@@ -399,6 +399,50 @@
       return ev.sort((a, b) => a.t - b.t);
     }
     return { render, hand: () => hand, place: () => place, sounds };
+  };
+
+  /* Diretor automático dos formatos do zero (vertical e wide): ações por tipo de cena; `scene.beats` (Scene.guide)
+     substitui o automático daquela cena. O template guarda nas cenas os elementos para onde apontar/voar:
+     s.numEl (stat), s.itemEls (bullets), s.colEls (compare), s.cardEl (imagem card), s.sceneEl (a cena).
+     opts: {home, fmt(v, d), start (é o começo do vídeo?), pointAt: {up, left, right}: [x, y], placeScale,
+            offset (s): render por segmento (wide); cenas e cues em tempo local, beats/last_word em tempo absoluto,
+            e o boneco anda no tempo ABSOLUTO (respiração e gestos contínuos entre segmentos)} */
+  window.Guide.direct = function (V, opts) {
+    const H = opts.home, beats = [], ask = (txt) => /\?/.test(txt || "");
+    const center = (el) => () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    const B = (t, act, extra) => beats.push({ t: Math.max(0, t), act, hold: 1.3, ...extra });
+    const P = opts.pointAt, O = opts.offset || 0;
+    V.scenes.forEach((s, k) => {
+      const t0 = s.start + O, cue = (i) => (s.cues && s.cues[i] != null ? s.cues[i] + O : t0 + 0.5 + i * 0.9);
+      if (k === 0 && opts.start) B(0.25, "wave", { hold: 1.2 });
+      if ((s.beats || []).length) {           // o roteiro mandou: segue o roteiro
+        s.beats.forEach((b) => {
+          const nb = { t: b.t, act: b.act, hold: b.hold, prop: b.prop || undefined, show: b.show || undefined,
+                       to: b.to, sound: b.sound || undefined, until: b.show ? Math.min(t0 + s.dur, b.t + 2.6) : undefined };
+          if (b.place != null) nb.place = { x: H.x + (b.place - 540) * (opts.placeScale || 0.5), y: H.y, s: H.s };
+          if (b.act === "point") nb.target = () => P[b.point_to] || (b.point_to === "show" && b.to) || P.right;
+          beats.push(nb);
+        });
+        return;
+      }
+      const main = s.cardEl || s.sceneEl;
+      if (s.kind === "chapter") B(t0 + 0.3, "present", { hold: 1.6 });
+      else if (s.kind === "title" && k === 0 && opts.start) { if (ask(s.heading) || ask(s.text)) B(t0 + 1.5, "think", { hold: 1.4 }); }
+      else if (s.kind === "title") B(t0 + 0.25, ask(s.heading) || ask(s.text) ? "think" : "present", { hold: 1.4 });
+      else if (s.kind === "kinetic" && ask(s.text)) B(t0 + 0.4, "think", { hold: 1.4 });
+      else if (s.kind === "stat" && s.numEl) {   // o número sai da mão e vira o número grande
+        const txt = (s.prefix || "") + opts.fmt(s.value || 0, s.decimals || 0) + (s.suffix ? " " + s.suffix : "");
+        B(t0 + 0.02, "present", { show: txt, to: center(s.numEl), until: t0 + 0.95, hold: 0.9 });
+        B(t0 + 0.95, "cheer", { hold: 1.0 });
+      } else if (s.kind === "bullets" && s.itemEls) s.itemEls.forEach((el, i) => B(cue(i) - 0.05, "point", { target: center(el), hold: 0.9 }));
+      else if (s.kind === "compare" && s.colEls) {
+        B(cue(0) - 0.05, "point", { target: center(s.colEls[0]), hold: 1.0 });
+        B(cue(s.items.length) - 0.05, "point", { target: center(s.colEls[1]), hold: 1.0 });
+      } else if (s.kind === "quote") B(t0 + 0.3, "present", { hold: 1.6 });
+      else if (["image", "timeline", "chart", "map"].includes(s.kind) && main) B((s.cues && s.cues[0] != null ? cue(0) : t0 + 0.45) - 0.05, "point", { target: center(main), hold: 1.5 });
+    });
+    if (V.last_word != null) B(V.last_word - 0.1, "wave", { hold: 0 });
+    return beats;
   };
 
   // liga boca e clima aos dados do vídeo: {mouth: [30/s], mouth_w: [30/s], moods: [[t_s, nome], ...]}
