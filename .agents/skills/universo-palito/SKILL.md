@@ -39,7 +39,11 @@ publicação. Não é um enfeite aplicado no fim.
 5. **Dirija o boneco no jeito da persona.**
    - Use os climas (`mood`) da ficha, as ações do jeito dela e os cenários preferidos dela.
    - Acessórios e energia entram sozinhos pelo canal.
-6. **Siga o fluxo de sempre:** `studio-ops`, `engajamento-shorts`, `revisao-visual`, `professor` em ciências exatas.
+6. **Cubra pessoas e lugares.** Rode `.\studio broll <slug>` antes do storyboard.
+   - Toda pessoa citada pelo nome precisa mostrar o rosto: um retrato em `shots`, com `at` no nome. Busque com
+     `.\studio images search`, depois do ok do usuário para baixar.
+   - Cenário desenhado não substitui o rosto: o `studio sync` acusa "pessoa sem rosto".
+7. **Siga o fluxo de sempre:** `studio-ops`, `engajamento-shorts`, `revisao-visual`, `professor` em ciências exatas.
    Some a conferência da persona abaixo.
 
 ## Escrevendo na voz da persona
@@ -70,6 +74,8 @@ Leia o roteiro só pelo áudio, sem olhar as cenas, e responda:
 - [ ] O gancho está no estilo do canal?
 - [ ] Há no máximo um bordão? A chamada combina com o canal?
 - [ ] Nenhum item de "O que nenhum Palito faz" nem dos limites do canal foi violado?
+- [ ] Cada pessoa citada aparece (retrato em `shots` na fala do nome)? `studio broll` foi rodado e o `studio sync`
+  está sem "pessoa sem rosto"?
 - [ ] Sem `voice`, `speed`, `look` e `music` definidos sem motivo? O storyboard mostra `"canal": "<canal>"` e não
   "ALERTA"?
 

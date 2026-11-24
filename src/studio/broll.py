@@ -44,6 +44,8 @@ STOP = {"mas", "e", "o", "a", "os", "as", "em", "era", "ate", "no", "na", "de", 
         "depois", "antes", "conta", "detalhe", "enquanto", "assim", "entao", "hoje", "ninguem", "nas", "nos",
         "principia", "sol", "lua", "terra", "deus", "rei", "rainha", "imperio", "natal", "pascoa", "senhor",
         "atlantico", "pacifico", "independencia", "republica", "cortes"}
+PLACE_QUALIFIERS = {"antiga", "antigo", "medieval", "moderna", "moderno", "imperial", "central", "oriental",
+                    "ocidental", "colonial", "classica", "classico"}
 THINGS = {"casa", "abadia", "igreja", "palacio", "torre", "universidade", "college", "catedral", "museu", "ponte",
           "batalha", "guerra", "tratado", "revolucao", "trinity", "academia", "sociedade", "banco", "companhia"}
 YEAR = re.compile(r"\b(?:(\d{1,4})\s*(a\.?\s?C\.?|d\.?\s?C\.?)|(1\d{3}|20\d{2}))\b")
@@ -177,7 +179,9 @@ def plan(script, gz: dict | None = None) -> dict:
         found_places, people = [], []
         for name in _proper_names(text):
             hit = None
-            for cand in (name, name.split()[-1], name.split()[0]):
+            ws = name.split()
+            cands = [name, ws[-1]] + ([ws[0]] if len(ws) == 2 and _norm(ws[1]) in PLACE_QUALIFIERS else [])
+            for cand in cands:
                 if _norm(cand) in gz:
                     hit = gz[_norm(cand)]
                     break

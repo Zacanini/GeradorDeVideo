@@ -217,7 +217,32 @@ def check(script, timeline: list[dict], words: list[dict], gazetteer: dict | Non
             alerts.append({"cena": sc.id, "tipo": "cena com muitas ideias",
                            "detalhe": f"{dur:.0f}s, {len(sents)} frases, 1 visual: divida a cena ou dê um visual por frase"})
     check_hold(hold)
+    alerts += people_alerts(script, gazetteer)
     return {"rows": rows, "alerts": alerts}
+
+
+def people_alerts(script, gazetteer: dict | None = None) -> list[dict]:
+    """Pessoa citada pelo nome precisa aparecer: foto (`shots` com o nome no título ou no arquivo) em alguma cena do
+    vídeo, ou ao menos o nome na tela (`say` com `at` no nome). Alerta uma vez, na primeira menção."""
+    from studio.broll import plan
+
+    try:
+        p = plan(script, gazetteer if gazetteer is not None else {})
+    except Exception:
+        return []
+    first, covered = {}, set()
+    for sc in p["scenes"]:
+        for s in sc["sugestoes"]:
+            if s["tipo"] != "foto (shot)":
+                continue
+            name = s["consulta"].rsplit(" portrait painting", 1)[0].rsplit(" engraving", 1)[0]
+            first.setdefault(name, sc["scene"])
+            if s["coberto"]:
+                covered.add(name)
+    return [{"cena": sc, "tipo": "pessoa sem rosto",
+             "detalhe": f"“{n}” é citado e não aparece: busque um retrato (`studio images search <slug> \"{n} portrait\"`) "
+                        "e mostre com `shots` na fala do nome; sem imagem possível, ao menos `say` com o nome"}
+            for n, sc in first.items() if n not in covered]
 
 
 def report(rows: list[dict], alerts: list[dict]) -> str:

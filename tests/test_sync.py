@@ -87,3 +87,20 @@ def test_movement_token_uses_cavalry_and_ignores_metaphorical_advance():
     assert movement_token("A cavalaria avançou até Lisboa.") == "cavalry"
     assert movement_token("A frota saiu de Lisboa.") == "fleet"
     assert movement_token("A riqueza da colônia avançou para Minas Gerais.") is None
+
+
+def test_person_named_without_face_is_flagged_once_and_photo_clears_it():
+    from studio.broll import plan
+    from studio.sync import people_alerts
+
+    narr1 = "Em mil novecentos e setenta e um, o astronauta David Scott fez o teste na Lua."
+    narr2 = "Depois, David Scott voltou para a Terra."
+    gz = {"david": ("David", 8.4, -82.4)}   # a cidade de David (Panamá) não pode virar o astronauta
+    sc = _script([{"id": "lua", "narration": narr1, "visual": {"kind": "title", "heading": "Lua"}},
+                  {"id": "volta", "narration": narr2, "visual": {"kind": "title", "heading": "Volta"}}])
+    assert not plan(sc, gz)["places"]
+    al = people_alerts(sc, gz)
+    assert [(a["cena"], a["tipo"]) for a in al] == [("lua", "pessoa sem rosto")]
+    sc2 = _script([{"id": "lua", "narration": narr1, "visual": {"kind": "image", "shots": [
+        {"file": "projects/x/assets/media/david-scott.jpg", "heading": "David Scott", "at": "Scott"}]}}])
+    assert people_alerts(sc2, gz) == []

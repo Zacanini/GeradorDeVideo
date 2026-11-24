@@ -439,8 +439,27 @@
       const fin = Guide.finale(document.getElementById("finale"), V.finale, { outro: V.outro });
       const capEl = document.getElementById("caption");
       const setsEl = document.getElementById("sets");
+      const finEl = document.getElementById("finale"), ctaLayer = document.getElementById("ctal");
+      const finStart = V.finale && V.finale.length ? V.finale[0].s : null;
+      let finTop = null;
+      const CTA_MIN_TOP = 200;   // abaixo da faixa de interface do topo das plataformas
       const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou;
-                                 sayL.style.opacity = 1 - ou; setsEl.style.opacity = 1 - 0.6 * ou; };
+                                 sayL.style.opacity = 1 - ou; setsEl.style.opacity = 1 - 0.6 * ou;
+        // fechamento × chamada: a última frase cresce no centro e o boneco sobe por baixo dela; o cartão vai para
+        // CIMA do fechamento (área livre abaixo da zona de interface do topo). Sem espaço, sai junto com o palco.
+        if (finStart == null) return;
+        const cards = ctaLayer.querySelectorAll(".say.cta");
+        if (!cards.length) return;
+        if (finTop == null) finTop = finEl.getBoundingClientRect().top;
+        const on = t >= finStart - 0.3;
+        let fits = true;
+        cards.forEach((el) => {
+          const h = el.offsetHeight || 212, top = Math.floor(finTop - 34 - h);
+          if (!on) { el.style.top = ""; return; }
+          if (top >= CTA_MIN_TOP) el.style.top = top + "px"; else fits = false;
+        });
+        ctaLayer.style.opacity = fits ? 1 : 1 - ou;
+      };
       let drawGuide = null;
 
       // ── apresentador ─────────────────────────────────────────────────────────────────────────────────
@@ -516,6 +535,11 @@
         captionGroups.forEach((g) => {
           if (g.start < end && g.end > s.start) times.push((Math.max(g.start, s.start) + Math.min(g.end, end)) / 2);
         });
+        if (V.finale && V.finale.length && s === V.scenes[V.scenes.length - 1]) {   // fechamento: palavras na tela
+          const fe = V.finale[V.finale.length - 1].e;
+          times.push(fe + 0.25, Math.min(V.duration - 0.05, fe + 1.2));
+          return [...new Set(times.filter((t) => t >= s.start && t < V.duration))].sort((a, b) => a - b);
+        }
         return [...new Set(times.filter((t) => t >= s.start && t < end))].sort((a, b) => a - b);
       };
       window.__layout = (t, s) => {
