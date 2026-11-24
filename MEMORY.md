@@ -131,7 +131,9 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
     ritmo e entonação para os dois; toda piada tem de soar como piada (clima `playful`). Voz nova APROVADA
     no mesmo dia.
   - 2026-11-24: o usuário notou que, em todas as vozes, as perguntas não soavam como pergunta (nem as exclamações).
-    Pediu para lapidar nos próximos vídeos. Feita a curva de pergunta e exclamação; amostra APROVADA ("está bom assim").
+    Pediu para lapidar nos próximos vídeos. Feita a curva de pergunta e exclamação; amostra aprovada, MAS ao ouvir as prévias reais ele achou
+    estranho ("gás hélio"); a versão suave também foi reprovada: "a original, as editadas estão inviáveis". Curva
+    DESLIGADA; voz original do Kokoro (com a entonação por clima do Viajante/Pensador, que segue aprovada).
   - Plano de canais (2026-11-24): no YouTube, 5 canais (um por Palito); no TikTok, um canal só ("Universo Palito")
     com os 5 personagens para teste. Os vídeos são os mesmos; só muda onde são postados.
     TikTok criado pelo usuário em 2026-11-24: "Universo Palito", @umiverso_palito, com o avatar dos 5 e a bio sugerida.

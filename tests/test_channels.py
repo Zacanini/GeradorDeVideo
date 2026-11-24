@@ -108,7 +108,7 @@ def test_curva_de_pergunta_e_exclamacao():
     f = 120 * 2 ** (-5 * np.clip((t - 0.8) / 0.4, 0, 1) / 12)
     a = (0.5 * np.sin(2 * np.pi * np.cumsum(f) / sr)).astype(np.float32)
     sh = curve_shift(a, sr, "sim-nao")
-    assert sh[-10:].mean() > 4 and abs(sh[:30].mean()) < 0.5
+    assert 2 < sh[-10:].mean() <= 3.5 and abs(sh[:30].mean()) < 0.5   # v3: subida contida
 
 
 def test_conferencia_da_persona():

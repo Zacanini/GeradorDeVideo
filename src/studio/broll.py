@@ -210,7 +210,7 @@ def plan(script, gz: dict | None = None) -> dict:
             thing = bool(set(_norm(p).split()) & (THINGS | {"de", "da", "do"}))
             sug.append({"tipo": "foto (shot)", "at": p.split()[-1],
                         "consulta": f"{p} engraving" if thing else f"{p} portrait painting",
-                        "coberto": any(_norm(w) in covered for w in p.split() if len(w) > 3)})
+                        "coberto": any(_norm(w) in covered for w in p.split() if len(w) >= 3)})
         from studio.sets import suggest
 
         for st in suggest(text, 2):   # cenário desenhado onde o boneco atua (maçã caindo, canhão, quadro-negro...)

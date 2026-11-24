@@ -178,7 +178,8 @@ def word_cue(words: list[dict], start_ms: int, end_ms: int, word: str, after_ms:
     keys = [_norm(x) for x in word.split() if _norm(x)]
     if not keys or not words:
         return None
-    lo = max(start_ms, after_ms or start_ms)
+    # o Whisper às vezes marca a 1ª palavra da cena um pouco antes do início do áudio dela
+    lo = max(start_ms - 300, after_ms or start_ms - 300)
     for i, w in enumerate(words):
         if lo <= w["start_ms"] < end_ms and _norm(w["text"]) == keys[0]:
             if all(i + j < len(words) and _norm(words[i + j]["text"]) == k for j, k in enumerate(keys)):

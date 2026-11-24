@@ -27,7 +27,10 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = 2
+VERSION = 1   # v2/v3 (curva de pergunta) reprovadas pelo usuário em 2026-11-24: voz original
+# Curva de pergunta/exclamação: DESLIGADA. O usuário ouviu as duas versões (forte e suave) e preferiu a voz original
+# do Kokoro ("as editadas estão inviáveis"). O código fica para referência; não ligue sem o ok dele.
+CURVES = False
 # clima -> (multiplicador de velocidade, escala das pausas, pausa entre vírgulas em s)
 MOODS = {
     "neutral": (1.00, 1.00, 0.10),
@@ -174,19 +177,20 @@ def curve_shift(a: np.ndarray, sr: int, curve: str, strength: float = 1.0) -> np
     tail = int(min(0.42, max(0.24, (t1 - t0) * HOP * 0.3)) / HOP)   # última sílaba tônica até o fim da voz
     tr = max(t0, t1 - tail)
     if curve in ("sim-nao", "aberta"):
-        top = 4.5 if curve == "sim-nao" else 2.5   # alvo no fim, acima da mediana da frase
+        rise = 2.2 if curve == "sim-nao" else 1.0   # v3 (usuário: v2 soava como gás hélio): subida curta, a partir
+                                                     # do tom em que a sílaba tônica começa
         u = np.clip((t - tr) / max(1, t1 - tr), 0, 1)
-        target = s[tr] + (top - s[tr]) * u ** 1.4   # sobe acelerando
+        target = s[tr] + rise * u ** 1.4              # sobe acelerando, sem brigar com a queda inteira do modelo
         shift = np.where(t >= tr, target - s, 0.0)
         shift[t > t1] = shift[t1]
         if curve == "aberta":                      # palavra interrogativa alta no começo
             head = int(0.32 * (t1 - t0)) + t0
-            shift += 2.5 * np.clip(1 - (t - t0) / max(1, head - t0), 0, 1)
+            shift += 1.2 * np.clip(1 - (t - t0) / max(1, head - t0), 0, 1)
     elif curve == "exclamacao":
         pk = t0 + 0.3 * (t1 - t0)
-        shift = 2.8 * np.exp(-(((t - pk) / max(1.0, 0.22 * (t1 - t0))) ** 2)) + 0.8
+        shift = 1.4 * np.exp(-(((t - pk) / max(1.0, 0.22 * (t1 - t0))) ** 2)) + 0.4
         shift[t > tr] = np.maximum(0.0, shift[t > tr] - 0.6)
-    shift = np.clip(shift * strength, -4.0, 9.0)
+    shift = np.clip(shift * strength, -1.5, 3.5)   # acima de ~3,5 semitons a voz vira "gás hélio"
     w = np.ones(7) / 7                            # suaviza (70 ms)
     return np.convolve(np.pad(shift, 3, mode="edge"), w, "valid")
 
@@ -199,7 +203,7 @@ def bend(a: np.ndarray, sr: int, shift: np.ndarray) -> np.ndarray:
     st = np.interp(np.arange(len(a)) / sr, np.arange(len(shift)) * HOP + 0.02, shift)
     g = 0.5
     lo = np.floor(st / g) * g
-    w = (st - lo) / g
+    w = np.clip(((st - lo) / g - 0.5) * 5 + 0.5, 0, 1)   # troca rápida de versão: misturar muito tempo ondula
     out = np.zeros_like(a)
     tmp = Path("/scratch") if Path("/scratch").is_dir() else None
     with tempfile.TemporaryDirectory(dir=tmp) as d:
@@ -244,8 +248,8 @@ def synth(kokoro, text: str, voice, speed: float, mood: str = "neutral", last: b
         a, sr = kokoro.create(p["text"], voice=voice, speed=float(np.clip(speed * p["speed"], 0.6, 1.5)),
                               lang="pt-br", clause_pause=clause)
         a = _trim(np.asarray(a, dtype=np.float32), sr)
-        if p["curve"]:
-            a = bend(a, sr, curve_shift(a, sr, p["curve"], 1 + 0.2 * tone))
+        if CURVES and p["curve"]:
+            a = bend(a, sr, curve_shift(a, sr, p["curve"]))
         pieces.append(pitch(a, sr, p["pitch_st"]))
         if p["pause_ms"]:
             pieces.append(np.zeros(sr * p["pause_ms"] // 1000, dtype=np.float32))

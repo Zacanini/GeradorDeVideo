@@ -507,10 +507,8 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
 - **Entonação (Kokoro não tem emoção):** `Script.intonation` (a ficha preenche com `voz.entonacao`) dá a cada frase
   um tom em semitons pelo clima e pela pontuação (FFmpeg `rubberband`, formantes preservados). O clima `playful`
   marca piadas. Com `intonation` 0 a voz é a de antes (cache igual).
-- **Pergunta e exclamação (prosódia v2):** o Kokoro fecha até as perguntas caindo o tom. A prosódia mede o F0 de
-  cada frase com `?`/`!` e o corrige até a curva-alvo (sim/não sobe no fim; aberta começa alta; exclamação tem
-  pico), misturando versões alinhadas em meio semitom. Vale para todas as vozes; narrações antigas mantêm o cache
-  v1 até serem renarradas.
+- **Pergunta e exclamação:** a curva de tom (prosódia v2/v3) foi REPROVADA pelo usuário ("gás hélio"); fica
+  desligada (`prosody.CURVES = False`). Não religue sem o ok dele.
 - **Legenda desvia dos textos do cenário** (contadores, placas em `#setfronts`), além do boneco e das chamadas.
 - **Palavra estrangeira:** o Kokoro pronuncia mal ("typewriter") e o Whisper não a acha para o `at`. Não fale a
   palavra; mostre-a com `say`.

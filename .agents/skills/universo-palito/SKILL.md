@@ -45,9 +45,8 @@ publicação. Não é um enfeite aplicado no fim.
      curtas, com o arremate por último. Sem isso a piada sai sem entonação.
    - A entonação da persona (`voz.entonacao` na ficha) faz o tom de cada frase variar com o clima e a pontuação:
      exclamação e piada sobem, frase séria desce. Use `!` e `?` de verdade nas frases que pedem.
-   - Toda frase com `?` ganha curva de pergunta e toda frase com `!` ganha pico de exclamação, em todas as vozes.
-     Termine a pergunta no `?` (não escreva "…, né."). A pergunta aberta (qual/quem/como/por que…) começa alta; a
-     de sim/não sobe no fim.
+   - Não há curva de tom nas perguntas: o usuário reprovou (2026-11-24) e prefere a voz original do Kokoro. A
+     pergunta se sustenta pela escrita: curta, terminando em `?`, com `think` ou `say` na tela.
    - Acessórios e energia entram sozinhos pelo canal.
 6. **Cubra pessoas e lugares.** Rode `.\studio broll <slug>` antes do storyboard.
    - Toda pessoa citada pelo nome precisa mostrar o rosto: um retrato em `shots`, com `at` no nome. Busque com
