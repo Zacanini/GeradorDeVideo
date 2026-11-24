@@ -1,17 +1,37 @@
 # Checkpoint — 2026-11-24
 
-## Branch `feat/ciencias` — matemática, física e química (CHECKPOINT DO CLAUDE, 2026-11-24)
+## Retomada atual — Universo Palito, Fase 1 no `main`
+
+- **2026-11-24:** o trabalho pendente do Codex (série de história nas prévias v2, `geo.link_at`, contraste da
+  biblioteca, canal romano) foi commitado em `42dd09a`. A branch `feat/ciencias` foi juntada ao `main` em `f91fcf4`.
+  Conflitos resolvidos mantendo os dois lados:
+  - `catalog.json` com 49 cenários;
+  - `sets.css`;
+  - ARCHITECTURE: o ADR de ciências virou **060**, porque o 053 já era do Codex;
+  - CHECKPOINT.
+
+  129 testes passando no `main`.
+- **A partir de agora, tudo no `main`** (`D:\GeradorDeVideo`). A worktree `D:\GeradorDeVideo-ciencias` ficou
+  obsoleta; pode ser removida quando o usuário quiser.
+- **Universo Palito:** bíblias v1 APROVADAS em `universo-palito/biblias.md`, a fonte oficial das 5 personas.
+- **Próximo passo exato: Fase 1 da implementação** (aprovada pelo usuário: "iniciarmos na main"):
+  1. canal no contrato do vídeo do zero (`brief`), obrigatório em vídeo do zero e ausente em cortes/polish;
+  2. ficha técnica por canal, que as ferramentas leem: voz, velocidade, cor, acessórios, energia, cenários, música, CTA,
+     metadados;
+  3. skill `universo-palito`, e as skills de roteiro, engajamento e revisão lendo o canal;
+  4. voz e velocidade por canal no `narrate`;
+  5. acessórios e energia por persona no `guide.js`;
+  6. começar por Ciência e História.
+- **Depois, nesta ordem:**
+  - Fase 2: checagem automática do roteiro contra a bíblia, caderno de continuidade, thumbnails e metadados;
+  - Fase 3: crossover;
+  - Fase 4: publicação;
+  - no final, a revisão visual das ciências (galeria em `library/sets-gallery/`, combinado com o usuário).
+
+## Ciências — matemática, física e química (branch `feat/ciencias`, juntada ao `main` em `f91fcf4`)
 
 ### Onde fica
-- Worktree `D:\GeradorDeVideo-ciencias`, branch `feat/ciencias`, criada a partir do `main` em `f862606`.
-- O Codex trabalha em paralelo no `D:\GeradorDeVideo` (`main`). Não editar os arquivos da outra pasta. O `main` tem
-  alterações sem commit do Codex (CHECKPOINT, MEMORY, explainer-v1): não tocar nem commitar por ele sem pedido.
-- `library/` (música, efeitos, vozes, broll) foi COPIADA para a worktree, porque é ignorada pelo git.
-  `projects/` está vazia na worktree.
-- Docker: o compose tem nome fixo `video-studio`, então as duas pastas compartilham os volumes `models` e `scratch`.
-  Rodar os comandos a partir da pasta da worktree:
-  - `cd /d/GeradorDeVideo-ciencias && MSYS_NO_PATHCONV=1 ./studio.cmd ...`;
-  - para ter rede, `STUDIO_NETWORK_MODE=bridge` (sem isso o npm deu EAI_AGAIN).
+- Tudo no `main` desde o merge `f91fcf4`. O texto abaixo é o histórico da branch.
 
 ### Objetivo
 Versão do estúdio que faz vídeos de matemática, física e química no estilo do projeto: boneco protagonista atuando
@@ -138,37 +158,10 @@ dentro das cenas, cartoon 2D, sincronizado com a fala, em vertical e 16:9.
 - Bash: patches em `.tmp/*.py` via ferramenta Write (heredoc com aspas quebra); `MSYS_NO_PATHCONV=1`;
   `PYTHONIOENCODING=utf-8`.
 
-### Próximo passo exato
-**Universo Palito, fase B (definição antes de código).** Em 2026-11-24 o usuário trouxe a visão de 5 canais com
-personas do mesmo boneco: Ciência, História, Filosofia, Tecnologia e Curiosidades com Palito. A visão inclui bíblia de
-personagem, consistência entre sessões e modelos, crossover entre canais e publicação no futuro. Decidiu:
-1. **primeiro definir com ele tudo dos 5 canais e as 5 bíblias** (personalidade, bordões, defeitos, voz, visual,
-   limites);
-2. **só depois implementar**: canal no contrato, ficha por canal, skill `universo-palito`, voz e figurino, checagem;
-3. a revisão visual das ciências fica para o final.
+### Universo Palito
+- Ver a seção "Retomada atual" no topo.
 
-A análise de integração já foi apresentada e aprovada como direção:
-- canal como campo do vídeo do zero;
-- bíblia em texto + ficha técnica + caderno de continuidade por canal, mais uma base comum do Universo;
-- uma skill nova e as skills atuais lendo o canal;
-- mesmo corpo, com acessórios e jeito por persona;
-- crossover numa fase posterior e publicação lendo a ficha do canal.
-
-**Atualização 2026-11-24:** bíblias v1 APROVADAS (`universo-palito/biblias.md`). Respostas do usuário:
-- nomes "O Palito <persona>";
-- só Kokoro masculino (`pm_alex` / `pm_santa` com velocidade por persona);
-- humor, bordões, defeitos e visual aprovados.
-
-Próximo: a **Fase 1 da implementação**, aguardando o ok do usuário sobre onde fazer (ela mexe em contrato, boneco e
-skills, e o Codex trabalha no `main`). Itens:
-1. canal no contrato do vídeo do zero;
-2. ficha técnica por canal (`universo-palito/canais/<slug>`);
-3. skill `universo-palito`;
-4. voz e velocidade por canal no `narrate`;
-5. acessórios por persona no `guide.js`;
-6. começar por Ciência e História.
-
-## Retomada atual — Série de história encerrada nas prévias v2
+## Série de história encerrada nas prévias v2 (Codex)
 
 - **Decisão do usuário de 2026-11-24:** manter os cinco vídeos como entregues, nas prévias v2, sem ajustes nem render final. A série está encerrada e a próxima sessão pode seguir para o novo pedido.
 - `engajamento-shorts` disponível para Codex e Claude. A regra está em `AGENTS.md`; `say.style: "cta"` foi integrado ao vertical e ao schema.

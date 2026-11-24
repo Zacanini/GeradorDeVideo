@@ -106,11 +106,10 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - **Série de história das invenções (2026-11-24):** o usuário encerrou os cinco shorts nas prévias v2 lapidadas e pediu que fiquem como estão, sem render final. Cópias para celular e quadros de conferência entregues. A decisão vale para esta série.
 - **Envio ao celular:** o usuário quer receber TUDO o que for gerado (vídeos e imagens de conferência) (2026-11-23).
   - No short do Brasil, o link local não carregou no Remote. O usuário confirmou que o player embutido na conversa abriu a cópia MP4 de 5,3 MB (480×854, H.264/AAC). Usar esse caminho para revisão remota.
-- **Branch paralela `feat/ciencias` (2026-11-23):** worktree em `D:\GeradorDeVideo-ciencias`, onde o Claude desenvolve
-  vídeos de matemática, física e química. O Codex segue no `main` com os vídeos. Não editar os arquivos da outra
-  pasta; integrar por merge quando a branch estiver pronta.
+- **Branch `feat/ciencias`:** juntada ao `main` em 2026-11-24 (`f91fcf4`). Desde então todos (Claude e Codex)
+  trabalham no `main`; a worktree `D:\GeradorDeVideo-ciencias` ficou obsoleta.
 - **Ciências (2026-11-23):** o usuário aprovou matemática, física e química como cenários com o boneco atuando, e o
-  KaTeX para as fórmulas. Estão na branch `feat/ciencias`; a skill `professor` orienta os roteiros.
+  KaTeX para as fórmulas. Estão no `main`; a skill `professor` orienta os roteiros.
 - **Universo Palito (2026-11-24):** os vídeos do zero vão para 5 canais:
   - Ciência com Palito: o cientista;
   - História com Palito: o viajante do tempo;
