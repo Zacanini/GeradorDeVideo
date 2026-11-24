@@ -129,6 +129,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - humor: Investigador > Cientista ≈ Viajante ≈ Geek > Pensador.
   - Fase 1 implementada no `main` (2026-11-24): `channel` no roteiro, fichas em `universo-palito/canais/`,
     `studio canais`, acessórios por persona no boneco e skill `universo-palito`. A worktree de ciências foi apagada.
+  - Vozes e jaleco v2 aprovados. Primeiro vídeo concluído: `ciencia-pena-martelo` (Palito Cientista), final aprovado
+    em 2026-11-24.
 - **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
   de transição e texto nos templates.
 

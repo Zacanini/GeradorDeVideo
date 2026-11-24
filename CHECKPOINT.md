@@ -49,8 +49,9 @@
     `STD_WIDTHS` em `images.py`.
   - **Mídia nova:** retratos de Galileu (Sustermans) e de David Scott, e Scott na Lua (NASA), todos em domínio público.
   - **Regra nova (AGENTS 8):** baixar imagens para vídeos é sempre permitido.
-  - Prévia v2 enviada (`previews/ciencia-pena-martelo_previa_v2_remota.mp4`), QC ok. **Aguardando o ok do usuário
-    para o final.**
+  - Prévia v2 aprovada. **FINAL renderizado (2026-11-24):** `output/ciencia-pena-martelo.mp4` (1080×1920, 30 fps,
+    53 s, QC ok), com `.srt`, créditos e folha de contato. Cópia leve `output/ciencia-pena-martelo_remoto.mp4`
+    enviada. **O primeiro vídeo do Universo Palito está concluído.**
 - **Histórico (antes do teste de vozes):** mostrar ao usuário e, com o ok dele:
   - teste de vozes das 5 personas (`studio voices`, curto);
   - primeiro vídeo-piloto com canal; sugestão: um vertical de Ciência com o Palito Cientista usando os cenários de
