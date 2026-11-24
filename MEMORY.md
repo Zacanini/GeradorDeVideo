@@ -134,6 +134,7 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
     Pediu para lapidar nos próximos vídeos. Feita a curva de pergunta e exclamação; amostra APROVADA ("está bom assim").
   - Plano de canais (2026-11-24): no YouTube, 5 canais (um por Palito); no TikTok, um canal só ("Universo Palito")
     com os 5 personagens para teste. Os vídeos são os mesmos; só muda onde são postados.
+    TikTok criado pelo usuário em 2026-11-24: "Universo Palito", @umiverso_palito, com o avatar dos 5 e a bio sugerida.
   - Fase 1 implementada no `main` (2026-11-24): `channel` no roteiro, fichas em `universo-palito/canais/`,
     `studio canais`, acessórios por persona no boneco e skill `universo-palito`. A worktree de ciências foi apagada.
   - Vozes e jaleco v2 aprovados. Primeiro vídeo concluído: `ciencia-pena-martelo` (Palito Cientista), final aprovado
