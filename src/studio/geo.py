@@ -118,7 +118,7 @@ def _dbf(path: Path) -> list[dict]:
         for name, typ, ln in fields:
             raw = rec[pos:pos + ln]
             pos += ln
-            txt = raw.decode("utf-8", errors="replace").strip()
+            txt = raw.decode("utf-8", errors="replace").replace(chr(0), "").strip()
             if typ in "NF":
                 try:
                     row[name] = float(txt) if txt else None

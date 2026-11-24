@@ -208,6 +208,15 @@ class Place(_Model):
                             "region = nome grande espaçado sem alfinete (país, mar, povo); star = destaque amarelo")
 
 
+class MapPhoto(_Model):
+    """Foto redonda presa a um lugar do mapa (retrato de quem estava ali, ou o próprio lugar)."""
+    file: str = Field(description="imagem licenciada (projects/<slug>/assets/media/...) com .license.json")
+    place: str = Field(description="lugar onde a foto fica presa (chave de `places` ou \"@lat,lon\")")
+    at: str = Field("", description="palavra da narração em que a foto entra (vazio = quando o lugar é falado)")
+    label: str = Field("", description="nome curto sob a foto (pessoa ou lugar)")
+    dx: float = Field(0.0, ge=-1.5, le=1.5, description="desvio lateral (-1 esquerda .. 1 direita) para não cobrir outra foto")
+
+
 class GeoStep(_Model):
     """Uma cena do formato map (template map-v1): o que a câmera mostra e o que se desenha no mapa.
     Lugares são chaves de `Script.places` ou "@lat,lon" (ponto de passagem sem rótulo, p/ desviar de terra)."""
@@ -243,6 +252,8 @@ class GeoStep(_Model):
     guide_show: str = Field("", description="texto/número/fórmula/emoji que sai da mão do boneco (com guide_action)")
     guide_at: str = Field("", description="palavra da narração em que a ação acontece (vazio = início da cena)")
     card_caption: str = Field("", description="legenda curta sob o cartão")
+    photos: list[MapPhoto] = Field([], description="fotos redondas presas aos lugares (pessoas e lugares citados), entram na fala")
+    tilt: int | None = Field(None, ge=0, le=50, description="câmera em perspectiva nesta cena (graus; vazio = `map_tilt` do roteiro)")
 
 
 class Shot(_Model):
@@ -442,6 +453,7 @@ class Script(_Model):
         None, description="map: oeste, sul, leste, norte (graus) do mapa base; cubra todos os lugares com folga")
     places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")
     vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
+    map_tilt: int = Field(0, ge=0, le=50, description="formato map: câmera em perspectiva (graus, ~30–40): o mapa inclina e o boneco anda grande sobre ele")
     publicacao: Publish = Field(default_factory=Publish, description="textos de publicação e capa (studio pacote); nada é postado")
     guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")
     outro: str = Field("", description="chamada final embaixo da última frase no fechamento (ex.: siga para mais)")

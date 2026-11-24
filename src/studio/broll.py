@@ -44,7 +44,7 @@ EXONYMS = {
 STOP = {"mas", "e", "o", "a", "os", "as", "em", "era", "ate", "no", "na", "de", "do", "da", "com", "como", "quando",
         "se", "foi", "ele", "ela", "eles", "elas", "isso", "esse", "essa", "este", "esta", "um", "uma", "durante",
         "depois", "antes", "conta", "detalhe", "enquanto", "assim", "entao", "hoje", "ninguem", "nas", "nos",
-        "principia", "para", "segundo", "sol", "lua", "terra", "deus", "rei", "rainha", "imperio", "natal", "pascoa", "senhor",
+        "principia", "para", "segundo", "cristo", "sol", "lua", "terra", "deus", "rei", "rainha", "imperio", "natal", "pascoa", "senhor",
         "atlantico", "pacifico", "independencia", "republica", "cortes", "artico", "antartida", "antartico",
         "polo"}
 PLACE_QUALIFIERS = {"antiga", "antigo", "medieval", "moderna", "moderno", "imperial", "central", "oriental",
@@ -180,6 +180,10 @@ def plan(script, gz: dict | None = None) -> dict:
             continue
         v = sc.visual
         covered = {_norm(s.at) for s in getattr(v, "shots", []) if s.at} | {_norm(s.at) for s in sc.say}
+        geo = getattr(v, "geo", None)
+        for ph in (geo.photos if geo is not None else []):   # foto presa ao lugar no mapa conta como rosto
+            covered |= set(_norm(ph.label).split()) | {_norm(ph.at)} | set(
+                re.findall(r"[a-z]+", ph.file.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()))
         for sh in getattr(v, "shots", []):   # título e nome do arquivo da foto também contam como coberto
             covered |= set(_norm(sh.heading).split()) | set(re.findall(r"[a-z]+", sh.file.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()))
         found_places, people = [], []

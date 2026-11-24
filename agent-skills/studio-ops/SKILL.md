@@ -474,7 +474,20 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
   1 cartão a cada 2–3 cenas; batalhas como `battle`; feche com `outline`/`fill` e vista aberta.
 - Legenda: `"caption_style": "word-highlight"` (blocos de 3 palavras, palavra falada em amarelo; o texto sai do
   roteiro, os tempos do Whisper). Som: `"sfx_db": -11` e `"music"` (trilha em `library/music`, `"music_db": -20`).
-- Cobertura: o globo inteiro (8 blocos 500 m/px). Regiões perto dos polos (|lat| > 80) não existem.
+- Cobertura: o globo inteiro (8 blocos 500 m/px), até ±85° de latitude. ATENÇÃO: a cena geo em latitude alta
+  (Svalbard, 78°N) ainda sai preta; use imagem de mapa nesses casos.
+- **Câmera em perspectiva (2026-11-24):** `"map_tilt": 30–38` no roteiro inclina o mapa (o chão recua até o
+  horizonte, com céu no topo); `geo.tilt` muda por cena (use ~18–22 nas vistas bem abertas, para não mostrar a
+  borda do mapa; amplie `region` com folga). Rótulos, fotos, tropas e o boneco ficam em pé, projetados.
+- **Fotos no mapa:** `geo.photos: [{file, place, at, label, dx}]` = retrato ou foto do lugar em bolinha, presa ao
+  lugar, entra na palavra `at` (ou quando o lugar é falado). Use para TODA pessoa citada (conta como rosto no
+  `sync`) e para lugares marcantes. `dx` (-1..1) desvia para o lado quando há duas fotos no mesmo lugar.
+- **Boneco andando no mapa:** `token: "guide"` numa rota faz o próprio apresentador (com a persona) andar sobre o
+  mapa, grande na perspectiva; o do canto some enquanto isso.
+- **Chamada no mapa:** o formato map não tem cartão `say cta`; use `"outro": "Comenta: ..."` e a pergunta na
+  última frase. O `produce --preview` do map renderiza direto em `output/` (qualidade final, ~10 min).
+- **Rótulo x tropas:** quando o storyboard acusa rótulo sobre tropas ou fora do quadro, prefira `follow: false`
+  (enquadra a rota toda), `span_km` maior, `look` com folga ou `token_count: 1`; `side` só se ainda precisar.
 - Revise com `storyboard` (1 quadro por cena) antes do `produce`. Matemática ("câmera sobre números") é o próximo passo.
 
 ## Acabamento (Fase 2)

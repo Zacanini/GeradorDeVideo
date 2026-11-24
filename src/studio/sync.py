@@ -131,6 +131,17 @@ def scene_events(script, sc, t: dict, words: list[dict], previous_photo: str = "
         if g.card:
             ev.append(((item_cues(words, a, b, [labels.get(g.card_at or "", "")])[0] if words and g.card_at else None)
                        or t0 + 1.2, "mapa: cartão"))
+        for ph in g.photos:   # foto presa ao lugar: entra na palavra `at` ou quando o lugar é falado
+            c = cue(ph.at) if ph.at else (item_cues(words, a, b, [labels.get(ph.place, ph.place)])[0] if words else None)
+            ev.append((c if c is not None else t0 + 0.5, f"mapa: foto {ph.label or ph.file.rsplit('/', 1)[-1]}"))
+        if g.counter:
+            ev.append((t0 + 0.8, f"mapa: número {g.counter}"))
+        if g.tag:
+            ev.append(((cue(g.link_at) if g.link_at else None) or t0 + 1.0, f"mapa: etiqueta {g.tag}"))
+        if g.guide_action and g.guide_at:
+            c = cue(g.guide_at)
+            if c is not None:
+                ev.append((c, f"mapa: boneco {g.guide_action}" + (f" {g.guide_show}" if g.guide_show else "")))
     return sorted(ev), missing
 
 
@@ -209,7 +220,8 @@ def check(script, timeline: list[dict], words: list[dict], gazetteer: dict | Non
             movement = _route_alert(script, sc, s, route_words)
             if movement:
                 alerts.append({"cena": sc.id, "tipo": movement[0], "detalhe": movement[1]})
-            if sc.visual.kind == "geo" and not ({_norm(x) for x in s.split()} & place_words):
+            # vídeo todo em mapa: a narração corre sobre o mapa; a regra vale para o mapa curto dentro do vertical/wide
+            if sc.visual.kind == "geo" and script.format != "map" and not ({_norm(x) for x in s.split()} & place_words):
                 alerts.append({"cena": sc.id, "tipo": "fala fora do mapa",
                                "detalhe": f"“{s[:70]}”: frase sem lugar; mostre-a com set/foto e deixe o mapa só para a viagem"})
         dur = t["dur_ms"] / 1000

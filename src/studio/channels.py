@@ -232,7 +232,7 @@ def check(script) -> list[str]:
         al.append(f"abertura com {len(script.scenes[0].narration.split())} palavras: o gancho deve caber em ~2 s de promessa")
     last = script.scenes[-1] if script.scenes else None
     if last is not None:
-        if not any(s.style == "cta" for s in last.say):
+        if script.format == "vertical" and not any(s.style == "cta" for s in last.say):
             al.append("última cena sem chamada (say style \"cta\")")
         if "?" not in last.narration and not re.search(r"coment|segue|siga|inscrev", _norm(last.narration)):
             al.append("CTA final sem pergunta ao público nem pedido de comentário/seguir")

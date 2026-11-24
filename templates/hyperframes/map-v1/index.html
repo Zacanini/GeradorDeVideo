@@ -30,6 +30,17 @@
       #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sea); }
       #shake { position: absolute; inset: 0; }
       #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+      #ground { position: absolute; inset: 0; transform-style: flat; will-change: transform; }
+      #sky { position: absolute; left: 0; top: 0; width: 100%; height: 46%; pointer-events: none; opacity: 0;
+             background: linear-gradient(#050a18 0%, #0b1733 38%, rgba(11,23,51,0.55) 70%, transparent); }
+      .mphoto { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 50% 100%; will-change: transform; }
+      .mphoto .ph { width: 190px; height: 190px; border-radius: 50%; overflow: hidden; border: 7px solid #fff;
+                    box-shadow: 0 10px 28px rgba(0,0,0,0.65), 0 0 0 3px rgba(0,0,0,0.35); background: #222; }
+      .mphoto .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .mphoto .lb { margin: 8px auto 0; width: max-content; max-width: 300px; padding: 4px 14px; border-radius: 10px;
+                    background: #111; color: #fff; font-family: var(--cond); font-size: 30px; text-transform: uppercase;
+                    letter-spacing: 0.04em; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+      .mphoto .stem { width: 4px; height: 100px; margin: 0 auto; background: #fff; border-radius: 2px; }
       #world img { position: absolute; left: 0; top: 0; display: block; }
       #vign { position: absolute; inset: 0; pointer-events: none;
               background: radial-gradient(115% 70% at 50% 48%, transparent 52%, rgba(0,0,0,0.62)),
@@ -135,8 +146,11 @@
     <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
       <div id="mapl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0">
         <div id="shake">
+          <div id="ground">
           <div id="world"><img id="low" src="assets/map_low.jpg" alt="" /><img id="full" src="assets/map_full.jpg" alt="" /></div>
           <svg id="mapsvg" class="layer"><g id="mapg"><g id="fills"></g><g id="outl"></g></g></svg>
+          </div>
+          <div id="sky"></div>
           <svg id="lines" class="layer"><g id="links"></g><g id="routes"></g><g id="fx"></g><g id="rings"></g></svg>
           <div id="html"></div>
         </div>
@@ -265,9 +279,27 @@
         return u >= 1 ? cur : camClamp(fly(prev, cur, ease(u)));
       }
       S.forEach((s, i) => { endCam[i] = camAt(i, s.end); });
+      // câmera em perspectiva: o chão (mapa) inclina para trás; rótulos, fotos e boneco ficam em pé, projetados
+      const TILT_D = 1500, TOY = SH * 0.62;
+      function tiltAt(t) {
+        const i = sceneAt(t), cur = S[i].tilt || 0;
+        if (!i) return cur * ease(win(t, 0, 1.6));
+        const s = S[i], prev = S[i - 1].tilt || 0, tr = Math.min(1.4, s.dur * 0.45);
+        return lerp(prev, cur, ease(win(t, s.start, s.start + tr)));
+      }
+      function tiltP(q, th) {
+        if (!th) return [q[0], q[1]];
+        const a = th * Math.PI / 180, Y = q[1] - TOY, sc = TILT_D / (TILT_D - Y * Math.sin(a));
+        return [SW / 2 + (q[0] - SW / 2) * sc, TOY + Y * Math.cos(a) * sc];
+      }
+      function tiltS(q, th) {  // escala de profundidade no ponto (1 = sem inclinação)
+        if (!th) return 1;
+        const a = th * Math.PI / 180;
+        return TILT_D / (TILT_D - (q[1] - TOY) * Math.sin(a));
+      }
       function projAt(t, p) {  // posição na tela de um ponto do mapa no instante t (sem tremor)
         const i = sceneAt(t), c = camAt(i, t), k = SW / c.s, a = angleAt(t, i), dx = p[0] - c.x, dy = p[1] - c.y;
-        return [SW / 2 + k * (Math.cos(a) * dx - Math.sin(a) * dy), SH / 2 + k * (Math.sin(a) * dx + Math.cos(a) * dy)];
+        return tiltP([SW / 2 + k * (Math.cos(a) * dx - Math.sin(a) * dy), SH / 2 + k * (Math.sin(a) * dx + Math.cos(a) * dy)], tiltAt(t));
       }
       function angleAt(t, i) {  // deriva lenta + inclinação no voo, no sentido do movimento
         let a = TILT * 0.55 * Math.sin(t * 0.21 + 0.6);
@@ -311,6 +343,12 @@
       const rotates = V.vehicle === "plane" || V.vehicle === "army";
 
       S.forEach((s) => {
+        (s.photos || []).forEach((ph) => {
+          ph.el = el("div", "mphoto");
+          ph.el.innerHTML = '<div class="ph"><img alt=""/></div>' + (ph.label ? '<div class="lb"></div>' : '') + '<div class="stem"></div>';
+          ph.el.querySelector("img").src = ph.src;
+          if (ph.label) ph.el.querySelector(".lb").textContent = ph.label;
+        });
         if (s.r) { s.r.glow = sel("path", { class: "rg" }, $("routes")); s.r.path = sel("path", {}, $("routes")); }
         s.pins.forEach((p) => {
           if (p.kind === "region") {
@@ -458,7 +496,9 @@
         window.__guideSounds = () => guide.sounds(D);
         $("cap").style.left = "270px"; $("cap").style.right = "30px";
       }
-      S.forEach((s) => { if (s.runner) s.runnerG = Guide(s.runner, { home: { x: 0, y: 0, s: 0.9 }, beats: [], showLayer: $("gshow") }); });
+      // o boneco que anda no mapa é o próprio apresentador (persona, boca e clima da fala)
+      S.forEach((s) => { if (s.runner) s.runnerG = Guide(s.runner, { home: { x: 0, y: 0, s: 0.9 }, beats: [], showLayer: $("gshow"), ...(V.guide ? Guide.speech(V) : {}) }); });
+      let runnerOn = false;
 
       // ── render(t) ──────────────────────────────────────────────────────────────────────────────────────────
       function sceneAt(t) { let i = 0; while (i < S.length - 1 && t >= S[i + 1].start) i++; return i; }
@@ -466,7 +506,12 @@
       function render(t) {
         const i = sceneAt(t), c = camAt(i, t), k = SW / c.s, a = angleAt(t, i), ca = Math.cos(a), sa = Math.sin(a);
         const finaleProgress = FW.length ? win(t, F0, F0 + 0.35) : 0;
-        const P = (p) => { const dx = p[0] - c.x, dy = p[1] - c.y; return [SW / 2 + k * (ca * dx - sa * dy), SH / 2 + k * (sa * dx + ca * dy)]; };
+        const th = tiltAt(t);
+        const P0 = (p) => { const dx = p[0] - c.x, dy = p[1] - c.y; return [SW / 2 + k * (ca * dx - sa * dy), SH / 2 + k * (sa * dx + ca * dy)]; };
+        const P = (p) => tiltP(P0(p), th);
+        $("ground").style.transformOrigin = SW / 2 + "px " + TOY + "px";
+        $("ground").style.transform = th ? "perspective(" + TILT_D + "px) rotateX(" + th + "deg)" : "none";
+        $("sky").style.opacity = clamp(th / 32, 0, 1);
         $("world").style.transform = "translate(" + SW / 2 + "px," + SH / 2 + "px) rotate(" + a + "rad) scale(" + k + ") translate(" + -c.x + "px," + -c.y + "px)";
         const useLow = k < M.low * 1.3;
         $("low").style.visibility = useLow ? "visible" : "hidden";
@@ -496,15 +541,18 @@
           if (s.runner && j !== lastJ) s.runner.style.opacity = 0;
         });
         const ls = lastJ >= 0 ? S[lastJ] : null;
+        if (!ls || !ls.runner) runnerOn = false;
         if (ls && (ls.tok || ls.runner)) {
           const moving = lastJ === i && t < ls.r.t1, h = P(lastR.head);
           const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
           const right = sd[0] >= 0;
           const Lr = ls.r.L[ls.r.L.length - 1], stop = ls.r.marked ? Lr - (ls.tok ? ls.tok.size * 1.7 : 80) / k : Lr;
+          runnerOn = !!ls.runner && lastJ === i && finaleProgress < 0.5;
           if (ls.runner) {
             const q = pointAt(ls.r, Math.min(lastR.len, stop)), hp = P(q.p);
             ls.runner.style.opacity = 1;
-            ls.runnerG.render(t, { x: hp[0], y: hp[1] - 4, s: 0.9, face: right ? 1 : -1, act: moving && lastR.len < stop ? "run" : "idle" });
+            const rs = (V.runner_scale || 0.9) * (th ? tiltS(P0(q.p), th) : 1);
+            ls.runnerG.render(t, { x: hp[0], y: hp[1] - 4, s: rs, face: right ? 1 : -1, act: moving && lastR.len < stop ? "run" : "idle" });
           } else {
             const gap = ls.tok.size * 0.9 / k;
             ls.tok.els.forEach((e, m) => {
@@ -584,6 +632,18 @@
           if (p.sw) cl.style[right ? "left" : "right"] = "44px";
           p.el.style.transform = "translate(" + q[0] + "px," + q[1] + "px)";
           p.el.style.opacity = alive;
+        }));
+
+        S.forEach((s, j) => (s.photos || []).forEach((ph, n) => {  // fotos presas aos lugares (pessoas e lugares)
+          const live = j === i || (j === i - 1 && t < s.end + 0.3);
+          if (!live || t < ph.cue) { ph.el.style.opacity = 0; return; }
+          const q = P(ph.xy), u = win(t, ph.cue, ph.cue + 0.5), sc = th ? clamp(tiltS(P0(ph.xy), th), 0.6, 1.4) : 1;
+          const al = j === i ? Math.min(win(t, ph.cue, ph.cue + 0.12), 1 - win(t, s.end - 0.3, s.end)) : 1 - win(t, s.end, s.end + 0.3);
+          if (!ph.w) { ph.w = ph.el.offsetWidth; ph.h = ph.el.offsetHeight; }
+          const dx = (ph.dx || 0) * 230, bob = 4 * Math.sin(t * 2.2 + n);
+          ph.el.style.opacity = al * (1 - finaleProgress);
+          const px = clamp(q[0] - ph.w / 2 + dx, 20, SW - ph.w - 20);   // acima do rótulo do alfinete, dentro da tela
+          ph.el.style.transform = "translate(" + px + "px," + (q[1] - ph.h - 74 + bob) + "px) scale(" + sc * (0.2 + 0.8 * back(u)) + ")";
         }));
 
         S.forEach((s, j) => {
@@ -711,7 +771,7 @@
           if (wk === "fog") f.style.transform = "translate(" + (dir * ((t * 70) % 1600) - 300) + "px," + y0 + "px)";
         });
 
-        if (guide) { $("guide").style.opacity = 1; guide.render(t); }
+        if (guide) { $("guide").style.opacity = runnerOn ? 0 : 1; guide.render(t); }   // um boneco só: quando ele anda no mapa, sai do canto
 
         // final: a última frase sobe para o meio e cresce; texto de encerramento opcional
         const ou = ease(finaleProgress);
@@ -727,7 +787,7 @@
           $("outro").style.opacity = u2; $("outro").style.transform = "translateY(" + (1 - out3(u2)) * 40 + "px) scale(" + (0.8 + 0.2 * back(u2)) + ")";
         }
         $("prog").style.boxShadow = "0 0 " + (14 + 30 * ou) + "px rgba(255,207,46," + (0.8 + 0.2 * ou) + ")";
-        $("guide").style.opacity = 1;
+        $("guide").style.opacity = runnerOn ? 0 : 1;
 
         // legenda: bloco entra com salto; palavra falada em amarelo
         G.forEach((g) => {

@@ -52,6 +52,11 @@ publicação. Não é um enfeite aplicado no fim.
    - Toda pessoa citada pelo nome precisa mostrar o rosto: um retrato em `shots`, com `at` no nome. Busque com
      `.\studio images search`, depois do ok do usuário para baixar.
    - Cenário desenhado não substitui o rosto: o `studio sync` acusa "pessoa sem rosto".
+6b. **História = mapa (pedido do usuário, 2026-11-24):** os vídeos do Viajante usam o formato `map` com
+   `map_tilt` (perspectiva), fotos presas aos lugares para pessoas e lugares, rotas com tropas/navios, batalhas,
+   datas, contadores, clima e o Viajante andando no mapa (`token: "guide"`) em algum trecho.
+   Matemática fica com o Cientista (fórmula ou matemático); Filosofia mergulha num filósofo famoso com obras de
+   arte, retratos e cenários variados.
 7. **Escreva `publicacao` no roteiro:**
    - `titulo` (até 100 caracteres) e `resumo` (1 ou 2 frases na voz da persona);
    - `tema` (completa a frase do canal: "O Palito Viajante do Tempo vai até {tema}");

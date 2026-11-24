@@ -136,7 +136,18 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
                 "follow": g.follow, "pins": pins, "route": [px(r) for r in g.route], "link": [px(r) for r in g.link],
                 "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear,
                 "date": g.date, "card_caption": g.card_caption, "token": g.token, "token_count": g.token_count,
-                "weather": g.weather, "guide_action": g.guide_action, "guide_show": g.guide_show}
+                "weather": g.weather, "guide_action": g.guide_action, "guide_show": g.guide_show,
+                "tilt": g.tilt if g.tilt is not None else script.map_tilt}
+        photos = []
+        for ph in g.photos:
+            cue = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], ph.at) if ph.at and words else None
+            if cue is None:
+                pin = next((p for p in pins if p["key"] == ph.place), None)
+                cue = pin["cue"] + 0.2 if pin else s0 + 0.5
+            photos.append({"src": _media(project, ph.file, comp), "xy": px(ph.place), "cue": round(cue, 3),
+                           "label": ph.label, "dx": ph.dx})
+            credits.append(_auto_credit(ph.file))
+        item["photos"] = photos
         # a viagem acontece quando a fala fala dela: chega ao destino quando o destino é falado
         def said(ref: str, after: float | None = None) -> float | None:
             if not words:
@@ -194,6 +205,7 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
     shown = script_spelling(script, timeline, words)
     groups = group_words(shown, *STYLE_GROUPING[script.caption_style]) if words and script.caption_style != "none" else []
     return {"duration": total / 1000, "title": script.title, "vehicle": script.vehicle, "guide": script.guide,
+            "runner_scale": 2.2 if any(s.get("tilt") for s in scenes) else 0.9,
             "words": [[round(w["start_ms"] / 1000, 3), round(w["end_ms"] / 1000, 3)] for w in words],
             "style": script.caption_style, "groups": groups, "outro": script.outro,
             "finale": finale_words(script, timeline, shown),
@@ -558,6 +570,7 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
     template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
                                  for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
     media = [sc.visual.geo.card for sc in script.scenes if sc.visual.geo.card] + ([script.music] if script.music else [])
+    media += [ph.file for sc in script.scenes for ph in sc.visual.geo.photos]
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")),
               **{rel: (sha256_file(WORKSPACE / rel) if (WORKSPACE / rel).exists() else "missing") for rel in media}}
