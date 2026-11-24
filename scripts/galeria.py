@@ -11,6 +11,8 @@ import os
 import subprocess
 import sys
 import threading
+import time
+import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -91,6 +93,9 @@ def projetos() -> list[dict]:
     return lista
 
 
+ULTIMO = [time.time()]   # último sinal de vida da página (ou do player)
+
+
 def _seguro(caminho: str) -> Path | None:
     try:
         p = Path(caminho).resolve()
@@ -111,7 +116,10 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        ULTIMO[0] = time.time()
         u = urlparse(self.path)
+        if u.path in ("/api/ping", "/api/vivo"):
+            return self._send(200, b"galeria", "text/plain")
         if u.path == "/":
             return self._send(200, PAGINA.encode("utf-8"), "text/html; charset=utf-8")
         if u.path == "/api/projetos":
@@ -257,13 +265,32 @@ function detalhe(p){const v0=p.videos[0];
 function tocar(i){document.getElementById("player").src=url(P_SEL.videos[i].caminho);document.getElementById("player").play();
  document.querySelectorAll(".v").forEach(e=>e.classList.toggle("on",+e.dataset.i===i))}
 document.getElementById("q").addEventListener("input",grade);carregar();
+setInterval(()=>fetch("/api/vivo").catch(()=>{}),20000);
 </script></body></html>"""
+
+
+def _ja_aberta(p: int) -> bool:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{p}/api/ping", timeout=1) as r:
+            return r.read() == b"galeria"
+    except OSError:
+        return False
+
+
+def _avisa(msg: str):
+    if sys.stdout:            # pythonw (atalho) não tem console
+        print(msg)
 
 
 def main():
     porta = next((int(a) for a in sys.argv[1:] if a.isdigit()), 8765)
+    navegador = "--sem-navegador" not in sys.argv
     srv = None
     for p in range(porta, porta + 10):
+        if _ja_aberta(p):     # já rodando: só abre a página de novo
+            if navegador:
+                webbrowser.open(f"http://localhost:{p}")
+            return
         try:
             srv = ThreadingHTTPServer(("127.0.0.1", p), H)
             break
@@ -272,9 +299,15 @@ def main():
     if srv is None:
         sys.exit("Nenhuma porta livre entre %d e %d" % (porta, porta + 9))
     end = f"http://localhost:{srv.server_address[1]}"
-    print(f"Galeria em {end}  (Ctrl+C para fechar)")
-    if "--sem-navegador" not in sys.argv:
+    _avisa(f"Galeria em {end}  (Ctrl+C para fechar)")
+    if navegador:
         threading.Timer(0.6, webbrowser.open, [end]).start()
+    if "--auto-fechar" in sys.argv:   # atalho: desliga sozinho ~3 min depois que a aba fecha
+        def vigia():
+            while time.time() - ULTIMO[0] < 180:
+                time.sleep(15)
+            srv.shutdown()
+        threading.Thread(target=vigia, daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
