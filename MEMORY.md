@@ -115,7 +115,11 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - Curiosidades com Palito: o investigador.
 
   O mesmo boneco ganha uma persona por canal, que afeta roteiro, voz, visual, ritmo e publicação. Não vale para
-  cortes ou polish. O usuário quer definir as 5 bíblias com ele ANTES de implementar. Rascunhos em `universo-palito/`.
+  cortes ou polish. Bíblias v1 APROVADAS em 2026-11-24, em `universo-palito/biblias.md` (fonte oficial das personas).
+  Decisões:
+  - nomes "O Palito Cientista / Viajante do Tempo / Pensador / Geek / Investigador", sem nome próprio;
+  - só Kokoro com vozes masculinas por enquanto: `pm_alex` e `pm_santa`, com velocidade e pausas por persona;
+  - humor: Investigador > Cientista ≈ Viajante ≈ Geek > Pensador.
 - **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
   de transição e texto nos templates.
 

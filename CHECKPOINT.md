@@ -154,7 +154,19 @@ A análise de integração já foi apresentada e aprovada como direção:
 - mesmo corpo, com acessórios e jeito por persona;
 - crossover numa fase posterior e publicação lendo a ficha do canal.
 
-Os rascunhos ficam em `universo-palito/` nesta branch até o usuário aprovar.
+**Atualização 2026-11-24:** bíblias v1 APROVADAS (`universo-palito/biblias.md`). Respostas do usuário:
+- nomes "O Palito <persona>";
+- só Kokoro masculino (`pm_alex` / `pm_santa` com velocidade por persona);
+- humor, bordões, defeitos e visual aprovados.
+
+Próximo: a **Fase 1 da implementação**, aguardando o ok do usuário sobre onde fazer (ela mexe em contrato, boneco e
+skills, e o Codex trabalha no `main`). Itens:
+1. canal no contrato do vídeo do zero;
+2. ficha técnica por canal (`universo-palito/canais/<slug>`);
+3. skill `universo-palito`;
+4. voz e velocidade por canal no `narrate`;
+5. acessórios por persona no `guide.js`;
+6. começar por Ciência e História.
 
 ## Retomada atual — Engajamento e lote de história
 

@@ -1,10 +1,31 @@
-# Universo Palito: bíblias dos personagens (rascunho v1, para revisar)
+# Universo Palito: bíblias dos personagens (v1, APROVADA em 2026-11-24)
 
-> Este rascunho é para você aprovar ou mudar. Nada aqui foi implementado ainda.
-> Depois de aprovado, cada canal vira três arquivos:
-> - a bíblia em texto, para pessoas e IA;
+> Fonte oficial da personalidade de cada canal. Mudanças de persona passam pelo usuário e entram aqui primeiro.
+> Na implementação, cada canal vira:
+> - esta bíblia em texto, para pessoas e IA;
 > - uma ficha técnica que as ferramentas leem;
 > - um caderno de continuidade.
+
+## Decisões do usuário (2026-11-24)
+- **Nomes:** "O Palito <persona>", sem nome próprio:
+  - O Palito Cientista: Ciência com Palito;
+  - O Palito Viajante do Tempo, ou só "o Viajante": História com Palito;
+  - O Palito Pensador: Filosofia com Palito;
+  - O Palito Geek: Tecnologia com Palito;
+  - O Palito Investigador: Curiosidades com Palito.
+- **Vozes:** só Kokoro, só masculinas por enquanto. As personas se diferenciam por voz, velocidade, pausas e clima:
+
+  | Persona | Voz | Velocidade | Pausas e clima |
+  |---|---|---|---|
+  | Cientista | `pm_alex` | 1,08 | revelações desaceleram |
+  | Viajante | `pm_santa` | 0,97 | pausas dramáticas maiores |
+  | Pensador | `pm_santa` | 0,88 | pausas longas, clima calmo |
+  | Geek | `pm_alex` | 1,12 | frases curtas |
+  | Investigador | `pm_alex` | 1,15 | maior variação de clima |
+
+  Os valores são o ponto de partida e serão ajustados num teste de vozes antes do primeiro vídeo.
+- **Humor:** Investigador > Cientista ≈ Viajante ≈ Geek > Pensador.
+- **Bordões, defeitos charmosos, visual e cores:** aprovados como estão abaixo.
 
 ---
 
@@ -110,15 +131,15 @@ analogia longe demais.
 - Música curiosa e leve.
 - Efeitos: blip, pop, explosão cômica, sino de "eureka".
 
-**Voz:** a mais animada, um pouco acelerada.
+**Voz:** `pm_alex` a 1,08: a mais animada, um pouco acelerada.
 
 **Limites**
 - Não apresenta hipótese como fato.
 - Não incentiva experimento perigoso em casa: avisa "não tente isso".
 
 **Relações**
-- Respeita o Tecnológico, mas vive corrigindo a física dele.
-- Acha o Filósofo lento, porém fica sem resposta para as perguntas dele.
+- Respeita o Geek, mas vive corrigindo a física dele.
+- Acha o Pensador lento, porém fica sem resposta para as perguntas dele.
 
 **Exemplo: bomba atômica**
 > "Hipótese do dia: um pedacinho de matéria menor que uma bola de tênis pode liberar energia para destruir uma cidade.
@@ -173,16 +194,16 @@ analogia longe demais.
 - Música épica ou de época, mais contida.
 - Efeitos: tique-taque do relógio, "whoosh" de viagem e multidão.
 
-**Voz:** grave, teatral, velocidade normal, pausas maiores.
+**Voz:** `pm_santa` a 0,97: grave e teatral, com pausas maiores.
 
 **Limites**
 - Não glorifica guerra nem massacre. Tragédias com sobriedade (o humor sai de cena).
 - Em fato disputado, diz quem afirma o quê.
 
 **Relações**
-- Acha o Tecnológico "um bebê da história".
-- Leva o Curioso como parceiro de viagem.
-- Discute com o Filósofo sobre "o que realmente aconteceu".
+- Acha o Geek "um bebê da história".
+- Leva o Investigador como parceiro de viagem.
+- Discute com o Pensador sobre "o que realmente aconteceu".
 
 **Exemplo: bomba atômica**
 > "Ajusta o relógio: 6 de agosto de 1945, Hiroshima, oito e quinze da manhã. Bondes cheios, crianças a caminho da
@@ -237,16 +258,16 @@ analogia longe demais.
 - Música ambiente e piano.
 - Efeitos discretos. O silêncio é usado como recurso.
 
-**Voz:** calma, um pouco mais lenta, pausas longas.
+**Voz:** `pm_santa` a 0,88: calma, com pausas longas.
 
 **Limites**
 - Não apresenta interpretação controversa como verdade.
 - Não diagnostica nem substitui terapia em temas de psicologia: sugere procurar ajuda quando cabe.
 
 **Relações**
-- "Complica" os vídeos do Tecnológico (a piada recorrente).
+- "Complica" os vídeos do Geek (a piada recorrente).
 - Faz o Cientista perder a pose.
-- É o único que acalma o Curioso.
+- É o único que acalma o Investigador.
 
 **Exemplo: bomba atômica**
 > "Pensa comigo. Se você soubesse que a sua descoberta pode acabar com uma guerra… e também com cem mil vidas…
@@ -301,7 +322,7 @@ analogia longe demais.
 - Música eletrônica leve.
 - Efeitos: bipes, cliques, "glitch" e notificação.
 
-**Voz:** jovem e rápida.
+**Voz:** `pm_alex` a 1,12: jovem e rápida.
 
 **Limites**
 - Não faz propaganda de marca.
@@ -309,9 +330,9 @@ analogia longe demais.
 - Avisa riscos (privacidade, segurança) sem alarmismo.
 
 **Relações**
-- Briga com o Filósofo ("lá vem você complicar meu vídeo").
+- Briga com o Pensador ("lá vem você complicar meu vídeo").
 - Usa as fórmulas do Cientista.
-- Acha que o Historiador "precisa de um GPS".
+- Acha que o Viajante "precisa de um GPS".
 
 **Exemplo: bomba atômica**
 > "Atualização disponível: 1942. Um grupo secreto de cientistas recebe uma missão impossível: transformar uma equação
@@ -366,16 +387,16 @@ analogia longe demais.
 - Música de suspense cômico.
 - Efeitos: "dun dun dun", flash de foto e pop.
 
-**Voz:** a mais energética, rápida e com variação.
+**Voz:** `pm_alex` a 1,15: a mais energética, com variação.
 
 **Limites**
 - Só fatos verificáveis. Lenda é apresentada como lenda.
 - Não explora tragédia como entretenimento.
 
 **Relações**
-- Parceiro de viagem do Historiador.
+- Parceiro de viagem do Viajante.
 - Atrapalha o experimento do Cientista.
-- O Filósofo é o único que o faz ficar quieto, por cinco segundos.
+- O Pensador é o único que o faz ficar quieto, por cinco segundos.
 
 **Exemplo: bomba atômica**
 > "Caso aberto: em Hiroshima, a um quilômetro e meio de onde a bomba explodiu, algumas árvores sobreviveram. E estão
@@ -386,18 +407,18 @@ analogia longe demais.
 ## Crossover (fase posterior; registrado aqui para manter as relações coerentes)
 - **Formato:** participação curta de 1 a 3 falas de outro Palito, em diálogo, com as cores e a voz dele.
 - **Piadas recorrentes:**
-  - Filósofo × Tecnológico: "complicar ou questionar?";
+  - Pensador × Geek: "complicar ou questionar?";
   - Cientista corrige a física de todo mundo;
-  - Historiador chega atrasado;
-  - Curioso interrompe.
+  - Viajante chega atrasado;
+  - Investigador interrompe.
 - **Regra:** o convidado acrescenta uma perspectiva do canal dele, e a conversa termina chamando o outro canal de forma
   natural.
 
 ---
 
-## Perguntas para você decidir
+## Perguntas respondidas (histórico)
 1. **Nomes próprios?** Cada um ganha um nome (ex.: "Dr. Palito", "Palito Cronos"…) ou fica "o Palito Cientista",
-   "o Palito Historiador"…?
+   "o Palito Viajante"…?
 2. **Vozes.** Hoje temos 3 vozes em português no Kokoro: duas masculinas (`pm_alex`, `pm_santa`) e uma feminina
    (`pf_dora`). Para 5 personas bem diferentes, as opções são:
    - **(a)** variar velocidade, pausas e tom nessas 3 vozes;
@@ -407,6 +428,6 @@ analogia longe demais.
    Todos são "ele", ou algum Palito pode ter voz feminina?
 3. **Dose de humor.** A escala proposta é Curiosidades > Ciência ≈ História ≈ Tecnologia > Filosofia. Concorda?
 4. **Bordões.** Gosta desses? Quer outros?
-5. **Defeitos charmosos.** O Cientista que explode coisas, o Historiador atrasado, o Filósofo travado, o Geek que trava
-   e o Curioso apressado. Ok?
+5. **Defeitos charmosos.** O Cientista que explode coisas, o Viajante atrasado, o Pensador travado, o Geek que trava
+   e o Investigador apressado. Ok?
 6. **Visual.** Acessórios e cores ok, ou quer outro estilo para algum?
