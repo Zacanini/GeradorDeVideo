@@ -486,6 +486,7 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
   mapa, grande na perspectiva; o do canto some enquanto isso.
 - **Chamada no mapa:** o formato map não tem cartão `say cta`; use `"outro": "Comenta: ..."` e a pergunta na
   última frase. O `produce --preview` do map renderiza direto em `output/` (qualidade final, ~10 min).
+- **Um render por vez:** dois `produce` em paralelo travam a captura de quadros (render parado em ~44%).
 - **Rótulo x tropas:** quando o storyboard acusa rótulo sobre tropas ou fora do quadro, prefira `follow: false`
   (enquadra a rota toda), `span_km` maior, `look` com folga ou `token_count: 1`; `side` só se ainda precisar.
 - Revise com `storyboard` (1 quadro por cena) antes do `produce`. Matemática ("câmera sobre números") é o próximo passo.

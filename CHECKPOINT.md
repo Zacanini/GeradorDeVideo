@@ -12,7 +12,14 @@
     filosofia-marco-aurelio, filosofia-eterno-retorno, historia-alexandre-grande (mapa novo; render em output/).
   - Mapa reformado (FEITO): perspectiva (`map_tilt`/`geo.tilt`), fotos nos lugares (`geo.photos`), boneco da
     persona andando no mapa (`token: guide`), países do Natural Earth voltaram a funcionar (nulos no .dbf).
-  - Em andamento: historia-tordesilhas (render), historia-napoleao-russia (storyboard limpo, falta render).
+  - Em andamento: historia-tordesilhas e historia-napoleao-russia (storyboards limpos). O 1º render travou por rodar
+    os dois em paralelo; reiniciados EM SEQUÊNCIA (`.tmp/pipe.sh <slug> preview`; o map grava em output/<slug>.mp4,
+    ~10 min cada). Ao terminar: cópia leve em previews/_previa_remota.mp4 (480x854), conferir quadros, enviar ao
+    usuário (prévias 14 e 15), checkpoint e commit. Se não houver output/<slug>.mp4, rodar de novo, um de cada vez.
+  - DEPOIS DO LOTE: aguardar o ok do usuário nas 15 prévias; finais só com o ok (vertical: `studio produce <slug>`;
+    map: o output já é final). Depois de cada final: `studio pacote <slug>` (capa + textos + caderno) e enviar.
+  - Regras de voz: curva de pergunta DESLIGADA (usuário reprovou v2 e v3); entonação por clima do Viajante/Pensador
+    segue (aprovada). Não religar sem pedido.
   - Voz: a curva de pergunta foi REPROVADA ("gás hélio"); desligada (`prosody.CURVES = False`). Prévias refeitas.
   - Tecnologia (padrão de sempre): disquete como ícone de salvar; a mariposa de Grace Hopper (1947, com o mito de que a
     palavra "bug" já existia); GPS e relatividade (~10 km/dia de erro sem a correção).
