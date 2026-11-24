@@ -102,6 +102,9 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   prévia enviada em 2026-11-23, aguardando a opinião.
 - **Envio ao celular:** o usuário quer receber TUDO o que for gerado (vídeos e imagens de conferência) (2026-11-23).
   - No short do Brasil, o link local não carregou no Remote. O usuário confirmou que o player embutido na conversa abriu a cópia MP4 de 5,3 MB (480×854, H.264/AAC). Usar esse caminho para revisão remota.
+- **Branch paralela `feat/ciencias` (2026-11-23):** worktree em `D:\GeradorDeVideo-ciencias`, onde o Claude desenvolve
+  vídeos de matemática, física e química. O Codex segue no `main` com os vídeos. Não editar os arquivos da outra
+  pasta; integrar por merge quando a branch estiver pronta.
 - **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
   de transição e texto nos templates.
 
