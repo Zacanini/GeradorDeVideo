@@ -130,6 +130,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - 2026-11-24: o usuário achou o Viajante e o Pensador lentos e sem emoção, com as piadas sem entonação. Mais
     ritmo e entonação para os dois; toda piada tem de soar como piada (clima `playful`). Voz nova APROVADA
     no mesmo dia.
+  - 2026-11-24: o usuário notou que, em todas as vozes, as perguntas não soavam como pergunta (nem as exclamações).
+    Pediu para lapidar nos próximos vídeos. Feita a curva de pergunta e exclamação; amostra antes/depois enviada.
   - Fase 1 implementada no `main` (2026-11-24): `channel` no roteiro, fichas em `universo-palito/canais/`,
     `studio canais`, acessórios por persona no boneco e skill `universo-palito`. A worktree de ciências foi apagada.
   - Vozes e jaleco v2 aprovados. Primeiro vídeo concluído: `ciencia-pena-martelo` (Palito Cientista), final aprovado

@@ -89,3 +89,23 @@ def test_entonacao_por_frase():
     assert piada[1]["pause_ms"] > neutro[1]["pause_ms"]      # pausa de comédia antes do arremate
     serio = plan("Nove horas em ponto. Os navios abriram fogo.", "serious", tone=1.4)
     assert serio[-1]["pitch_st"] < 0
+
+
+def test_curva_de_pergunta_e_exclamacao():
+    import numpy as np
+    from studio.prosody import curve_shift, kind, plan
+    assert kind("É o mesmo navio?", "?") == "sim-nao"
+    assert kind("E eu?", "?") == "sim-nao"
+    assert kind("Qual é o de Teseu?", "?") == "aberta"
+    assert kind("Então, o que faz você ser você?", "?") == "aberta"
+    assert kind("De que lado você fica?", "?") == "aberta"
+    assert kind("Comenta aqui!", "!") == "exclamacao"
+    assert kind("Nove horas em ponto.", ".") is None
+    assert [p["curve"] for p in plan("Pensa comigo. É o mesmo navio?")] == [None, "sim-nao"]
+    # voz sintética que cai no fim (como o Kokoro): a correção sobe o fim da pergunta
+    sr = 24000
+    t = np.arange(int(1.2 * sr)) / sr
+    f = 120 * 2 ** (-5 * np.clip((t - 0.8) / 0.4, 0, 1) / 12)
+    a = (0.5 * np.sin(2 * np.pi * np.cumsum(f) / sr)).astype(np.float32)
+    sh = curve_shift(a, sr, "sim-nao")
+    assert sh[-10:].mean() > 4 and abs(sh[:30].mean()) < 0.5
