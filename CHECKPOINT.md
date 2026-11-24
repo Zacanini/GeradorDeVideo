@@ -103,15 +103,24 @@ dentro das cenas, cartoon 2D, sincronizado com a fala, em vertical e 16:9.
   - folhas `sci_w2.png`, `sci_1.png`, `sci_2.png`, `sci_v2.png`;
   - vídeos `ciencias_16x9_remoto.mp4` e `ciencias_vertical_remoto.mp4`.
 
+### Ajustes de 2026-11-24 (commit `d51a8b1`)
+- Galeria vertical dos 8 que faltavam renderizada. Cortes de borda corrigidos:
+  - câmera com zoom e pan a 35% no vertical;
+  - pêndulo com barras Ep/Ec deitadas acima da trave no vertical;
+  - estados com caixa e termômetro mais à esquerda.
+- Plano inclinado: o vetor normal estava errado (não era perpendicular); corrigido para `(sen θ, -cos θ)`. O atrito
+  tem tamanho mínimo.
+- Setas: rótulo além da ponta conforme a direção, com halo branco atrás (`paint-order`).
+- Colisão: carrinhos maiores; setas e textos acima deles; seta azul limitada a x 1395.
+- Gráfico: título em plaquinha acima da folha; legendas em cartões ao lado do eixo y que tiver espaço.
+- 127 testes passando.
+
 ### Pendências e riscos conhecidos
+- **Revisão visual final das ciências: o usuário quer fazer NO FINAL**, depois do Universo Palito. Falta conferir a
+  última galeria vertical (cartão da legenda do gráfico alargado), em `library/sets-gallery/galeria_vertical.*`, e
+  mandar ao celular.
 - Nenhum cenário de ciências foi usado ainda num vídeo com narração real: sincronia e `studio sync` não testados com
   eles.
-- Não conferidos no vertical: pendulo, plano-inclinado, ondas, colisao, molecula, estados, optica@lente e
-  optica@espelho.
-- **Melhorias visuais possíveis:**
-  - rótulos de setas no plano inclinado ainda se aproximam do bloco;
-  - carrinhos da colisão pequenos;
-  - título do gráfico encosta na folha.
 - **Limites dos dados:** `molecula` só tem as 12 da lista; `atomo-bohr` vai até Z = 36; `reacao` não lê parênteses
   (Ca(OH)2).
 - Os blocos HyperFrames vendorizados ainda carregam libs de CDN; não estão em uso nos templates.
@@ -129,14 +138,23 @@ dentro das cenas, cartoon 2D, sincronizado com a fala, em vertical e 16:9.
 - Bash: patches em `.tmp/*.py` via ferramenta Write (heredoc com aspas quebra); `MSYS_NO_PATHCONV=1`;
   `PYTHONIOENCODING=utf-8`.
 
-### Próximo passo exato depois do /compact
-Esperar a resposta do usuário à pergunta "Faço um vídeo de demonstração de ciências com narração (ex.: vertical de
-física ~60 s) ou quer ajustar algo antes?". Se ele aprovar:
-1. criar `projects/<slug>` na worktree (`studio brief`, formato vertical);
-2. roteiro em batidas com a skill `professor` (ex.: queda-livre → lancamento → formula), números por extenso na
-   fala;
-3. narrate → storyboard → `studio sync` (zerar alertas) → `produce --preview`;
-4. enviar a cópia leve ao celular.
+### Próximo passo exato
+**Universo Palito, fase B (definição antes de código).** Em 2026-11-24 o usuário trouxe a visão de 5 canais com
+personas do mesmo boneco: Ciência, História, Filosofia, Tecnologia e Curiosidades com Palito. A visão inclui bíblia de
+personagem, consistência entre sessões e modelos, crossover entre canais e publicação no futuro. Decidiu:
+1. **primeiro definir com ele tudo dos 5 canais e as 5 bíblias** (personalidade, bordões, defeitos, voz, visual,
+   limites);
+2. **só depois implementar**: canal no contrato, ficha por canal, skill `universo-palito`, voz e figurino, checagem;
+3. a revisão visual das ciências fica para o final.
+
+A análise de integração já foi apresentada e aprovada como direção:
+- canal como campo do vídeo do zero;
+- bíblia em texto + ficha técnica + caderno de continuidade por canal, mais uma base comum do Universo;
+- uma skill nova e as skills atuais lendo o canal;
+- mesmo corpo, com acessórios e jeito por persona;
+- crossover numa fase posterior e publicação lendo a ficha do canal.
+
+Os rascunhos ficam em `universo-palito/` nesta branch até o usuário aprovar.
 
 ## Retomada atual — Engajamento e lote de história
 

@@ -107,6 +107,15 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   pasta; integrar por merge quando a branch estiver pronta.
 - **Ciências (2026-11-23):** o usuário aprovou matemática, física e química como cenários com o boneco atuando, e o
   KaTeX para as fórmulas. Estão na branch `feat/ciencias`; a skill `professor` orienta os roteiros.
+- **Universo Palito (2026-11-24):** os vídeos do zero vão para 5 canais:
+  - Ciência com Palito: o cientista;
+  - História com Palito: o viajante do tempo;
+  - Filosofia com Palito: o pensador;
+  - Tecnologia com Palito: o geek futurista;
+  - Curiosidades com Palito: o investigador.
+
+  O mesmo boneco ganha uma persona por canal, que afeta roteiro, voz, visual, ritmo e publicação. Não vale para
+  cortes ou polish. O usuário quer definir as 5 bíblias com ele ANTES de implementar. Rascunhos em `universo-palito/`.
 - **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
   de transição e texto nos templates.
 
