@@ -23,7 +23,7 @@
   const REG = {};
   const VIEW = {
     wide: { W: 1920, H: 1080, k: 1, ox: 0, oy: 0, x0: 0, x1: 1920 },
-    vertical: { W: 1080, H: 1920, k: 1.2, ox: -612, oy: 312, x0: 640, x1: 1280 },
+    vertical: { W: 1080, H: 1920, k: 1.2, ox: -612, oy: 312, x0: 660, x1: 1260 },
   };
   const view = (fmt) => VIEW[fmt] || VIEW.wide;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
