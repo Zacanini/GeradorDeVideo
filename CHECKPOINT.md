@@ -55,8 +55,9 @@
 - **Lote de 4 vídeos (2026-11-24): APROVADO.** Finais de Natron e QWERTY gerados e enviados (`output/<slug>.mp4`
   e `_remoto.mp4`). O usuário achou o Viajante e o Pensador sem emoção, com as piadas sem entonação. Feito:
   entonação por frase (`intonation` + clima `playful`), Viajante speed 1.03 / pausa 1.05 / entonação 1.4,
-  Pensador 0.95 / 1.25 / 1.1. Novas prévias de Zanzibar (61 s) e Teseu (65 s) enviadas: **aguardando o ok da
-  voz para gerar os dois finais.** Temas escolhidos por ele ("vai com as estrelas"):
+  Pensador 0.95 / 1.25 / 1.1. O usuário aprovou a voz nova; **os 4 finais estão prontos e enviados**
+  (`output/<slug>.mp4` e `_remoto.mp4`, QC ok). Lote ENCERRADO. Próximo: Fase 2 do Universo Palito ou novos
+  vídeos, a critério do usuário. Temas escolhidos por ele ("vai com as estrelas"):
   - `historia-guerra-38-minutos` (Viajante, Zanzibar 1896, 64 s);
   - `filosofia-navio-de-teseu` (Pensador, 71 s);
   - `curiosidades-lago-natron` (Investigador, 51 s);
