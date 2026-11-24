@@ -156,3 +156,5 @@ def test_legenda_tiktok_do_canal_unico(tmp_path, monkeypatch):
     t = pacote.texts(type("P", (), {"path": lambda self, *p: tmp_path.joinpath(*p)})(), s, channels.get("curiosidades"))
     tk = t["tiktok"]["legenda"]
     assert "🔍 Com o Palito Investigador" in tk and "#universopalito" in tk
+    for rede, campo in (("youtube", "descricao"), ("instagram", "legenda")):
+        assert "Palito Investigador" in t[rede][campo] and "#universopalito" in t[rede]["hashtags"]

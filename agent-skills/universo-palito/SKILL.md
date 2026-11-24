@@ -5,7 +5,9 @@ description: Dê a cada vídeo do zero a persona do canal do Universo Palito (Ci
 
 # Universo Palito: o canal manda no vídeo
 
-Todo vídeo do zero pertence a um canal. O mesmo boneco palito apresenta os cinco canais, cada um com uma persona:
+Todo vídeo do zero pertence a uma série (no roteiro, `"channel"`). O mesmo boneco palito apresenta as cinco séries,
+cada uma com uma persona. **Nas redes existe um canal só, "Universo Palito"** (YouTube, TikTok, Instagram), com os
+5 Palitos; cada série vira uma playlist no YouTube.
 
 | Canal | Persona |
 |---|---|
@@ -68,8 +70,8 @@ publicação. Não é um enfeite aplicado no fim.
    título repetidos do caderno, e `publicacao` vazia. O julgamento editorial continua seu.
 8. **Depois do final:** `.\studio pacote <slug>` gera `output/capa.jpg` (1080x1920, com o essencial no recorte 4:5
    do feed), `output/publicacao.md` com os textos de YouTube Shorts, Reels e TikTok (fontes, créditos e aviso de
-   voz sintética), e registra o episódio no caderno. O TikTok é um canal só para os 5 (Universo Palito,
-   @umiverso_palito): a legenda diz qual Palito apresenta e leva `#universopalito`. Confira a capa antes de entregar. Nada é postado.
+   voz sintética), e registra o episódio no caderno. Todas as redes são um canal só para os 5 (Universo Palito;
+   TikTok @umiverso_palito): a legenda diz qual Palito apresenta e todas levam `#universopalito`. Confira a capa antes de entregar. Nada é postado.
 9. **Siga o fluxo de sempre:** `studio-ops`, `engajamento-shorts`, `revisao-visual`, `professor` em ciências exatas.
    Some a conferência da persona abaixo.
 

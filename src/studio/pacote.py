@@ -99,25 +99,26 @@ def texts(project: Project, script, ficha: dict) -> dict:
     midia_full = cr["midia"]
     midia_short = list(dict.fromkeys(_short_credit(m) for m in midia_full))
 
-    yt_tags = _tags(assunto, canal_tags, ["#shorts"])
+    # canal único (Universo Palito) em todas as redes: cada texto diz qual Palito apresenta
+    nome = ficha.get("persona", "O Palito")
+    apresenta = f"{EMOJI.get(script.channel, '')} Com {nome[:1].lower() + nome[1:]}".strip()
+    yt_tags = _tags(assunto, ["#universopalito"], canal_tags, ["#shorts"])
     yt = "\n".join(x for x in [
-        script.hook, resumo, "", linha_canal, cta, segue, "",
+        script.hook, resumo, "", apresenta if nome.lower() not in linha_canal.lower() else None, linha_canal, cta,
+        segue, "",
         "Fontes:" if fontes else "", *[f"- {f}" for f in fontes], "",
         "Imagens e música:" if midia_full else "", *[f"- {_full_credit(m)}" for m in midia_full],
         "", voz, "", " ".join(yt_tags)] if x is not None)
     yt = re.sub(r"\n{3,}", "\n\n", yt).strip()
 
-    ig_tags = _tags(canal_tags[:2], assunto[:3])
-    ig = "\n".join([titulo, "", resumo, "", cta, segue, "",
+    ig_tags = _tags(["#universopalito"], canal_tags[:2], assunto[:3])
+    ig = "\n".join([titulo, "", resumo, "", apresenta, cta, segue, "",
                     "Créditos: " + "; ".join(midia_short) if midia_short else "",
                     "Fontes: " + "; ".join(f.split(" — ")[0] for f in fontes) if fontes else "",
                     voz, "", " ".join(ig_tags)])
     ig = re.sub(r"\n{3,}", "\n\n", ig).strip()
 
-    # TikTok: um canal só (Universo Palito) com os 5 Palitos; a legenda diz qual Palito apresenta
     tk_tags = _tags(["#universopalito"], canal_tags[:1], assunto[:2], ["#fyp"])
-    nome = ficha.get("persona", "O Palito")
-    apresenta = f"{EMOJI.get(script.channel, '')} Com {nome[:1].lower() + nome[1:]}".strip()
     tk = "\n".join([script.hook or titulo, apresenta, cta, "",
                     "Créditos: " + "; ".join(midia_short) if midia_short else "", voz, " ".join(tk_tags)])
     tk = re.sub(r"\n{3,}", "\n\n", tk).strip()

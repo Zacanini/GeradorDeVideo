@@ -1,7 +1,7 @@
 """Marca do Universo Palito: fotos de perfil dos canais (o mesmo boneco e a mesma persona dos vídeos).
 
 - `avatar-<canal>.png`: o Palito da persona em close (cabeça e ombros) sobre a cor do canal, para o YouTube.
-- `avatar-universo.png`: os 5 Palitos juntos, para um canal único (TikTok).
+- `avatar-universo.png`: os 5 Palitos juntos, foto de perfil do canal único em todas as redes.
 
 Saem em 1024x1024 com o essencial dentro do círculo central (as redes mostram a foto redonda), em
 `universo-palito/marca/`. Desenhados pelo `guide.js` e fotografados pelo Chrome headless da imagem.

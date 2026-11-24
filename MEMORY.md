@@ -114,7 +114,7 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   trabalham no `main`; a worktree `D:\GeradorDeVideo-ciencias` ficou obsoleta.
 - **Ciências (2026-11-23):** o usuário aprovou matemática, física e química como cenários com o boneco atuando, e o
   KaTeX para as fórmulas. Estão no `main`; a skill `professor` orienta os roteiros.
-- **Universo Palito (2026-11-24):** os vídeos do zero vão para 5 canais:
+- **Universo Palito (2026-11-24):** os vídeos do zero se dividem em 5 séries, uma por Palito (no código, `channel`):
   - Ciência com Palito: o cientista;
   - História com Palito: o viajante do tempo;
   - Filosofia com Palito: o pensador;
@@ -134,8 +134,9 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
     Pediu para lapidar nos próximos vídeos. Feita a curva de pergunta e exclamação; amostra aprovada, MAS ao ouvir as prévias reais ele achou
     estranho ("gás hélio"); a versão suave também foi reprovada: "a original, as editadas estão inviáveis". Curva
     DESLIGADA; voz original do Kokoro (com a entonação por clima do Viajante/Pensador, que segue aprovada).
-  - Plano de canais (2026-11-24): no YouTube, 5 canais (um por Palito); no TikTok, um canal só ("Universo Palito")
-    com os 5 personagens para teste. Os vídeos são os mesmos; só muda onde são postados.
+  - **CANAL ÚNICO (decisão do usuário, 2026-11-24):** YouTube, TikTok, Instagram e qualquer outra rede têm UM canal
+    só, "Universo Palito", com os 5 Palitos. Substitui o plano antigo de 5 canais no YouTube. Cada Palito vira uma
+    série (playlist no YouTube); a legenda de cada vídeo diz qual Palito apresenta e leva `#universopalito`.
     TikTok criado pelo usuário em 2026-11-24: "Universo Palito", @umiverso_palito, com o avatar dos 5 e a bio sugerida.
   - Fase 1 implementada no `main` (2026-11-24): `channel` no roteiro, fichas em `universo-palito/canais/`,
     `studio canais`, acessórios por persona no boneco e skill `universo-palito`. A worktree de ciências foi apagada.

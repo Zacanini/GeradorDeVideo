@@ -12,10 +12,9 @@
     filosofia-marco-aurelio, filosofia-eterno-retorno, historia-alexandre-grande (mapa novo; render em output/).
   - Mapa reformado (FEITO): perspectiva (`map_tilt`/`geo.tilt`), fotos nos lugares (`geo.photos`), boneco da
     persona andando no mapa (`token: guide`), países do Natural Earth voltaram a funcionar (nulos no .dbf).
-  - Em andamento: historia-tordesilhas e historia-napoleao-russia (storyboards limpos). O 1º render travou por rodar
-    os dois em paralelo; reiniciados EM SEQUÊNCIA (`.tmp/pipe.sh <slug> preview`; o map grava em output/<slug>.mp4,
-    ~10 min cada). Ao terminar: cópia leve em previews/_previa_remota.mp4 (480x854), conferir quadros, enviar ao
-    usuário (prévias 14 e 15), checkpoint e commit. Se não houver output/<slug>.mp4, rodar de novo, um de cada vez.
+  - FEITOS (2026-11-24, prévias 14 e 15 enviadas): historia-tordesilhas, historia-napoleao-russia (render final em
+    output/, cópia leve em previews/_previa_remota.mp4). LOTE 2 COMPLETO: 15/15 prévias enviadas.
+    Ressalva vista no contato do Napoleão: o selo de data fica em "7 SET. 1812" na retirada e no fim.
   - DEPOIS DO LOTE: aguardar o ok do usuário nas 15 prévias; finais só com o ok (vertical: `studio produce <slug>`;
     map: o output já é final). Depois de cada final: `studio pacote <slug>` (capa + textos + caderno) e enviar.
   - OTIMIZAÇÃO (pedido do usuário, depois dos 2 renders): (1) teste Radeon no Docker, 10 s de mapa com/sem GPU;
@@ -99,7 +98,8 @@
   vídeos prontos ganharam `publicacao` no roteiro, capa e textos em `output/`, e estão registrados no caderno. Capas
   enviadas ao usuário.
 - **Marca (2026-11-24):** fotos de perfil em `universo-palito/marca/` (`studio canais avatar`): 5 para os canais do
-  YouTube e `avatar-universo.png` (os 5 juntos) para o canal único do TikTok. Descrições dos 6 canais em
+  YouTube e `avatar-universo.png` (os 5 juntos). ATUALIZADO 2026-11-24: canal ÚNICO "Universo Palito" em todas as
+  redes (avatar-universo; os individuais viram capa de série). Descrição única em
   `universo-palito/marca/descricoes.md`. Enviadas: **aguardando a opinião do usuário** sobre capas, perfis e textos. Depois: Fase 3 (crossover), Fase 4 (publicação), revisão das
   galerias de ciências. Temas escolhidos por ele ("vai com as estrelas"):
   - `historia-guerra-38-minutos` (Viajante, Zanzibar 1896, 64 s);
