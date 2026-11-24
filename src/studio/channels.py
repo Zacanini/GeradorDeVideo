@@ -95,6 +95,8 @@ def apply(script) -> None:
         script.voice = v["voice"]
     if "speed" not in given and "speed" in v:
         script.speed = float(v["speed"])
+    if "intonation" not in given and "entonacao" in v:
+        script.intonation = float(v["entonacao"])
     if "look" not in given and r.get("look"):
         script.look = r["look"]
     if "music" not in given and r.get("music"):

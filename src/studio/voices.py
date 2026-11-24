@@ -84,7 +84,8 @@ def persona_test(slug: str = "teste-vozes-personas", only: list[str] | None = No
         parts = []
         for i, (mood, text) in enumerate(lines):
             wav = work / f"{key}_{i}.wav"
-            tts_scene(text, v["voice"], float(v.get("speed", 1.05)), wav, mood, i == len(lines) - 1)
+            tts_scene(text, v["voice"], float(v.get("speed", 1.05)), wav, mood, i == len(lines) - 1,
+                      float(v.get("entonacao", 0.0)))
             gap = work / f"{key}_{i}_gap.wav"
             silence(gap, hold)
             parts += [wav, gap]

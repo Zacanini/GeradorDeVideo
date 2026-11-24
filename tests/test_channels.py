@@ -78,3 +78,14 @@ def test_commons_download_uses_standard_thumbnail_widths():
     assert std_width(1920, 3647) == 1920
     assert std_width(1920, None) == 1920
     assert all(std_width(1920, w) in STD_WIDTHS for w in (100, 500, 961, 1281))
+
+
+def test_entonacao_por_frase():
+    from studio.prosody import plan
+    neutro = plan("E eu? Cheguei às dez. Perdi a guerra inteira.", "playful")
+    assert all(p["pitch_st"] == 0 for p in neutro)          # sem entonação, a voz é a de antes
+    piada = plan("E eu? Cheguei às dez. Perdi a guerra inteira.", "playful", tone=1.4)
+    assert all(p["pitch_st"] > 0 for p in piada)             # piada sobe o tom
+    assert piada[1]["pause_ms"] > neutro[1]["pause_ms"]      # pausa de comédia antes do arremate
+    serio = plan("Nove horas em ponto. Os navios abriram fogo.", "serious", tone=1.4)
+    assert serio[-1]["pitch_st"] < 0

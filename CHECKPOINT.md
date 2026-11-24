@@ -52,8 +52,11 @@
   - Prévia v2 aprovada. **FINAL renderizado (2026-11-24):** `output/ciencia-pena-martelo.mp4` (1080×1920, 30 fps,
     53 s, QC ok), com `.srt`, créditos e folha de contato. Cópia leve `output/ciencia-pena-martelo_remoto.mp4`
     enviada. **O primeiro vídeo do Universo Palito está concluído.**
-- **Lote de 4 vídeos, um por persona (2026-11-24)** — prévias enviadas, **aguardando o retorno do usuário; finais
-  só com o ok dele.** Temas escolhidos por ele ("vai com as estrelas"):
+- **Lote de 4 vídeos (2026-11-24): APROVADO.** Finais de Natron e QWERTY gerados e enviados (`output/<slug>.mp4`
+  e `_remoto.mp4`). O usuário achou o Viajante e o Pensador sem emoção, com as piadas sem entonação. Feito:
+  entonação por frase (`intonation` + clima `playful`), Viajante speed 1.03 / pausa 1.05 / entonação 1.4,
+  Pensador 0.95 / 1.25 / 1.1. Novas prévias de Zanzibar (61 s) e Teseu (65 s) enviadas: **aguardando o ok da
+  voz para gerar os dois finais.** Temas escolhidos por ele ("vai com as estrelas"):
   - `historia-guerra-38-minutos` (Viajante, Zanzibar 1896, 64 s);
   - `filosofia-navio-de-teseu` (Pensador, 71 s);
   - `curiosidades-lago-natron` (Investigador, 51 s);

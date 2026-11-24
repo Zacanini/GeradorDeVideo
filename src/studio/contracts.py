@@ -388,8 +388,9 @@ class Scene(_Model):
     hold_ms: int = Field(350, ge=0, le=3000, description="respiro depois da fala antes da próxima cena")
     guide: list[GuideBeat] = Field([], description="ações do boneco apresentador nesta cena (formatos do zero)")
     say: list[Say] = Field([], description="textos grandes de ênfase sincronizados com a fala (abertura, revelações)")
-    mood: Literal["neutral", "happy", "excited", "curious", "tense", "serious", "sad"] = Field(
-        "neutral", description="clima da cena: ajusta ritmo e pausas da voz e a expressão do boneco (sem exagero)")
+    mood: Literal["neutral", "happy", "excited", "curious", "tense", "serious", "sad", "playful"] = Field(
+        "neutral", description="clima da cena: ajusta ritmo, pausas e tom da voz e a expressão do boneco (sem exagero). "
+                               "playful = piada/autoironia: mais viva, tom acima e pausa de comédia antes do arremate")
 
 
 class Source(_Model):
@@ -411,6 +412,8 @@ class Script(_Model):
                           "personalidade em universo-palito/biblias.md). Obrigatório em vídeo novo do zero")
     voice: str = Field("pf_dora", description="voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)")
     speed: float = Field(1.05, ge=0.7, le=1.4)
+    intonation: float = Field(0.0, ge=0.0, le=2.0, description="entonação: quanto o tom de cada frase varia com o clima "
+                              "e a pontuação (0 = voz como sai do Kokoro). O canal preenche (voz.entonacao)")
     brand: str | None = None
     format: Literal["vertical", "wide", "map", "stage"] = Field(
         "vertical", description="vertical 1080x1920 (shorts, explainer-v1), wide 1920x1080 (YouTube, documentary-v1) "

@@ -142,6 +142,7 @@
     neutral: { smile: 0.25, brow: 0, browIn: 0, energy: 1, tilt: 0, down: 0, asym: 0 },
     happy: { smile: 0.8, brow: 0.35, browIn: 0, energy: 1.1, tilt: 0.03, down: 0, asym: 0 },
     excited: { smile: 1, brow: 0.7, browIn: 0, energy: 1.3, tilt: 0, down: 0, asym: 0 },
+    playful: { smile: 0.95, brow: 0.55, browIn: 0, energy: 1.25, tilt: 0.07, down: 0, asym: 0.6 },
     curious: { smile: 0.15, brow: 0.5, browIn: 0, energy: 0.95, tilt: 0.08, down: 0, asym: 1 },
     tense: { smile: -0.25, brow: -0.2, browIn: -1, energy: 0.85, tilt: 0, down: 0, asym: 0 },
     serious: { smile: -0.1, brow: -0.15, browIn: -0.6, energy: 0.8, tilt: 0, down: 0.3, asym: 0 },

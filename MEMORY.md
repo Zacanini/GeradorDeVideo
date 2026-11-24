@@ -127,6 +127,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - nomes "O Palito Cientista / Viajante do Tempo / Pensador / Geek / Investigador", sem nome próprio;
   - só Kokoro com vozes masculinas por enquanto: `pm_alex` e `pm_santa`, com velocidade e pausas por persona;
   - humor: Investigador > Cientista ≈ Viajante ≈ Geek > Pensador.
+  - 2026-11-24: o usuário achou o Viajante e o Pensador lentos e sem emoção, com as piadas sem entonação. Mais
+    ritmo e entonação para os dois; toda piada tem de soar como piada (clima `playful`).
   - Fase 1 implementada no `main` (2026-11-24): `channel` no roteiro, fichas em `universo-palito/canais/`,
     `studio canais`, acessórios por persona no boneco e skill `universo-palito`. A worktree de ciências foi apagada.
   - Vozes e jaleco v2 aprovados. Primeiro vídeo concluído: `ciencia-pena-martelo` (Palito Cientista), final aprovado

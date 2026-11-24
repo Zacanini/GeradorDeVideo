@@ -38,6 +38,11 @@ publicação. Não é um enfeite aplicado no fim.
      quando a cena precisar de um valor exato.
 5. **Dirija o boneco no jeito da persona.**
    - Use os climas (`mood`) da ficha, as ações do jeito dela e os cenários preferidos dela.
+   - **Piada e autoironia levam `mood: "playful"`** (ex.: "E eu? Cheguei às dez. Perdi a guerra inteira."). A voz
+     fica mais viva, sobe o tom e faz uma pausa de comédia antes da última frase. Escreva a piada em 2 ou 3 frases
+     curtas, com o arremate por último. Sem isso a piada sai sem entonação.
+   - A entonação da persona (`voz.entonacao` na ficha) faz o tom de cada frase variar com o clima e a pontuação:
+     exclamação e piada sobem, frase séria desce. Use `!` e `?` de verdade nas frases que pedem.
    - Acessórios e energia entram sozinhos pelo canal.
 6. **Cubra pessoas e lugares.** Rode `.\studio broll <slug>` antes do storyboard.
    - Toda pessoa citada pelo nome precisa mostrar o rosto: um retrato em `shots`, com `at` no nome. Busque com

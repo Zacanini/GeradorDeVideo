@@ -24,8 +24,9 @@
  ],
  "voz": {
   "voice": "pm_santa",
-  "speed": 0.97,
-  "pausa": 1.25
+  "speed": 1.03,
+  "pausa": 1.05,
+  "entonacao": 1.4
  },
  "boneco": {
   "acessorios": [

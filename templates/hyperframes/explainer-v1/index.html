@@ -488,20 +488,32 @@
       const guideBody = document.querySelector("#guide > g");
       const calls = V.scenes.flatMap((s) => (s.say || []).filter((x) => x.style === "cta" && x.el));
 
+      const setFront = document.getElementById("setfronts");
+      function frontTexts() {
+        return [...setFront.querySelectorAll("text")].filter((el) => {
+          for (let n = el; n && n !== setFront; n = n.parentElement) {
+            if (+getComputedStyle(n).opacity < 0.3 || getComputedStyle(n).display === "none") return false;
+          }
+          return (el.textContent || "").trim().length > 0;
+        }).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+      }
+
       // Escolhe um lugar por bloco, considerando o caminho inteiro do boneco durante a fala.
       function placeCaption(t) {
         const group = captionGroups.find((g) => g.start <= t && t < g.end);
         if (!group || group.placed) return;
         group.placed = true;
+        const fronts = [];   // textos do cenário à frente (contadores, placas) também são obstáculos
         const poses = [0.06, 0.28, 0.5, 0.72, 0.94].map((part) => {
           const sample = group.start + (group.end - group.start) * part;
           drawSets(sample);
           drawGuide(sample);
+          fronts.push(...frontTexts());
           return guideBody.getBoundingClientRect();
         });
         drawSets(t);
         drawGuide(t);
-        const obstacles = poses.concat(calls.filter((x) => x.ta < group.end && x.end > group.start)
+        const obstacles = poses.concat(fronts, calls.filter((x) => x.ta < group.end && x.end > group.start)
           .map((x) => x.el.querySelector(".say-in").getBoundingClientRect()));
         const transform = group.el.style.transform;
         group.el.style.transform = "none";
