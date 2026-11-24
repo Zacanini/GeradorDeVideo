@@ -61,7 +61,10 @@
 - **Fase 2 do Universo Palito FEITA (2026-11-24):** `studio canais check` (também no storyboard), caderno de
   continuidade (`studio canais caderno`, `universo-palito/continuidade/`), `studio pacote` (capa + textos). Os 5
   vídeos prontos ganharam `publicacao` no roteiro, capa e textos em `output/`, e estão registrados no caderno. Capas
-  enviadas ao usuário: **aguardando a opinião dele.** Depois: Fase 3 (crossover), Fase 4 (publicação), revisão das
+  enviadas ao usuário.
+- **Marca (2026-11-24):** fotos de perfil em `universo-palito/marca/` (`studio canais avatar`): 5 para os canais do
+  YouTube e `avatar-universo.png` (os 5 juntos) para o canal único do TikTok. Descrições dos 6 canais em
+  `universo-palito/marca/descricoes.md`. Enviadas: **aguardando a opinião do usuário** sobre capas, perfis e textos. Depois: Fase 3 (crossover), Fase 4 (publicação), revisão das
   galerias de ciências. Temas escolhidos por ele ("vai com as estrelas"):
   - `historia-guerra-38-minutos` (Viajante, Zanzibar 1896, 64 s);
   - `filosofia-navio-de-teseu` (Pensador, 71 s);

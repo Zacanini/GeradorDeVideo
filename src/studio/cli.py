@@ -57,8 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fps", type=int, default=10)
     p.add_argument("--vertical", action="store_true", help="gallery: confere no formato vertical (9:16)")
 
-    p = sub.add_parser("canais", help="Universo Palito: canais e personas (list | show <canal> | suggest \"tema\" | check <slug> | caderno <canal>)")
-    p.add_argument("action", nargs="?", choices=["list", "show", "suggest", "check", "caderno"], default="list")
+    p = sub.add_parser("canais", help="Universo Palito: canais e personas (list | show <canal> | suggest \"tema\" | check <slug> | caderno <canal> | avatar)")
+    p.add_argument("action", nargs="?", choices=["list", "show", "suggest", "check", "caderno", "avatar"], default="list")
     p.add_argument("arg", nargs="?", default="", help="show/caderno: canal; suggest: texto do tema; check: projeto")
 
     p = sub.add_parser("pacote", help="Pacote de publicação (capa + textos para Shorts, Reels e TikTok). Não posta nada.")
@@ -289,6 +289,10 @@ def main(argv: list[str] | None = None) -> int:
                 from studio.project import Project
 
                 _emit({"project": args.arg, "persona_alertas": channels.check(load_script(Project(args.arg).require()))})
+            elif args.action == "avatar":
+                from studio.marca import avatars
+
+                _emit(avatars())
             elif args.action == "caderno":
                 _emit({"canal": args.arg, "episodios": channels.notebook(args.arg)})
             else:

@@ -142,3 +142,9 @@ def test_pacote_textos_e_creditos():
     assert pacote._full_credit(line) == "Fulano — Public domain — https://commons.wikimedia.org/wiki/File:A.jpg"
     assert pacote._tags(["historia", "#Guerra"], ["#guerra", "#fyp"]) == ["#historia", "#Guerra", "#fyp"]
     assert pacote._cover_text("Você ainda é você?", "VOCÊ?") == "VOCÊ AINDA É <b>VOCÊ?</b>"
+
+
+def test_marca_cores_e_poses():
+    from studio import marca
+    assert marca._shade("#000000", 0.5) == "#808080" and marca._shade("#ffffff", -0.5) == "#808080"
+    assert set(marca.POSE) == set(CANAIS)
