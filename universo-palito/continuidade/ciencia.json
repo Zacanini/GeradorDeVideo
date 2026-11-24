@@ -1,0 +1,25 @@
+[
+ {
+  "slug": "ciencia-pena-martelo",
+  "titulo": "Pena ou martelo: qual cai primeiro?",
+  "gancho": "Pena ou martelo: qual chega primeiro no chão?",
+  "piadas": [],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "laboratorio",
+   "estados",
+   "queda-livre",
+   "formula",
+   "planeta-terra"
+  ],
+  "imagens": [
+   "Galileu Galilei",
+   "David Scott, Apollo 15",
+   "Scott na Lua, 1971"
+  ],
+  "cta": "E aí, a sua hipótese estava certa? Comenta aqui embaixo o que você achava antes do resultado!",
+  "data": "2026-11-24"
+ }
+]

@@ -56,8 +56,13 @@
   e `_remoto.mp4`). O usuário achou o Viajante e o Pensador sem emoção, com as piadas sem entonação. Feito:
   entonação por frase (`intonation` + clima `playful`), Viajante speed 1.03 / pausa 1.05 / entonação 1.4,
   Pensador 0.95 / 1.25 / 1.1. O usuário aprovou a voz nova; **os 4 finais estão prontos e enviados**
-  (`output/<slug>.mp4` e `_remoto.mp4`, QC ok). Lote ENCERRADO. Próximo: Fase 2 do Universo Palito ou novos
-  vídeos, a critério do usuário. Temas escolhidos por ele ("vai com as estrelas"):
+  (`output/<slug>.mp4` e `_remoto.mp4`, QC ok). Lote ENCERRADO.
+- **Prosódia v2 (2026-11-24, aprovada):** curva de pergunta e exclamação em todas as vozes.
+- **Fase 2 do Universo Palito FEITA (2026-11-24):** `studio canais check` (também no storyboard), caderno de
+  continuidade (`studio canais caderno`, `universo-palito/continuidade/`), `studio pacote` (capa + textos). Os 5
+  vídeos prontos ganharam `publicacao` no roteiro, capa e textos em `output/`, e estão registrados no caderno. Capas
+  enviadas ao usuário: **aguardando a opinião dele.** Depois: Fase 3 (crossover), Fase 4 (publicação), revisão das
+  galerias de ciências. Temas escolhidos por ele ("vai com as estrelas"):
   - `historia-guerra-38-minutos` (Viajante, Zanzibar 1896, 64 s);
   - `filosofia-navio-de-teseu` (Pensador, 71 s);
   - `curiosidades-lago-natron` (Investigador, 51 s);

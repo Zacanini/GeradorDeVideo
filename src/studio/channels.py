@@ -20,6 +20,7 @@ from studio.project import WORKSPACE, StudioError
 
 ROOT = WORKSPACE / "universo-palito"
 DIR = ROOT / "canais"
+CONT = ROOT / "continuidade"
 BIBLE = ROOT / "biblias.md"
 VOICES = {"pm_alex", "pm_santa", "pf_dora"}
 # acessórios que o boneco sabe desenhar (templates/hyperframes/shared/guide.js, ACCESSORIES)
@@ -135,3 +136,120 @@ def suggest(text: str) -> list[str]:
     t = f" {_norm(text)} "
     score = {k: sum(1 for w in c.get("temas", []) if f" {_norm(w)}" in t) for k, c in channels().items()}
     return [k for k, s in sorted(score.items(), key=lambda kv: -kv[1]) if s > 0]
+
+
+# ── caderno de continuidade ──────────────────────────────────────────────────────────────────────────────────
+def notebook(canal: str) -> list[dict]:
+    """Episódios já feitos no canal (o que a persona já disse e mostrou), do mais antigo ao mais novo."""
+    p = CONT / f"{canal}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
+
+
+def _bordao_key(text: str) -> str:
+    from studio.sets import _norm
+
+    return _norm(text.split("…")[0].split("...")[0])[:40]
+
+
+def episode(script) -> dict:
+    """Resumo do episódio para o caderno: tema, piadas, bordões, cenários, pessoas, CTA."""
+    from studio.sets import _norm
+
+    c = get(script.channel)
+    allnar = " ".join(sc.narration for sc in script.scenes)
+    used = [k for k, b in (c.get("bordoes") or {}).items() if _bordao_key(b) and _bordao_key(b) in _norm(allnar)]
+    sets, people = [], []
+    for sc in script.scenes:
+        st = getattr(sc.visual, "set", None)
+        if st is not None and getattr(st, "name", "") and st.name not in sets:
+            sets.append(st.name)
+        for sh in getattr(sc.visual, "shots", None) or []:
+            if getattr(sh, "heading", "") and sh.heading not in people:
+                people.append(sh.heading)
+    return {"slug": script.project, "titulo": script.title, "gancho": script.hook,
+            "piadas": [sc.narration for sc in script.scenes if sc.mood == "playful"],
+            "bordoes": used, "cenarios": sets, "imagens": people,
+            "cta": script.scenes[-1].narration if script.scenes else ""}
+
+
+def register(script, project=None) -> str:
+    """Grava (ou atualiza) o episódio no caderno do canal. Chamado pelo `studio pacote` quando há vídeo final."""
+    import datetime as _dt
+
+    CONT.mkdir(parents=True, exist_ok=True)
+    eps = [e for e in notebook(script.channel) if e.get("slug") != script.project]
+    ep = episode(script)
+    ep["data"] = _dt.date.today().isoformat()
+    eps.append(ep)
+    p = CONT / f"{script.channel}.json"
+    p.write_text(json.dumps(eps, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return p.relative_to(WORKSPACE).as_posix()
+
+
+# ── conferência do roteiro contra a bíblia ────────────────────────────────────────────────────────────────────
+HUMOR_MIN = {"baixo": 0, "médio": 1, "medio": 1, "alto": 1}
+HUMOR_MAX = {"baixo": 1}
+# começos que quase sempre são pergunta (como/quando/porque também abrem afirmações)
+ASK = ("qual", "quais", "quem", "quantos", "quantas", "por que", "cadê", "será que", "pra que", "para que")
+
+
+def check(script) -> list[str]:
+    """Alertas de persona: o roteiro está na voz do canal? (mecânico; o julgamento editorial continua do agente)"""
+    import re
+
+    from studio.prosody import _LEAD
+    from studio.sets import _norm
+
+    if not getattr(script, "channel", None):
+        return ["vídeo do zero sem canal (campo \"channel\")"]
+    c = get(script.channel)
+    v, b, r = c["voz"], c["boneco"], c.get("roteiro", {})
+    given = script.model_fields_set
+    al = []
+    if "voice" in given and script.voice != v["voice"]:
+        al.append(f"voz {script.voice} no roteiro; a persona usa {v['voice']} (só mude se o usuário pediu)")
+    if "speed" in given and abs(script.speed - float(v.get("speed", script.speed))) > 0.01:
+        al.append(f"velocidade {script.speed} no roteiro; a persona usa {v.get('speed')}")
+    ok_moods = set(b.get("climas", [])) | {"neutral", "playful", "happy"}
+    fora = sorted({sc.mood for sc in script.scenes} - ok_moods)
+    n_fora = sum(1 for sc in script.scenes if sc.mood not in ok_moods)
+    if fora and n_fora * 3 > len(script.scenes):   # um clima pontual (tensão no ultimato) é editorial
+        al.append(f"climas fora do jeito da persona: {', '.join(fora)} (climas dela: {', '.join(b.get('climas', []))})")
+    humor = str(r.get("humor", "médio")).lower()
+    piadas = sum(1 for sc in script.scenes if sc.mood == "playful")
+    if piadas < HUMOR_MIN.get(humor, 1):
+        al.append(f"humor {humor} pede ao menos uma piada marcada com mood \"playful\" (nenhuma)")
+    if humor in HUMOR_MAX and piadas > HUMOR_MAX[humor]:
+        al.append(f"humor {humor}: {piadas} cenas playful é demais para esta persona")
+    for sc in script.scenes:
+        for frase in re.split(r"(?<=[.!?…])\s+", sc.narration.strip()):
+            head = _LEAD.sub("", frase).lower()
+            if frase and frase[-1] != "?" and any(head.startswith(w + " ") for w in ASK):
+                al.append(f"cena {sc.id}: \"{frase[:50]}\" parece pergunta mas não termina em \"?\" (a voz não sobe)")
+    if not script.hook:
+        al.append("sem hook (promessa dos 2 primeiros segundos)")
+    if script.scenes and len(script.scenes[0].narration.split()) > 26:
+        al.append(f"abertura com {len(script.scenes[0].narration.split())} palavras: o gancho deve caber em ~2 s de promessa")
+    last = script.scenes[-1] if script.scenes else None
+    if last is not None:
+        if not any(s.style == "cta" for s in last.say):
+            al.append("última cena sem chamada (say style \"cta\")")
+        if "?" not in last.narration and not re.search(r"coment|segue|siga|inscrev", _norm(last.narration)):
+            al.append("CTA final sem pergunta ao público nem pedido de comentário/seguir")
+    if not script.guide:
+        al.append("vídeo do zero sem o boneco (guide: false)")
+    # continuidade: não repetir piada nem tema de episódio anterior
+    mine = {_norm(sc.narration) for sc in script.scenes if sc.mood == "playful"}
+    for ep in notebook(script.channel):
+        if ep.get("slug") == script.project:
+            continue
+        rep_j = mine & {_norm(p) for p in ep.get("piadas", [])}
+        if rep_j:
+            al.append(f"piada repetida do episódio {ep['slug']}")
+        if _norm(ep.get("titulo", "")) == _norm(script.title):
+            al.append(f"título igual ao do episódio {ep['slug']}")
+    pub = script.publicacao
+    if not pub.resumo or not pub.capa.texto:
+        al.append("publicacao sem resumo ou sem texto de capa (studio pacote usa o título)")
+    return al
+

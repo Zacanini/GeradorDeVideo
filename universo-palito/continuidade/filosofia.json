@@ -1,0 +1,25 @@
+[
+ {
+  "slug": "filosofia-navio-de-teseu",
+  "titulo": "Você ainda é você?",
+  "gancho": "Se você trocar todas as peças de um navio, ele continua sendo o mesmo navio?",
+  "piadas": [],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "navio-mar",
+   "balanca",
+   "relogio",
+   "palco",
+   "mente"
+  ],
+  "imagens": [
+   "Teseu, num vaso grego",
+   "Thomas Hobbes",
+   "Heráclito"
+  ],
+  "cta": "De que lado você fica? Me conta nos comentários.",
+  "data": "2026-11-24"
+ }
+]

@@ -32,6 +32,8 @@ publicação. Não é um enfeite aplicado no fim.
    - Em dúvida, pergunte ao usuário.
 2. **Crie o projeto com o canal:** `.\studio brief <slug> --title "..." --canal <canal>`.
 3. **Leia a persona:** `.\studio canais show <canal>`. Releia antes de cada etapa criativa se a sessão for longa.
+   Leia também o caderno do canal: `.\studio canais caderno <canal>`. Ele traz os episódios já feitos, com piadas,
+   bordões, cenários e imagens. Não repita piada nem tema; dá para citar um episódio anterior.
 4. **Escreva o roteiro** com `"channel": "<canal>"`.
    - Não defina `voice`, `speed`, `look` e `music`: a ficha preenche. Defina só se o usuário pedir algo diferente.
    - O `hold_ms` de cada cena é multiplicado pela pausa da persona (o Pensador respira mais). Defina `hold_ms` só
@@ -51,7 +53,19 @@ publicação. Não é um enfeite aplicado no fim.
    - Toda pessoa citada pelo nome precisa mostrar o rosto: um retrato em `shots`, com `at` no nome. Busque com
      `.\studio images search`, depois do ok do usuário para baixar.
    - Cenário desenhado não substitui o rosto: o `studio sync` acusa "pessoa sem rosto".
-7. **Siga o fluxo de sempre:** `studio-ops`, `engajamento-shorts`, `revisao-visual`, `professor` em ciências exatas.
+7. **Escreva `publicacao` no roteiro:**
+   - `titulo` (até 100 caracteres) e `resumo` (1 ou 2 frases na voz da persona);
+   - `tema` (completa a frase do canal: "O Palito Viajante do Tempo vai até {tema}");
+   - `hashtags` do assunto (as do canal entram sozinhas);
+   - `capa`: `texto` de 2 a 6 palavras com o gancho, `destaque` (palavras em amarelo), `imagem` do assunto,
+     `foco`, `acao` e `clima` do boneco.
+   A conferência automática (`.\studio canais check <slug>`, que também sai no storyboard em `persona_alertas`)
+   aponta: piada sem `playful`, pergunta sem `?`, CTA ausente, gancho longo, clima fora do jeito da persona, piada ou
+   título repetidos do caderno, e `publicacao` vazia. O julgamento editorial continua seu.
+8. **Depois do final:** `.\studio pacote <slug>` gera `output/capa.jpg` (1080x1920, com o essencial no recorte 4:5
+   do feed), `output/publicacao.md` com os textos de YouTube Shorts, Reels e TikTok (fontes, créditos e aviso de
+   voz sintética), e registra o episódio no caderno. Confira a capa antes de entregar. Nada é postado.
+9. **Siga o fluxo de sempre:** `studio-ops`, `engajamento-shorts`, `revisao-visual`, `professor` em ciências exatas.
    Some a conferência da persona abaixo.
 
 ## Escrevendo na voz da persona

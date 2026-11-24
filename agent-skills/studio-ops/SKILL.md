@@ -30,6 +30,8 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio polish <slug>` | short-polish: cria o plano (vídeo todo), legenda large-v3 e calcula `remove` (pausas, vícios, repetições) | ~5× a duração do vídeo (1ª vez) |
 | `.\studio brief <slug> --title "..." --canal <canal>` | Projeto de vídeo do zero (roteiro em `plan/script.json`, com `"channel"`) | instantâneo |
 | `.\studio canais [list\|show <canal>\|suggest "tema"]` | Universo Palito: canais, persona (ficha + bíblia), canal sugerido para um tema | instantâneo |
+| `.\studio canais check <slug>` / `caderno <canal>` | Conferência do roteiro contra a persona; episódios já feitos no canal | instantâneo |
+| `.\studio pacote <slug> [--so capa\|textos]` | Capa e textos de publicação (Shorts, Reels, TikTok); registra no caderno. Não posta | ~10 s |
 | `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
 | `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
 | `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |

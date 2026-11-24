@@ -487,6 +487,10 @@ def storyboard(slug: str, chapter: int | None = None) -> dict:
     res = _storyboard(slug, chapter)
     sc_ = load_script(Project(slug).require())
     res["canal"] = sc_.channel or "ALERTA: vídeo do zero sem canal (campo \"channel\"; `studio canais list`)"
+    if sc_.channel:
+        from studio.channels import check as persona_check
+
+        res["persona_alertas"] = persona_check(sc_)
     try:
         from studio.sync import sync
 

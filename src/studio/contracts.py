@@ -401,6 +401,25 @@ class Source(_Model):
     accessed: str = Field("", description="data de consulta AAAA-MM-DD")
 
 
+class Cover(_Model):
+    texto: str = Field("", description="texto grande da capa (2 a 6 palavras); vazio = título")
+    destaque: str = Field("", description="palavra(s) do texto em amarelo")
+    imagem: str = Field("", description="imagem de fundo (caminho no repositório); vazio = 1ª imagem do roteiro, "
+                                         "ou cenário escuro na cor do canal")
+    foco: tuple[float, float] = Field((0.5, 0.4), description="ponto da imagem que fica no centro da capa (0..1)")
+    acao: str = Field("", description="gesto do boneco na capa (point, wave, think, present, cheer, surprise, shrug); "
+                                       "vazio = o da persona")
+    clima: str = Field("", description="rosto do boneco na capa (happy, excited, curious, playful...); vazio = excited")
+
+
+class Publish(_Model):
+    titulo: str = Field("", description="título para as redes (até 100 caracteres); vazio = title do roteiro")
+    resumo: str = Field("", description="1 ou 2 frases sobre o vídeo, para a descrição e a legenda")
+    tema: str = Field("", description="preenche o {tema} da descrição do canal; vazio = título")
+    hashtags: list[str] = Field([], description="hashtags do assunto, além das do canal")
+    capa: Cover = Field(default_factory=Cover)
+
+
 class Script(_Model):
     schema_version: int = SCHEMA_VERSION
     project: str
@@ -423,6 +442,7 @@ class Script(_Model):
         None, description="map: oeste, sul, leste, norte (graus) do mapa base; cubra todos os lugares com folga")
     places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")
     vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
+    publicacao: Publish = Field(default_factory=Publish, description="textos de publicação e capa (studio pacote); nada é postado")
     guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")
     outro: str = Field("", description="chamada final embaixo da última frase no fechamento (ex.: siga para mais)")
     caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"

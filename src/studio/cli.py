@@ -57,9 +57,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fps", type=int, default=10)
     p.add_argument("--vertical", action="store_true", help="gallery: confere no formato vertical (9:16)")
 
-    p = sub.add_parser("canais", help="Universo Palito: canais e personas (list | show <canal> | suggest \"tema\")")
-    p.add_argument("action", nargs="?", choices=["list", "show", "suggest"], default="list")
-    p.add_argument("arg", nargs="?", default="", help="show: canal; suggest: texto do tema")
+    p = sub.add_parser("canais", help="Universo Palito: canais e personas (list | show <canal> | suggest \"tema\" | check <slug> | caderno <canal>)")
+    p.add_argument("action", nargs="?", choices=["list", "show", "suggest", "check", "caderno"], default="list")
+    p.add_argument("arg", nargs="?", default="", help="show/caderno: canal; suggest: texto do tema; check: projeto")
+
+    p = sub.add_parser("pacote", help="Pacote de publicação (capa + textos para Shorts, Reels e TikTok). Não posta nada.")
+    p.add_argument("slug")
+    p.add_argument("--so", default="", choices=["", "capa", "textos"])
 
     p = sub.add_parser("study", help="Estuda o estilo de um vídeo de referência: cortes, planos em grade, paleta, fala")
     p.add_argument("slug")
@@ -280,8 +284,19 @@ def main(argv: list[str] | None = None) -> int:
                 _emit(channels.show(args.arg))
             elif args.action == "suggest":
                 _emit({"tema": args.arg, "canais": channels.suggest(args.arg)})
+            elif args.action == "check":
+                from studio.brief import load_script
+                from studio.project import Project
+
+                _emit({"project": args.arg, "persona_alertas": channels.check(load_script(Project(args.arg).require()))})
+            elif args.action == "caderno":
+                _emit({"canal": args.arg, "episodios": channels.notebook(args.arg)})
             else:
                 _emit(channels.listing())
+        elif args.command == "pacote":
+            from studio.pacote import pacote
+
+            _emit(pacote(args.slug, so=args.so))
         elif args.command == "study":
             from studio.study import study
 

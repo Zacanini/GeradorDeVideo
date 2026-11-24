@@ -62,7 +62,9 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
       imagens corresponde à fala. Reenquadramento ou gesto decorativo não substitui um visual de outra ideia;
     - use [revisao-visual](agent-skills/revisao-visual/SKILL.md) para comparar os quadros com a fala na lapidação e revisar a prévia antes de entregá-la;
     - `produce --preview`;
-    - final só com ok.
+    - final só com ok;
+    - depois do final, `studio pacote <slug>` monta a capa e os textos de publicação e registra o episódio no caderno
+      de continuidade do canal. Nada é postado sem o ok do usuário.
 
 ## Economia de tokens
 - Não ler vídeos, transcrições inteiras ou logs completos no contexto. Use os resumos e `--json` da CLI.

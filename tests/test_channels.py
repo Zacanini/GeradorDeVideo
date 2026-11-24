@@ -109,3 +109,36 @@ def test_curva_de_pergunta_e_exclamacao():
     a = (0.5 * np.sin(2 * np.pi * np.cumsum(f) / sr)).astype(np.float32)
     sh = curve_shift(a, sr, "sim-nao")
     assert sh[-10:].mean() > 4 and abs(sh[:30].mean()) < 0.5
+
+
+def test_conferencia_da_persona():
+    s = _script(channel="curiosidades", hook="Gancho")
+    al = channels.check(s)
+    assert any("playful" in a for a in al)                 # Investigador tem humor alto
+    assert any("cta" in a for a in al)                     # última cena sem chamada
+    s2 = Script.model_validate({**s.model_dump(), "scenes": [
+        {"id": "a", "narration": "Qual é o segredo do lago.", "mood": "playful", "visual": {"kind": "title", "heading": "Oi"}},
+        {"id": "b", "narration": "Manda o próximo caso nos comentários?", "visual": {"kind": "title", "heading": "Fim"},
+         "say": [{"at": "Manda", "text": "Manda!", "style": "cta"}]}]})
+    al2 = channels.check(s2)
+    assert any("não termina em" in a for a in al2)          # pergunta sem "?"
+    assert not any("playful" in a or "cta" in a for a in al2)
+    assert channels.check(_script())[0].startswith("vídeo do zero sem canal")
+
+
+def test_episodio_do_caderno():
+    s = Script.model_validate({**_script(channel="historia").model_dump(), "scenes": [
+        {"id": "a", "narration": "Ajusta o relógio: ano de 1500.", "visual": {"kind": "title", "heading": "Oi"}},
+        {"id": "b", "narration": "E eu? Cheguei atrasado.", "mood": "playful", "visual": {"kind": "title", "heading": "Fim"}}]})
+    ep = channels.episode(s)
+    assert ep["piadas"] == ["E eu? Cheguei atrasado."]
+    assert "abertura" in ep["bordoes"]
+
+
+def test_pacote_textos_e_creditos():
+    from studio import pacote
+    line = "foto.jpg: Fulano (uploader - X ) — Public domain — https://commons.wikimedia.org/wiki/File:A.jpg"
+    assert pacote._short_credit(line) == "Fulano (Public domain)"
+    assert pacote._full_credit(line) == "Fulano — Public domain — https://commons.wikimedia.org/wiki/File:A.jpg"
+    assert pacote._tags(["historia", "#Guerra"], ["#guerra", "#fyp"]) == ["#historia", "#Guerra", "#fyp"]
+    assert pacote._cover_text("Você ainda é você?", "VOCÊ?") == "VOCÊ AINDA É <b>VOCÊ?</b>"
