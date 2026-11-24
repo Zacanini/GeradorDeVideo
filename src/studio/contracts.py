@@ -405,6 +405,10 @@ class Script(_Model):
     project: str
     title: str
     hook: str = Field("", description="promessa dos primeiros 2 s (aparece na 1ª cena)")
+    channel: str | None = Field(
+        None, description="canal do Universo Palito (ciencia, historia, filosofia, tecnologia, curiosidades): define a "
+                          "persona do boneco e os padrões de voz, ritmo, look e trilha (universo-palito/canais/<canal>.json; "
+                          "personalidade em universo-palito/biblias.md). Obrigatório em vídeo novo do zero")
     voice: str = Field("pf_dora", description="voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)")
     speed: float = Field(1.05, ge=0.7, le=1.4)
     brand: str | None = None

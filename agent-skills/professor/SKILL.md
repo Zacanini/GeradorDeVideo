@@ -5,6 +5,9 @@ description: Roteirize e dirija vídeos de matemática, física e química no Ge
 
 # Professor: vídeos de matemática, física e química
 
+Nos canais do Universo Palito, ciências são do **Palito Cientista** (`"channel": "ciencia"`; leia a skill
+`universo-palito`). Uma fórmula num vídeo de tecnologia segue a persona do Geek.
+
 O boneco é o professor e atua dentro da ciência: escreve a conta, solta o pêndulo, lança a bola, liga o circuito.
 As cenas de ciências são cenários `set` com `params` (veja `.\studio sets`), em wide e vertical. Tudo segue as
 regras da skill `studio-ops` (batidas, `studio sync`, storyboard → prévia → final).

@@ -28,7 +28,8 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio draft <slug> [--clip id] [--quality draft]` | Enquadra 9:16 (FFmpeg), compõe legenda/título (HyperFrames), QC + folha de contato | ~3,5 min por clip de 45 s |
 | `.\studio framing <slug> [--clip id] [--force]` | Com `"framing": "face-auto"` no plano: decide por cena rosto (recorte) × blur-fill → `plan/clips/<id>/framing.json` | ~5 s por clip |
 | `.\studio polish <slug>` | short-polish: cria o plano (vídeo todo), legenda large-v3 e calcula `remove` (pausas, vícios, repetições) | ~5× a duração do vídeo (1ª vez) |
-| `.\studio brief <slug> --title "..."` | Projeto de vídeo do zero (roteiro em `plan/script.json`) | instantâneo |
+| `.\studio brief <slug> --title "..." --canal <canal>` | Projeto de vídeo do zero (roteiro em `plan/script.json`, com `"channel"`) | instantâneo |
+| `.\studio canais [list\|show <canal>\|suggest "tema"]` | Universo Palito: canais, persona (ficha + bíblia), canal sugerido para um tema | instantâneo |
 | `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
 | `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
 | `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |
@@ -77,7 +78,8 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 
 Nos shorts sociais, use `agent-skills/engajamento-shorts/SKILL.md` para casar o gancho, a resolução e o pedido ao público. No vertical, um item de `say` com `style: "cta"` insere o cartão na palavra `at`, durante o vídeo ou no encerramento.
 
-1. `.\studio brief <slug> --title "..."` cria o projeto (sem vídeo de origem).
+1. `.\studio brief <slug> --title "..." --canal <canal>` cria o projeto (sem vídeo de origem). O canal define a
+   persona do boneco e os padrões de voz, ritmo, look e trilha (skill `universo-palito`).
 2. Pesquise o tema e anote fontes rastreáveis (título, editora, URL, data de acesso). Fato sem fonte não entra.
 3. Escreva `plan/script.json` (schema `contracts/script.schema.json`): 6–12 cenas de 4–12 s, cada uma com
    `narration` (frases curtas, números por extenso), `visual` (`title`, `kinetic`, `bullets`, `stat`, `quote`,

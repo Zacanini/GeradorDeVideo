@@ -57,6 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fps", type=int, default=10)
     p.add_argument("--vertical", action="store_true", help="gallery: confere no formato vertical (9:16)")
 
+    p = sub.add_parser("canais", help="Universo Palito: canais e personas (list | show <canal> | suggest \"tema\")")
+    p.add_argument("action", nargs="?", choices=["list", "show", "suggest"], default="list")
+    p.add_argument("arg", nargs="?", default="", help="show: canal; suggest: texto do tema")
+
     p = sub.add_parser("study", help="Estuda o estilo de um vídeo de referência: cortes, planos em grade, paleta, fala")
     p.add_argument("slug")
     p.add_argument("--force", action="store_true")
@@ -116,6 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--title", required=True)
     p.add_argument("--language", default="pt")
     p.add_argument("--notes", default="")
+    p.add_argument("--canal", default="", help="canal do Universo Palito (ciencia, historia, filosofia, tecnologia, curiosidades)")
 
     p = sub.add_parser("storyboard", help="Um quadro por cena do roteiro -> previews/storyboard*.png (aprovação).")
     p.add_argument("slug")
@@ -265,6 +270,15 @@ def main(argv: list[str] | None = None) -> int:
                 _emit(sets.gallery([n for n in args.names.split(",") if n] or None, fps=args.fps, vertical=args.vertical))
             else:
                 _emit(sets.listing())
+        elif args.command == "canais":
+            from studio import channels
+
+            if args.action == "show":
+                _emit(channels.show(args.arg))
+            elif args.action == "suggest":
+                _emit({"tema": args.arg, "canais": channels.suggest(args.arg)})
+            else:
+                _emit(channels.listing())
         elif args.command == "study":
             from studio.study import study
 
@@ -281,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "brief":
             from studio.brief import brief_new
 
-            _emit(brief_new(args.slug, args.title, language=args.language, notes=args.notes))
+            _emit(brief_new(args.slug, args.title, language=args.language, notes=args.notes, canal=args.canal))
         elif args.command == "storyboard":
             from studio.brief import storyboard
 

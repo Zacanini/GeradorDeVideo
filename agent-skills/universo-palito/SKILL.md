@@ -1,0 +1,87 @@
+---
+name: universo-palito
+description: Dê a cada vídeo do zero a persona do canal do Universo Palito (Ciência, História, Filosofia, Tecnologia e Curiosidades com Palito). Use antes de escolher o tema, escrever o gancho, o roteiro, as falas do boneco, a chamada à ação e os textos de publicação de qualquer vídeo novo do GeradorDeVideo. Não use em cortes de vídeo longo nem no short-polish.
+---
+
+# Universo Palito: o canal manda no vídeo
+
+Todo vídeo do zero pertence a um canal. O mesmo boneco palito apresenta os cinco canais, cada um com uma persona:
+
+| Canal | Persona |
+|---|---|
+| `ciencia` | O Palito Cientista |
+| `historia` | O Palito Viajante do Tempo |
+| `filosofia` | O Palito Pensador |
+| `tecnologia` | O Palito Geek |
+| `curiosidades` | O Palito Investigador |
+
+A persona vale para o vídeo inteiro: tema, gancho, roteiro, humor, vocabulário, ritmo, cenas, som, chamada e
+publicação. Não é um enfeite aplicado no fim.
+
+**Fontes oficiais.** Leia sempre; nunca escreva a persona de memória.
+- `universo-palito/biblias.md` é a personalidade, aprovada pelo usuário. A seção 0 é a base comum dos cinco.
+- `universo-palito/canais/<canal>.json` é a ficha técnica: voz, velocidade, pausas, acessórios, cor, energia,
+  cenários preferidos, trilha, bordões, CTA e publicação.
+- `.\studio canais show <canal>` mostra a ficha e o trecho da bíblia (base comum + canal).
+
+## Fluxo
+1. **Defina o canal.**
+   - Se o pedido não disser, rode `.\studio canais suggest "<tema>"` e escolha pela abordagem, não só pelo assunto.
+     Exemplo da bomba atômica: física nuclear é ciência, a Segunda Guerra é história, o dilema ético é filosofia, o
+     desenvolvimento técnico é tecnologia, fatos pouco conhecidos são curiosidades.
+   - Em dúvida, pergunte ao usuário.
+2. **Crie o projeto com o canal:** `.\studio brief <slug> --title "..." --canal <canal>`.
+3. **Leia a persona:** `.\studio canais show <canal>`. Releia antes de cada etapa criativa se a sessão for longa.
+4. **Escreva o roteiro** com `"channel": "<canal>"`.
+   - Não defina `voice`, `speed`, `look` e `music`: a ficha preenche. Defina só se o usuário pedir algo diferente.
+   - O `hold_ms` de cada cena é multiplicado pela pausa da persona (o Pensador respira mais). Defina `hold_ms` só
+     quando a cena precisar de um valor exato.
+5. **Dirija o boneco no jeito da persona.**
+   - Use os climas (`mood`) da ficha, as ações do jeito dela e os cenários preferidos dela.
+   - Acessórios e energia entram sozinhos pelo canal.
+6. **Siga o fluxo de sempre:** `studio-ops`, `engajamento-shorts`, `revisao-visual`, `professor` em ciências exatas.
+   Some a conferência da persona abaixo.
+
+## Escrevendo na voz da persona
+- **Estrutura:** use a estrutura de episódio da bíblia (ficha: `roteiro.estrutura`) como espinha. Pode adaptar, mas
+  não trocar pela de outro canal.
+- **Gancho:** no estilo da persona:
+  - Cientista: pergunta que parece fácil;
+  - Viajante: cena viva no meio da ação;
+  - Pensador: dilema;
+  - Geek: mecanismo escondido do dia a dia;
+  - Investigador: fato surpreendente e verdadeiro.
+- **Bordões:** no máximo UM por vídeo, em rodízio. Confira o caderno de continuidade quando ele existir (Fase 2).
+- **Humor:** na dose do canal (ficha: `roteiro.humor`). Investigador > Cientista ≈ Viajante ≈ Geek > Pensador. A piada
+  serve à ideia. Em tragédia o humor sai de cena.
+- **Vocabulário e ritmo:** os da bíblia ("Usa" e "Evita").
+  - Cientista: frases curtas, números com escala humana;
+  - Viajante: ano, lugar e quem estava lá;
+  - Pensador: perguntas e pausas, várias posições, sem veredito;
+  - Geek: analogias digitais, siglas traduzidas;
+  - Investigador: pista → falsa pista → revelação.
+- **Defeito charmoso:** aparece de vez em quando, nunca em todo vídeo e nunca atrapalhando a informação.
+- **CTA:** no estilo do canal (ficha: `cta`), integrado à história, com a skill `engajamento-shorts`.
+- **Precisão:** acima da piada. Nada inventado. Lenda é lenda, debate é debate, previsão é possibilidade.
+
+## Conferência da persona (antes do storyboard e na revisão da prévia)
+Leia o roteiro só pelo áudio, sem olhar as cenas, e responda:
+- [ ] Dá para saber qual Palito é sem ver o boneco? Vocabulário, ritmo, humor e estrutura batem com a bíblia?
+- [ ] O gancho está no estilo do canal?
+- [ ] Há no máximo um bordão? A chamada combina com o canal?
+- [ ] Nenhum item de "O que nenhum Palito faz" nem dos limites do canal foi violado?
+- [ ] Sem `voice`, `speed`, `look` e `music` definidos sem motivo? O storyboard mostra `"canal": "<canal>"` e não
+  "ALERTA"?
+
+Se alguma resposta for "não", reescreva antes de narrar.
+
+## Fora do escopo
+- Cortes de vídeo longo e short-polish: sem boneco e sem persona.
+- Mudar a personalidade: só o usuário decide. A mudança entra primeiro em `universo-palito/biblias.md` e depois na
+  ficha.
+- Fases seguintes, ainda não implementadas:
+  - checagem automática do roteiro contra a bíblia;
+  - caderno de continuidade;
+  - thumbnails;
+  - crossover entre canais (dois Palitos em cena);
+  - publicação automática.

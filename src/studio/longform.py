@@ -98,7 +98,7 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
         f0, f1 = seg["f0"], seg["f0"] + seg["frames"] + 30
         # boca: só a janela do segmento (+1 s), com zeros antes, para o índice continuar absoluto
         data.update({"mouth": [0] * f0 + sp.get("mouth", [])[f0:f1], "mouth_w": [0.5] * f0 + sp.get("mouth_w", [])[f0:f1],
-                     "moods": sp.get("moods", [])})
+                     "moods": sp.get("moods", []), "persona": sp.get("persona")})
         last = round(words[-1]["start_ms"] / 1000, 3) if words else None
         data["last_word"] = last if last is not None and seg["start_ms"] <= last * 1000 < seg["end_ms"] else None
     return data

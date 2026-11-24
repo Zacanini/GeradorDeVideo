@@ -271,7 +271,10 @@ def mouth_envelope(wav_path: Path, fps: int = 30) -> list[float]:
 def speech_data(project: Project, script: Script, timeline: list[dict], words: list[dict]) -> dict:
     """Boca (abertura e largura) e clima por cena para o boneco: {mouth, mouth_w, moods: [[t_s, mood], ...]}."""
     tr = speech_track(project.path("analysis", "narration.wav")) if words else {"mouth": [], "mouth_w": []}
-    return {**tr, "moods": [[round(t["start_ms"] / 1000, 3), sc.mood] for sc, t in zip(script.scenes, timeline)]}
+    from studio.channels import persona
+
+    return {**tr, "moods": [[round(t["start_ms"] / 1000, 3), sc.mood] for sc, t in zip(script.scenes, timeline)],
+            "persona": persona(script)}
 
 
 def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> list[dict]:

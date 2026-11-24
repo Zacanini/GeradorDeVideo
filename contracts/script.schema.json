@@ -1139,6 +1139,19 @@
       "title": "Hook",
       "type": "string"
     },
+    "channel": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "canal do Universo Palito (ciencia, historia, filosofia, tecnologia, curiosidades): define a persona do boneco e os padrões de voz, ritmo, look e trilha (universo-palito/canais/<canal>.json; personalidade em universo-palito/biblias.md). Obrigatório em vídeo novo do zero",
+      "title": "Channel"
+    },
     "voice": {
       "default": "pf_dora",
       "description": "voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)",

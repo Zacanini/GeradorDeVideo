@@ -163,6 +163,28 @@
     return [hip[0] + THIGH * Math.cos(base), hip[1] + THIGH * Math.sin(base)];
   }
 
+  // ── acessórios das personas (Universo Palito; nomes iguais a studio/channels.py ACCESSORIES) ──────────────
+  // cabeça: desenhados em coordenadas da cabeça (centro 0,0; raio R), giram com ela. Corpo/mão: atualizados por quadro.
+  const INK = 'stroke="#111" stroke-width="1.6" stroke-linejoin="round"';
+  const ACC_HEAD = {
+    "oculos-protecao": (c) => `<path d="M-18.5,-6 Q0,-12 18.5,-6" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>` +
+      `<circle cx="-6.2" cy="-9.4" r="5.2" fill="#cfeaff" ${INK}/><circle cx="6.2" cy="-9.4" r="5.2" fill="#cfeaff" ${INK}/>` +
+      `<path d="M-1.2,-9.6 L1.2,-9.6" ${INK}/><path d="M-8,-11.5 Q-6.5,-12.6 -5,-11.8" stroke="#fff" stroke-width="1.2" fill="none"/>`,
+    "chapeu-explorador": (c) => `<ellipse cx="0" cy="-12.5" rx="27" ry="4.6" fill="#c9a45f" ${INK}/>` +
+      `<path d="M-16.5,-12 Q-16,-32 0,-32.5 Q16,-32 16.5,-12 Z" fill="#dcbc80" ${INK}/>` +
+      `<path d="M-16.3,-15.5 Q0,-13 16.3,-15.5 L16.4,-19.5 Q0,-17 -16.4,-19.5 Z" fill="${c}" ${INK}/>`,
+    "headset": (c) => `<path d="M-21,3 A21,21 0 0 1 21,3" fill="none" stroke="#2a2a30" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<rect x="-25" y="-5" width="8" height="15" rx="3.5" fill="${c}" ${INK}/><rect x="17" y="-5" width="8" height="15" rx="3.5" fill="${c}" ${INK}/>` +
+      `<path d="M-20,9 Q-15,18 -6,16.5" fill="none" stroke="#2a2a30" stroke-width="2" stroke-linecap="round"/><circle cx="-5" cy="16.3" r="2.4" fill="#2a2a30"/>`,
+    "oculos-vr": (c) => `<path d="M-17.5,-13 L17.5,-13" stroke="#2a2a30" stroke-width="2.4"/>` +
+      `<rect x="-13" y="-19.5" width="26" height="10" rx="3.5" fill="${c}" ${INK}/><path d="M-9,-16.5 L-3,-16.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>`,
+    "bone-detetive": (c) => `<path d="M16,-11 L28,-8.5 L16,-6.5 Z" fill="#8a6a4a" ${INK}/><path d="M-16,-11 L-26,-9 L-16,-6.5 Z" fill="#8a6a4a" ${INK}/>` +
+      `<path d="M-17,-8 Q-16.5,-29 0,-29.5 Q16.5,-29 17,-8 Z" fill="#a8875f" ${INK}/>` +
+      `<path d="M-9,-27 L-12,-9 M0,-29.5 L0,-8 M9,-27 L12,-9 M-16.5,-17 Q0,-21 16.5,-17" stroke="${c}" stroke-width="1.3" fill="none" opacity="0.85"/>` +
+      `<circle cx="0" cy="-30" r="2.6" fill="${c}" ${INK}/>`,
+  };
+  const ACC_BODY = ["jaleco", "relogio-bolso", "cachecol", "livro", "lupa"];
+
   window.Guide = function (layer, o) {
     const g = document.createElementNS(NS, "g");
     layer.appendChild(g);
@@ -177,6 +199,48 @@
     P.mouth.setAttribute("style", "stroke:#111;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round");
     P.hk.setAttribute("fill", "rgba(8,10,18,0.85)"); P.hw.setAttribute("fill", "#fff");
     const fxl = o.fxLayer || o.showLayer || document.body;
+    // persona do canal: acessórios (atrás do corpo: jaleco; na frente: cabeça, cachecol, relógio, mão)
+    const PER = o.persona || null, ACC = new Set(PER ? PER.acessorios || [] : []), COL = (PER && PER.cor) || "#2f6fd0";
+    const mkG = (before) => { const e = document.createElementNS(NS, "g"); before ? g.insertBefore(e, before) : g.appendChild(e); return e; };
+    const accBack = ACC.size ? mkG(P.k) : null, accFront = ACC.size ? mkG(null) : null, accHead = ACC.size ? mkG(null) : null;
+    const A = {};
+    if (ACC.size) {
+      accHead.innerHTML = [...ACC].filter((n) => ACC_HEAD[n]).map((n) => ACC_HEAD[n](COL)).join("");
+      if (ACC.has("jaleco")) accBack.innerHTML = '<path class="coat" fill="#eef4fb" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/><path class="lapel" fill="none" stroke="#111" stroke-width="1.3"/><path class="pocket" fill="none" stroke="' + COL + '" stroke-width="2.4" stroke-linecap="round"/>';
+      accFront.innerHTML = (ACC.has("cachecol") ? '<path class="scarf" fill="none" stroke="' + COL + '" stroke-width="6.5" stroke-linecap="round"/><path class="scarf2" fill="none" stroke="' + COL + '" stroke-width="5" stroke-linecap="round"/>' : "") +
+        (ACC.has("relogio-bolso") ? '<path class="chain" fill="none" stroke="#c99a2e" stroke-width="1.4" stroke-dasharray="1.6 1.6"/><circle class="watch" r="4.4" fill="#e9bd4c" ' + INK + '/>' : "") +
+        (ACC.has("livro") ? '<g class="book"><rect x="-7" y="-9" width="14" height="18" rx="1.5" fill="' + COL + '" ' + INK + '/><path d="M-4.5,-9 L-4.5,9" stroke="#fff" stroke-width="1.2" opacity="0.7"/></g>' : "") +
+        (ACC.has("lupa") ? '<path class="lupah" stroke="#5a3a22" stroke-width="3.2" stroke-linecap="round"/><circle class="lupa" r="7.2" fill="rgba(210,236,255,0.55)" stroke="#111" stroke-width="2.6"/>' : "");
+      ["coat", "lapel", "pocket", "scarf", "scarf2", "chain", "watch", "book", "lupah", "lupa"].forEach((k) => { A[k] = g.querySelector("." + k); });
+    }
+    const f1a = (v) => v.toFixed(1);
+    function drawAcc(head, ha, neck, sh, hip, lel, lha) {
+      if (!ACC.size) return;
+      accHead.setAttribute("transform", "translate(" + f1a(head[0]) + "," + f1a(head[1]) + ") rotate(" + (ha * 57.2958).toFixed(2) + ")");
+      const bx = hip[0], by = hip[1] + 20, dx = bx - sh[0], dy = by - sh[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const pt = (x, y) => f1a(x) + "," + f1a(y);
+      if (A.coat) {
+        A.coat.setAttribute("d", "M" + pt(sh[0] + nx * 9, sh[1] + ny * 9) + "Q" + pt(sh[0] + nx * 14 + dx * 0.4, sh[1] + ny * 14 + dy * 0.4) + " " + pt(bx + nx * 18, by + ny * 18) + "L" + pt(bx - nx * 18, by - ny * 18) + "Q" + pt(sh[0] - nx * 14 + dx * 0.4, sh[1] - ny * 14 + dy * 0.4) + " " + pt(sh[0] - nx * 9, sh[1] - ny * 9) + "Z");
+        A.lapel.setAttribute("d", "M" + pt(sh[0] + nx * 9, sh[1] + ny * 9) + "L" + pt(sh[0] + dx * 0.4, sh[1] + dy * 0.4) + "L" + pt(sh[0] - nx * 9, sh[1] - ny * 9) + "M" + pt(sh[0] + dx * 0.4, sh[1] + dy * 0.4) + "L" + pt(bx, by));
+        const px = sh[0] + dx * 0.66 - nx * 10, py = sh[1] + dy * 0.66 - ny * 10;
+        A.pocket.setAttribute("d", "M" + pt(px - 3.5, py) + "L" + pt(px + 3.5, py));
+      }
+      if (A.scarf) {
+        A.scarf.setAttribute("d", "M" + pt(neck[0] - 7, neck[1] + 2.5) + "Q" + pt(neck[0], neck[1] + 6) + " " + pt(neck[0] + 7, neck[1] + 2.5));
+        A.scarf2.setAttribute("d", "M" + pt(neck[0] + 4, neck[1] + 4) + "Q" + pt(neck[0] + 9 + 2 * Math.sin(ha * 3), neck[1] + 13) + " " + pt(neck[0] + 6 + dx * 0.25, neck[1] + 22));
+      }
+      if (A.watch) {
+        const wx = sh[0] + dx * 0.78 + nx * 8, wy = sh[1] + dy * 0.78 + ny * 8;
+        A.chain.setAttribute("d", "M" + pt(sh[0] + dx * 0.55, sh[1] + dy * 0.55) + "Q" + pt(wx - 2, wy - 1) + " " + pt(wx, wy - 4));
+        A.watch.setAttribute("cx", f1a(wx)); A.watch.setAttribute("cy", f1a(wy));
+      }
+      const fx = lha[0] - lel[0], fy = lha[1] - lel[1], fl = Math.hypot(fx, fy) || 1, ux = fx / fl, uy = fy / fl;
+      if (A.book) A.book.setAttribute("transform", "translate(" + pt(lha[0] + ux * 5, lha[1] + uy * 5) + ") rotate(" + (Math.atan2(uy, ux) * 57.2958 - 90).toFixed(1) + ")");
+      if (A.lupa) {
+        A.lupah.setAttribute("d", "M" + pt(lha[0] - ux * 2, lha[1] - uy * 2) + "L" + pt(lha[0] + ux * 7, lha[1] + uy * 7));
+        A.lupa.setAttribute("cx", f1a(lha[0] + ux * 14)); A.lupa.setAttribute("cy", f1a(lha[1] + uy * 14));
+      }
+    }
 
     const beats = [];
     (o.beats || []).slice().sort((a, b) => a.t - b.t).forEach((b, i, all) => {
@@ -207,7 +271,7 @@
       FACE_KEYS.forEach((k) => { r[k] = lerp(pv[k], cur[k], u); });
       return r;
     };
-    const energy = (t) => moodAt(t).energy;
+    const energy = (t) => moodAt(t).energy * ((PER && PER.energia) || 1);
     const C = { talk, talkS, phrase, accent, energy };
 
     function placeAt(t) {
@@ -303,6 +367,7 @@
       P.k.setAttribute("d", d); P.w.setAttribute("d", d);
       P.hk.setAttribute("cx", head[0]); P.hk.setAttribute("cy", head[1]); P.hk.setAttribute("r", R + 3.4);
       P.hw.setAttribute("cx", head[0]); P.hw.setAttribute("cy", head[1]); P.hw.setAttribute("r", R);
+      drawAcc(head, ha, neck, sh, hip, lel, lha);
       // rosto: olhar, piscada, sobrancelhas (clima + ação + ênfase da fala) e boca com formato
       const lx = 4.5 * p.look, ly = 1.4 * md.down, mdi = o.mood ? o.mood(t) : null;
       const blink = (t % 3.7) < 0.11 || ((t + 1.3) % 5.9) < 0.09 || (mdi && t - mdi.since >= 0 && t - mdi.since < 0.1);
@@ -535,6 +600,7 @@
     return {
       mouth: (t) => at(V.mouth, t, 0),
       mouthW: (t) => at(V.mouth_w, t, 0.5),
+      persona: V.persona || null,
       mood: (t) => {
         let k = -1; while (k + 1 < ms.length && ms[k + 1][0] <= t) k++;
         if (k < 0) return { name: "neutral", prev: null, since: -9 };

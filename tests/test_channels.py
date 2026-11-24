@@ -1,0 +1,64 @@
+import pytest
+
+from studio import channels, sets
+from studio.contracts import Script
+from studio.project import StudioError
+
+CANAIS = ["ciencia", "historia", "filosofia", "tecnologia", "curiosidades"]
+
+
+def _script(**kw):
+    return Script.model_validate({"project": "t", "title": "T", "format": "vertical",
+                                  "scenes": [{"id": "a", "narration": "Olá.", "visual": {"kind": "title", "heading": "Oi"}},
+                                             {"id": "b", "narration": "Tchau.", "hold_ms": 500,
+                                              "visual": {"kind": "title", "heading": "Fim"}}], **kw})
+
+
+def test_five_channels_with_valid_files_and_bible_sections():
+    assert sorted(channels.channels()) == sorted(CANAIS)
+    cat = sets.catalog()
+    for k in CANAIS:
+        c = channels.get(k)
+        assert c["persona"].startswith("O Palito ")
+        assert all(s in cat for s in c["cenarios"]), k
+        assert {"abertura", "revelacao", "fechamento"} <= set(c["bordoes"]), k
+        text = channels.bible_section(k)
+        assert "## 0. Base comum" in text and c["secao"] in text, k
+        assert "## " + str(CANAIS.index(k) + 2) + "." not in text   # só a seção do canal
+    with pytest.raises(StudioError, match="não existe"):
+        channels.get("culinaria")
+
+
+def test_channel_fills_defaults_but_explicit_fields_win():
+    s = _script(channel="filosofia")
+    channels.apply(s)
+    f = channels.get("filosofia")
+    assert s.voice == f["voz"]["voice"] and s.speed == f["voz"]["speed"]
+    assert s.music == f["roteiro"]["music"] and s.look == f["roteiro"]["look"]
+    assert s.scenes[0].hold_ms == round(350 * f["voz"]["pausa"])   # padrão escalado pela pausa da persona
+    assert s.scenes[1].hold_ms == 500                               # explícito fica
+
+    s = _script(channel="historia", voice="pm_alex", speed=1.2, look="classic")
+    channels.apply(s)
+    assert (s.voice, s.speed, s.look) == ("pm_alex", 1.2, "classic")
+
+    s = _script()
+    channels.apply(s)
+    assert s.voice == "pf_dora" and channels.persona(s) is None   # sem canal: nada muda (projetos antigos)
+
+
+def test_persona_for_template_and_suggest():
+    p = channels.persona(_script(channel="curiosidades"))
+    assert p["nome"] == "O Palito Investigador" and p["acessorios"] == ["bone-detetive", "lupa"] and p["energia"] > 1
+    assert set(a for c in channels.channels().values() for a in c["boneco"]["acessorios"]) <= channels.ACCESSORIES
+    assert channels.suggest("a história do império romano")[0] == "historia"
+    assert channels.suggest("o dilema ético da consciência")[0] == "filosofia"
+    assert "ciencia" in channels.suggest("como funciona um buraco negro")
+
+
+def test_accessories_known_by_python_are_drawn_by_guide():
+    from studio.render import TEMPLATES
+
+    js = (TEMPLATES / "shared" / "guide.js").read_text(encoding="utf-8")
+    for a in channels.ACCESSORIES:
+        assert f'"{a}"' in js, a

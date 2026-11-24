@@ -5,7 +5,8 @@ description: Revise a correspondência entre fala e imagem em vídeos do Gerador
 
 # Revisão visual de vídeos
 
-Compare o que o espectador vê com a ideia que ele ouve. Use a capacidade visual do agente para abrir imagens e quadros do projeto. O `studio sync` fornece os tempos e os alertas estruturais. Use o relatório como índice para localizar as batidas.
+Compare o que o espectador vê com a ideia que ele ouve. Em vídeo do zero, confira também a persona do canal com a
+lista "Conferência da persona" da skill `universo-palito`: acessórios do boneco, tom, humor e bordão. Use a capacidade visual do agente para abrir imagens e quadros do projeto. O `studio sync` fornece os tempos e os alertas estruturais. Use o relatório como índice para localizar as batidas.
 
 ## Inspecione as batidas
 

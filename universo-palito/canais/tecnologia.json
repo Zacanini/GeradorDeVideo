@@ -1,0 +1,79 @@
+{
+ "_doc": "Ficha técnica do canal (lida por studio/channels.py). A personalidade está na bíblia: universo-palito/biblias.md.",
+ "canal": "Tecnologia com Palito",
+ "persona": "O Palito Geek",
+ "secao": "## 4. Tecnologia com Palito",
+ "temas": [
+  "tecnologia",
+  "computador",
+  "internet",
+  "inteligência artificial",
+  "ia",
+  "robô",
+  "celular",
+  "algoritmo",
+  "programação",
+  "chip",
+  "futuro",
+  "invenção",
+  "satélite",
+  "energia solar",
+  "dados"
+ ],
+ "voz": {
+  "voice": "pm_alex",
+  "speed": 1.12,
+  "pausa": 0.9
+ },
+ "boneco": {
+  "acessorios": [
+   "headset",
+   "oculos-vr"
+  ],
+  "cor": "#16b8c9",
+  "energia": 1.2,
+  "climas": [
+   "happy",
+   "excited"
+  ]
+ },
+ "roteiro": {
+  "look": "classic",
+  "music": "library/music/volatile-reaction.mp3",
+  "humor": "médio",
+  "estrutura": [
+   "situação do dia a dia",
+   "como isso funciona por dentro?",
+   "mecanismo em camadas",
+   "história rápida da invenção",
+   "limites e riscos",
+   "futuro possível"
+  ]
+ },
+ "bordoes": {
+  "abertura": "Atualização disponível: …",
+  "revelacao": "Na prática? Funciona assim.",
+  "fechamento": "Download concluído. Te vejo na próxima versão!"
+ },
+ "cenarios": [
+  "circuito",
+  "grafico",
+  "laboratorio",
+  "fabrica",
+  "cidade-moderna",
+  "foguete",
+  "bolsa"
+ ],
+ "cta": [
+  "Qual tecnologia você quer que eu desmonte?",
+  "Segue para a próxima versão."
+ ],
+ "publicacao": {
+  "hashtags": [
+   "#tecnologia",
+   "#tecnologiacompalito",
+   "#inteligenciaartificial"
+  ],
+  "descricao": "O Palito Geek desmonta {tema}. #tecnologiacompalito"
+ }
+}

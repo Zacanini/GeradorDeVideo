@@ -11,22 +11,32 @@
   - CHECKPOINT.
 
   129 testes passando no `main`.
-- **A partir de agora, tudo no `main`** (`D:\GeradorDeVideo`). A worktree `D:\GeradorDeVideo-ciencias` ficou
-  obsoleta; pode ser removida quando o usuário quiser.
+- **A partir de agora, tudo no `main`** (`D:\GeradorDeVideo`). A worktree `D:\GeradorDeVideo-ciencias` foi apagada a
+  pedido do usuário (2026-11-24).
 - **Universo Palito:** bíblias v1 APROVADAS em `universo-palito/biblias.md`, a fonte oficial das 5 personas.
-- **Próximo passo exato: Fase 1 da implementação** (aprovada pelo usuário: "iniciarmos na main"):
-  1. canal no contrato do vídeo do zero (`brief`), obrigatório em vídeo do zero e ausente em cortes/polish;
-  2. ficha técnica por canal, que as ferramentas leem: voz, velocidade, cor, acessórios, energia, cenários, música, CTA,
-     metadados;
-  3. skill `universo-palito`, e as skills de roteiro, engajamento e revisão lendo o canal;
-  4. voz e velocidade por canal no `narrate`;
-  5. acessórios e energia por persona no `guide.js`;
-  6. começar por Ciência e História.
+- **Fase 1 FEITA (2026-11-24):**
+  - **Roteiro:** `Script.channel`; `load_script` aplica a ficha (`studio/channels.py`) em voice, speed, look, music e
+    `hold_ms` × pausa, só onde o roteiro não definiu.
+  - **Fichas:** os 5 canais em `universo-palito/canais/*.json`, com voz, acessórios, cor, energia, cenários
+    preferidos, trilha, bordões, CTA e publicação.
+  - **CLI:** `studio canais [list|show|suggest]`; `studio brief --canal`; o storyboard avisa quando falta canal.
+  - **Boneco:** `guide.js` desenha os acessórios (goggles + jaleco; chapéu + relógio; cachecol + livro;
+    headset + VR; boné + lupa) e multiplica a energia. A persona chega por `speech_data` → `Guide.speech`, nos 4
+    formatos.
+  - **Skill nova** `universo-palito`. AGENTS, `studio-ops`, `professor`, `engajamento-shorts` e `revisao-visual`
+    apontam para ela. ADR 061.
+  - 133 testes passando. Imagem dos 5 Palitos enviada ao usuário (`.tmp/universo/personas_v1.jpg`; página de teste em
+    `.tmp/personas_inline.html`).
+- **Próximo passo exato:** mostrar ao usuário e, com o ok dele:
+  - teste de vozes das 5 personas (`studio voices`, curto);
+  - primeiro vídeo-piloto com canal; sugestão: um vertical de Ciência com o Palito Cientista usando os cenários de
+    física.
 - **Depois, nesta ordem:**
   - Fase 2: checagem automática do roteiro contra a bíblia, caderno de continuidade, thumbnails e metadados;
   - Fase 3: crossover;
   - Fase 4: publicação;
-  - no final, a revisão visual das ciências (galeria em `library/sets-gallery/`, combinado com o usuário).
+  - no final, a revisão visual das ciências: galeria em `library/sets-gallery/ciencias-2026-11-24/`; a worktree foi
+    apagada e a branch `feat/ciencias` continua no git, já juntada.
 
 ## Ciências — matemática, física e química (branch `feat/ciencias`, juntada ao `main` em `f91fcf4`)
 

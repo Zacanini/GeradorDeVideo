@@ -39,18 +39,28 @@ WORDS_PER_S = 2.6  # estimativa de fala para o storyboard antes da narração
 
 
 # ── projeto ───────────────────────────────────────────────────────────────────
-def brief_new(slug: str, title: str, language: str = "pt", notes: str = "") -> dict:
+def brief_new(slug: str, title: str, language: str = "pt", notes: str = "", canal: str = "") -> dict:
     project = Project(slug)
     if project.exists():
         raise StudioError(f"projeto '{slug}' já existe")
+    if canal:
+        from studio import channels
+
+        channels.get(canal)   # canal precisa existir
+        notes = (notes + " | " if notes else "") + f"canal: {canal}"
     for d in SUBDIRS:
         project.path(d).mkdir(parents=True, exist_ok=True)
     project.path("assets", "media").mkdir(parents=True, exist_ok=True)
     job = Job(id=slug, mode="brief-to-video", language=language, source="", rights="confirmed",
               notes=(notes + " | " if notes else "") + f"brief: {title}")
     project.save_job(job)
-    return {"project": slug, "path": f"projects/{slug}",
-            "next": "escreva plan/script.json (schema contracts/script.schema.json) e rode `studio storyboard`"}
+    nxt = "escreva plan/script.json (schema contracts/script.schema.json) e rode `studio storyboard`"
+    if canal:
+        nxt = (f"leia a persona com `studio canais show {canal}`; escreva plan/script.json com \"channel\": \"{canal}\" "
+               "(schema contracts/script.schema.json) e rode `studio storyboard`")
+    else:
+        nxt += "; vídeo do zero precisa de canal (`studio canais list`, campo \"channel\")"
+    return {"project": slug, "path": f"projects/{slug}", "canal": canal or None, "next": nxt}
 
 
 def load_script(project: Project) -> Script:
@@ -58,6 +68,10 @@ def load_script(project: Project) -> Script:
     if not path.exists():
         raise StudioError("plan/script.json ausente: o agente escreve o roteiro por cenas")
     script = read_model(path, Script)
+    if script.channel:   # Universo Palito: padrões da persona onde o roteiro não definiu
+        from studio import channels
+
+        channels.apply(script)
     ids = [s.id for s in script.scenes]
     if len(ids) != len(set(ids)):
         raise StudioError("ids de cena duplicados")
@@ -467,6 +481,8 @@ SEEK_JS = """
 def storyboard(slug: str, chapter: int | None = None) -> dict:
     """Storyboard + conferência da sincronia fala × visual (quando já há narração)."""
     res = _storyboard(slug, chapter)
+    sc_ = load_script(Project(slug).require())
+    res["canal"] = sc_.channel or "ALERTA: vídeo do zero sem canal (campo \"channel\"; `studio canais list`)"
     try:
         from studio.sync import sync
 

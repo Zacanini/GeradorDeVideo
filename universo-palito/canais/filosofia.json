@@ -1,0 +1,82 @@
+{
+ "_doc": "Ficha técnica do canal (lida por studio/channels.py). A personalidade está na bíblia: universo-palito/biblias.md.",
+ "canal": "Filosofia com Palito",
+ "persona": "O Palito Pensador",
+ "secao": "## 3. Filosofia com Palito",
+ "temas": [
+  "filosofia",
+  "filósofo",
+  "ética",
+  "moral",
+  "consciência",
+  "liberdade",
+  "felicidade",
+  "existência",
+  "psicologia",
+  "comportamento",
+  "mente",
+  "dilema",
+  "verdade",
+  "sentido da vida",
+  "nietzsche",
+  "sócrates",
+  "platão",
+  "estoicismo"
+ ],
+ "voz": {
+  "voice": "pm_santa",
+  "speed": 0.88,
+  "pausa": 1.6
+ },
+ "boneco": {
+  "acessorios": [
+   "cachecol",
+   "livro"
+  ],
+  "cor": "#7a4ac9",
+  "energia": 0.8,
+  "climas": [
+   "curious",
+   "serious",
+   "neutral"
+  ]
+ },
+ "roteiro": {
+  "look": "classic",
+  "music": "library/music/ossuary-6-air.mp3",
+  "humor": "baixo",
+  "estrutura": [
+   "dilema ou cena cotidiana",
+   "a pergunta",
+   "primeira resposta intuitiva",
+   "a visão de um filósofo",
+   "a visão contrária",
+   "experimento mental",
+   "a pergunta devolvida ao espectador"
+  ]
+ },
+ "bordoes": {
+  "abertura": "Pensa comigo…",
+  "revelacao": "E se a pergunta estiver errada?",
+  "fechamento": "Eu não tenho a resposta. Mas agora você tem uma pergunta melhor."
+ },
+ "cenarios": [
+  "mente",
+  "biblioteca",
+  "estrada-tempo",
+  "palco",
+  "balanca"
+ ],
+ "cta": [
+  "Qual lado você escolheria? Me conta nos comentários.",
+  "Segue para pensar junto."
+ ],
+ "publicacao": {
+  "hashtags": [
+   "#filosofia",
+   "#filosofiacompalito",
+   "#reflexao"
+  ],
+  "descricao": "O Palito Pensador pergunta: {tema}. #filosofiacompalito"
+ }
+}

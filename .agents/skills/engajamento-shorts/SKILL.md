@@ -5,6 +5,9 @@ description: Planeje ganchos e chamadas para curtir, comentar, seguir ou se insc
 
 # Engajamento em vídeos verticais
 
+Gancho, chamada e bordão seguem a persona do canal (skill `universo-palito`; ficha com `cta` e `bordoes` em
+`universo-palito/canais/<canal>.json`).
+
 1. Abra com uma imagem que já mostra o assunto e uma frase que cria uma pergunta concreta. O episódio deve responder a essa pergunta. Use mudanças visuais nas viradas da história e dê uma razão para o público continuar depois de cada resposta parcial.
 2. Escolha uma ação principal por episódio. Convide a comentar com uma pergunta específica do tema, a curtir depois de uma revelação ou a acompanhar a série com uma promessa editorial clara. Alterne a ação entre episódios. Evite empilhar pedidos, interromper a abertura ou adiar a resposta prometida.
 3. Coloque a chamada depois de entregar uma descoberta. Inclua-a na narração e use um `say` com `style: "cta"`, `at` com uma palavra da chamada e `text` com poucas palavras. Se a chamada for a última frase, confira que ela cabe junto do fechamento animado do estúdio.
