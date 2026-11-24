@@ -7,6 +7,10 @@
   caprichado.
   - Curiosidades (FEITO, prévias enviadas): `curiosidades-krakatoa`, `curiosidades-danca-1518`,
     `curiosidades-proibido-morrer`.
+  - FEITOS (prévias enviadas, voz original): tecnologia-disquete-salvar, tecnologia-primeiro-bug,
+    tecnologia-gps-einstein, ciencia-monty-hall, ciencia-0999-igual-1, ciencia-papel-lua, filosofia-caverna-platao,
+    filosofia-marco-aurelio, filosofia-eterno-retorno. Falta História (3, formato mapa) + reforma do mapa.
+  - Voz: a curva de pergunta foi REPROVADA ("gás hélio"); desligada (`prosody.CURVES = False`). Prévias refeitas.
   - Tecnologia (padrão de sempre): disquete como ícone de salvar; a mariposa de Grace Hopper (1947, com o mito de que a
     palavra "bug" já existia); GPS e relatividade (~10 km/dia de erro sem a correção).
   - Ciência = MATEMÁTICA (fórmula ou matemático): Monty Hall; por que 0,999… = 1; dobrar papel 42 vezes chega à Lua.
