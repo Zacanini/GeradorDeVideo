@@ -167,9 +167,9 @@
   // cabeça: desenhados em coordenadas da cabeça (centro 0,0; raio R), giram com ela. Corpo/mão: atualizados por quadro.
   const INK = 'stroke="#111" stroke-width="1.6" stroke-linejoin="round"';
   const ACC_HEAD = {
-    "oculos-protecao": (c) => `<path d="M-18.5,-6 Q0,-12 18.5,-6" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>` +
-      `<circle cx="-6.2" cy="-9.4" r="5.2" fill="#cfeaff" ${INK}/><circle cx="6.2" cy="-9.4" r="5.2" fill="#cfeaff" ${INK}/>` +
-      `<path d="M-1.2,-9.6 L1.2,-9.6" ${INK}/><path d="M-8,-11.5 Q-6.5,-12.6 -5,-11.8" stroke="#fff" stroke-width="1.2" fill="none"/>`,
+    "oculos-protecao": (c) => `<path d="M-17.2,-9.5 Q0,-16.5 17.2,-9.5" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>` +
+      `<rect x="-11.5" y="-19.5" width="10" height="7.6" rx="3.4" fill="#cfeaff" ${INK}/><rect x="1.5" y="-19.5" width="10" height="7.6" rx="3.4" fill="#cfeaff" ${INK}/>` +
+      `<path d="M-1.5,-15.8 L1.5,-15.8" ${INK}/><path d="M-9.5,-17.6 L-7,-17.6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>`,
     "chapeu-explorador": (c) => `<ellipse cx="0" cy="-12.5" rx="27" ry="4.6" fill="#c9a45f" ${INK}/>` +
       `<path d="M-16.5,-12 Q-16,-32 0,-32.5 Q16,-32 16.5,-12 Z" fill="#dcbc80" ${INK}/>` +
       `<path d="M-16.3,-15.5 Q0,-13 16.3,-15.5 L16.4,-19.5 Q0,-17 -16.4,-19.5 Z" fill="${c}" ${INK}/>`,
@@ -206,24 +206,35 @@
     const A = {};
     if (ACC.size) {
       accHead.innerHTML = [...ACC].filter((n) => ACC_HEAD[n]).map((n) => ACC_HEAD[n](COL)).join("");
-      if (ACC.has("jaleco")) accBack.innerHTML = '<path class="coat" fill="#eef4fb" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/><path class="lapel" fill="none" stroke="#111" stroke-width="1.3"/><path class="pocket" fill="none" stroke="' + COL + '" stroke-width="2.4" stroke-linecap="round"/>';
-      accFront.innerHTML = (ACC.has("cachecol") ? '<path class="scarf" fill="none" stroke="' + COL + '" stroke-width="6.5" stroke-linecap="round"/><path class="scarf2" fill="none" stroke="' + COL + '" stroke-width="5" stroke-linecap="round"/>' : "") +
+      const CW = 'fill="#f7f9fc" stroke="#111" stroke-width="2" stroke-linejoin="round"';
+      if (ACC.has("jaleco")) accBack.innerHTML = '<path class="coatL" ' + CW + '/><path class="coatR" ' + CW + '/>';
+      accFront.innerHTML = (ACC.has("jaleco") ? '<path class="sleeveK" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path class="sleeveW" fill="none" stroke="#f7f9fc" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path class="collar" ' + CW + '/><path class="pocket" fill="#f7f9fc" stroke="' + COL + '" stroke-width="1.8"/>' : "") + (ACC.has("cachecol") ? '<path class="scarf" fill="none" stroke="' + COL + '" stroke-width="6.5" stroke-linecap="round"/><path class="scarf2" fill="none" stroke="' + COL + '" stroke-width="5" stroke-linecap="round"/>' : "") +
         (ACC.has("relogio-bolso") ? '<path class="chain" fill="none" stroke="#c99a2e" stroke-width="1.4" stroke-dasharray="1.6 1.6"/><circle class="watch" r="4.4" fill="#e9bd4c" ' + INK + '/>' : "") +
         (ACC.has("livro") ? '<g class="book"><rect x="-7" y="-9" width="14" height="18" rx="1.5" fill="' + COL + '" ' + INK + '/><path d="M-4.5,-9 L-4.5,9" stroke="#fff" stroke-width="1.2" opacity="0.7"/></g>' : "") +
         (ACC.has("lupa") ? '<path class="lupah" stroke="#5a3a22" stroke-width="3.2" stroke-linecap="round"/><circle class="lupa" r="7.2" fill="rgba(210,236,255,0.55)" stroke="#111" stroke-width="2.6"/>' : "");
-      ["coat", "lapel", "pocket", "scarf", "scarf2", "chain", "watch", "book", "lupah", "lupa"].forEach((k) => { A[k] = g.querySelector("." + k); });
+      ["coatL", "coatR", "sleeveK", "sleeveW", "collar", "pocket", "scarf", "scarf2", "chain", "watch", "book", "lupah", "lupa"].forEach((k) => { A[k] = g.querySelector("." + k); });
     }
     const f1a = (v) => v.toFixed(1);
-    function drawAcc(head, ha, neck, sh, hip, lel, lha) {
+    function drawAcc(head, ha, neck, sh, hip, lel, lha, rel, rha) {
       if (!ACC.size) return;
       accHead.setAttribute("transform", "translate(" + f1a(head[0]) + "," + f1a(head[1]) + ") rotate(" + (ha * 57.2958).toFixed(2) + ")");
       const bx = hip[0], by = hip[1] + 20, dx = bx - sh[0], dy = by - sh[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
       const pt = (x, y) => f1a(x) + "," + f1a(y);
-      if (A.coat) {
-        A.coat.setAttribute("d", "M" + pt(sh[0] + nx * 9, sh[1] + ny * 9) + "Q" + pt(sh[0] + nx * 14 + dx * 0.4, sh[1] + ny * 14 + dy * 0.4) + " " + pt(bx + nx * 18, by + ny * 18) + "L" + pt(bx - nx * 18, by - ny * 18) + "Q" + pt(sh[0] - nx * 14 + dx * 0.4, sh[1] - ny * 14 + dy * 0.4) + " " + pt(sh[0] - nx * 9, sh[1] - ny * 9) + "Z");
-        A.lapel.setAttribute("d", "M" + pt(sh[0] + nx * 9, sh[1] + ny * 9) + "L" + pt(sh[0] + dx * 0.4, sh[1] + dy * 0.4) + "L" + pt(sh[0] - nx * 9, sh[1] - ny * 9) + "M" + pt(sh[0] + dx * 0.4, sh[1] + dy * 0.4) + "L" + pt(bx, by));
-        const px = sh[0] + dx * 0.66 - nx * 10, py = sh[1] + dy * 0.66 - ny * 10;
-        A.pocket.setAttribute("d", "M" + pt(px - 3.5, py) + "L" + pt(px + 3.5, py));
+      if (A.coatL) {
+        const Bx = hip[0], By = hip[1] + 16, ex = Bx - sh[0], ey = By - sh[1], EL = Math.hypot(ex, ey) || 1, mx = -ey / EL, my = ex / EL;
+        const P2 = (k, side, along) => pt(sh[0] + ex * along + side * mx * k, sh[1] + ey * along + side * my * k);
+        const panel = (sd) => "M" + P2(2, sd, 0) + "L" + P2(12, sd, 0.02) + "L" + P2(16.5, sd, 1) + "L" + P2(3, sd, 1) + "Z";
+        A.coatL.setAttribute("d", panel(1)); A.coatR.setAttribute("d", panel(-1));
+        A.collar.setAttribute("d", "M" + P2(1.5, 1, -0.02) + "L" + P2(8, 1, 0.03) + "L" + P2(2.5, 1, 0.3) + "Z" +
+                                   "M" + P2(1.5, -1, -0.02) + "L" + P2(8, -1, 0.03) + "L" + P2(2.5, -1, 0.3) + "Z");
+        const q = (k, along) => [sh[0] + ex * along - mx * k, sh[1] + ey * along - my * k];
+        const c0 = q(9.5, 0.66);
+        A.pocket.setAttribute("d", "M" + pt(c0[0] - 3, c0[1]) + "L" + pt(c0[0] + 3, c0[1]) + "L" + pt(c0[0] + 3, c0[1] + 4) + "L" + pt(c0[0] - 3, c0[1] + 4) + "Z");
+        const sleeve = (el, ha2) => "M" + pt(sh[0], sh[1] + 1) + "L" + pt(el[0], el[1]) + "L" + pt(el[0] + (ha2[0] - el[0]) * 0.45, el[1] + (ha2[1] - el[1]) * 0.45);
+        const d2 = sleeve(lel, lha) + sleeve(rel, rha);
+        A.sleeveK.setAttribute("d", d2); A.sleeveW.setAttribute("d", d2);
       }
       if (A.scarf) {
         A.scarf.setAttribute("d", "M" + pt(neck[0] - 7, neck[1] + 2.5) + "Q" + pt(neck[0], neck[1] + 6) + " " + pt(neck[0] + 7, neck[1] + 2.5));
@@ -367,7 +378,7 @@
       P.k.setAttribute("d", d); P.w.setAttribute("d", d);
       P.hk.setAttribute("cx", head[0]); P.hk.setAttribute("cy", head[1]); P.hk.setAttribute("r", R + 3.4);
       P.hw.setAttribute("cx", head[0]); P.hw.setAttribute("cy", head[1]); P.hw.setAttribute("r", R);
-      drawAcc(head, ha, neck, sh, hip, lel, lha);
+      drawAcc(head, ha, neck, sh, hip, lel, lha, rel, rha);
       // rosto: olhar, piscada, sobrancelhas (clima + ação + ênfase da fala) e boca com formato
       const lx = 4.5 * p.look, ly = 1.4 * md.down, mdi = o.mood ? o.mood(t) : null;
       const blink = (t % 3.7) < 0.11 || ((t + 1.3) % 5.9) < 0.09 || (mdi && t - mdi.since >= 0 && t - mdi.since < 0.1);
