@@ -45,11 +45,13 @@ STOP = {"mas", "e", "o", "a", "os", "as", "em", "era", "ate", "no", "na", "de", 
         "se", "foi", "ele", "ela", "eles", "elas", "isso", "esse", "essa", "este", "esta", "um", "uma", "durante",
         "depois", "antes", "conta", "detalhe", "enquanto", "assim", "entao", "hoje", "ninguem", "nas", "nos",
         "principia", "sol", "lua", "terra", "deus", "rei", "rainha", "imperio", "natal", "pascoa", "senhor",
-        "atlantico", "pacifico", "independencia", "republica", "cortes"}
+        "atlantico", "pacifico", "independencia", "republica", "cortes", "artico", "antartida", "antartico",
+        "polo"}
 PLACE_QUALIFIERS = {"antiga", "antigo", "medieval", "moderna", "moderno", "imperial", "central", "oriental",
                     "ocidental", "colonial", "classica", "classico"}
 THINGS = {"imperio", "reino", "republica", "dinastia", "marinha", "exercito", "coroa", "sultanato", "casa", "abadia", "igreja", "palacio", "torre", "universidade", "college", "catedral", "museu", "ponte",
-          "batalha", "guerra", "tratado", "revolucao", "trinity", "academia", "sociedade", "banco", "companhia"}
+          "batalha", "guerra", "tratado", "revolucao", "trinity", "academia", "sociedade", "banco", "companhia",
+          "oceano", "mar", "ilha", "rio", "golfo", "baia", "lago", "monte", "deserto", "cabo", "estreito", "vulcao"}
 YEAR = re.compile(r"\b(?:(\d{1,4})\s*(a\.?\s?C\.?|d\.?\s?C\.?)|(1\d{3}|20\d{2}))\b")
 CENTURY = re.compile(r"\bséculo\s+([IVXLC]+)\b", re.I)
 NUMBER = re.compile(r"\b(\d[\d.,]*\s*(?:mil|milhões|milhão|bilhões|%|por cento|km|quilômetros|anos|mortos|soldados)"
@@ -81,6 +83,8 @@ def movement_token(text: str) -> str | None:
 
 
 def token_matches(suggested: str, actual: str) -> bool:
+    if actual and not actual.isascii():   # emoji escolhido pelo diretor (🪨, 🐋...): o objeto é o que se move
+        return True
     return (suggested == "dot" or suggested == actual or
             ({suggested, actual} <= {"ship", "fleet"}) or
             (suggested == "troops" and actual == "cavalry"))

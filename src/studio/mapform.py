@@ -72,7 +72,7 @@ def fit_region(region: tuple[float, float, float, float], have_south: bool, sw: 
     need = (e - w) * k * sh / sw
     if n - s >= need:
         return region
-    lo, hi = (-80.0 if have_south else 0.5), 80.0
+    lo, hi = (-85.0 if have_south else 0.5), 85.0   # o mapa-base vai até ±85°
     pad = (need - (n - s)) / 2
     s2, n2 = s - pad, n + pad
     if s2 < lo:
@@ -330,8 +330,8 @@ def auto_region(script: Script, g) -> tuple[float, float, float, float]:
         raise StudioError("cena geo sem lugares (look/pins/route) para enquadrar")
     lats, lons = [p[0] for p in pts], [p[1] for p in pts]
     pw, ph = max(4.0, (max(lons) - min(lons)) * 0.6), max(4.0, (max(lats) - min(lats)) * 0.6)
-    return (round(max(-180, min(lons) - pw), 3), round(max(-80, min(lats) - ph), 3),
-            round(min(180, max(lons) + pw), 3), round(min(80, max(lats) + ph), 3))
+    return (round(max(-180, min(lons) - pw), 3), round(max(-85, min(lats) - ph), 3),
+            round(min(180, max(lons) + pw), 3), round(min(85, max(lats) + ph), 3))
 
 
 def _geo_composition(project: Project, script: Script, i: int, t: dict, words: list[dict],

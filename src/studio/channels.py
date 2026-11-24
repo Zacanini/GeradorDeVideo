@@ -190,7 +190,7 @@ def register(script, project=None) -> str:
 HUMOR_MIN = {"baixo": 0, "médio": 1, "medio": 1, "alto": 1}
 HUMOR_MAX = {"baixo": 1}
 # começos que quase sempre são pergunta (como/quando/porque também abrem afirmações)
-ASK = ("qual", "quais", "quem", "quantos", "quantas", "por que", "cadê", "será que", "pra que", "para que")
+ASK = ("qual", "quais", "quantos", "quantas", "por que", "cadê", "será que", "pra que", "para que")
 
 
 def check(script) -> list[str]:
