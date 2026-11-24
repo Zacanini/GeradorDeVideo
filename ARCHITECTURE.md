@@ -76,6 +76,7 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 057 | Zonas seguras do vertical no storyboard | O storyboard mede as caixas de texto com a mesma checagem usada no QC da prévia. Blocos altos de legenda ganham fonte compacta dentro da faixa de leitura. |
 | 058 | Chamada à ação sincronizada no vertical | `say.style: "cta"` usa a palavra da narração e a duração dos demais `say`. Tem cartão próprio, permanece disponível no encerramento e entra na checagem de colisões. A skill `engajamento-shorts` orienta gancho, entrega e escolha da chamada. |
 | 059 | Contraste dos efeitos em movimento e comparação geográfica | As letras da biblioteca usam preenchimento escuro, contorno claro e ordem de pintura que preserva a forma do glifo. O `geo.link_at` sincroniza o traçado da ligação entre dois lugares com a fala; o `sync` registra a batida. O cenário `canal-romano` anima a água descendo pelo canal. |
+| 060 | Ciências exatas como cenários `set` com `params` (branch `feat/ciencias`) | Matemática, física e química reaproveitam o motor de cenários (camadas, câmera, boneco que atua, ações por palavra, sons, sync) em vez de um formato novo: 16 cenários (`sets-matematica.js`, `sets-fisica.js`, `sets-quimica.js`) configurados por `set.params` validados contra o catálogo. Fórmulas com KaTeX 0.16.22 vendorizado (`shared/vendor/katex`, MIT, 596 KB, offline) dentro de `foreignObject` (mesma câmera do mundo); `\\cl{nome}{...}` marca termos para destacar/riscar. Gráficos com leitor de expressões próprio (sem `eval`). Simulações analíticas e determinísticas: rótulos calculados (alcance, altura, período, aceleração, velocidades após colisão, I = V/R, balanço de átomos). Tabela periódica com 118 elementos em PT. Skill `professor` orienta o roteiro. |
 | 008 | Laya adiada para Fase 4 | Requer torch + modelo 0.8B por padrão, PT-BR ~0.50 em benchmark próprio do projeto, não reduz tokens por si. Só entra após benchmark com golden set. |
 | 009 | Versões fixadas e atualização deliberada | HyperFrames é pré-1.0 com releases quase diárias. |
 | 010 | `AGENTS.md` como fonte única; `CLAUDE.md` importa | Evita divergência entre Codex e Claude Code. |
@@ -104,6 +105,7 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | NASA Blue Marble NG | julho/2004, `world.topo` 500 m/px (blocos B1, C1) + mundo 2 km/px | `/models/geo`, sha256 em `manifest.json` (ADR-042) |
 | Natural Earth | 10m (países, terra, litoral, mares, cidades) | `/models/geo/<tema>/data.shp` (ADR-042) |
 | Blocos do registro HyperFrames | 39 itens via `hyperframes add` 0.9.74 (2026-11-23), hashes em `hyperframes.lock.json` | `templates/hyperframes/blocks/` (ADR-051) |
+| KaTeX | `0.16.22` (npm, MIT) | `templates/hyperframes/shared/vendor/katex/` (ADR-060) |
 | OpenCV (headless) | `4.11.0.86` | `requirements.txt` / `requirements.lock` |
 | Detector de rosto | YuNet `face_detection_yunet_2023mar.onnx` (sha256 verificado, 230 KB) | Dockerfile (`YUNET_URL`) |
 | Modelos Whisper | `Systran/faster-whisper-large-v3` (2,88 GB), `large-v3-turbo` (1,51 GB) | volume `models` |

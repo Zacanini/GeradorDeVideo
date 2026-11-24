@@ -711,6 +711,13 @@
           ],
           "title": "Camera",
           "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "ajustes do cenário (ciências: fórmulas em LaTeX, função do gráfico, ângulo, velocidade, equação química...); ver `studio sets`",
+          "title": "Params",
+          "type": "object"
         }
       },
       "required": [

@@ -8,7 +8,7 @@ Tempos: sempre inteiros em ms. fps: string racional "num/den".
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -280,6 +280,8 @@ class SetScene(_Model):
     texts: list[str] = Field([], description="textos fixos do cenário (linhas do quadro, cartões, rótulos)")
     start: str = Field("", description="ponto onde o boneco começa (vazio = padrão do cenário)")
     camera: Literal["auto", "static", "push", "pull", "pan-left", "pan-right"] = "auto"
+    params: dict[str, Any] = Field({}, description="ajustes do cenário (ciências: fórmulas em LaTeX, função do gráfico, "
+                                                   "ângulo, velocidade, equação química...); ver `studio sets`")
 
 
 class Visual(_Model):

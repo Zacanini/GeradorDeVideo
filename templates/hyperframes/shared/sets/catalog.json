@@ -1,364 +1,3108 @@
 {
-  "_doc": "Catálogo de cenários desenhados (cena `set`). Coordenadas do MUNDO 1920x1080 (o wide mostra tudo; o vertical mostra x 510..1410 ampliado 1,2x). spots: [x dos pés, y dos pés, escala do boneco] (mais longe = y menor e escala menor). acoes: d = o que acontece; spot = onde o boneco precisa estar (ele anda até lá antes); r = reação do boneco; a = atraso da reação (s); som = efeito do vídeo no instante da ação. textos = o que `set.texts` muda. O desenho de cada um está em sets.js.",
-  "macieira": {
-    "titulo": "Macieira no campo", "temas": ["ciência", "Newton", "gravidade", "natureza", "ideia"],
-    "palavras": ["maca", "macas", "arvore", "pomar", "gravidade", "newton", "fruta", "queda", "cair", "caiu"],
-    "spots": {"frente": [700, 990, 2.3], "sob": [990, 885, 1.6], "longe": [1330, 800, 1.35]}, "start": "frente", "focus": [1080, 470],
-    "acoes": {
-      "cair": {"d": "uma maçã cai da árvore na cabeça do boneco e quica no chão", "spot": "sob", "r": "surprise", "a": 0.72, "som": "pop"},
-      "balancar": {"d": "o vento balança a árvore e folhas caem", "som": "whoosh"},
-      "ideia": {"d": "uma lâmpada acende sobre a cabeça do boneco", "spot": "sob", "r": "cheer", "a": 0.25, "som": "chime"},
-      "por-do-sol": {"d": "o céu fica alaranjado e o sol desce"}
-    },
-    "textos": ""
+ "_doc": "Catálogo de cenários desenhados (cena `set`). Coordenadas do MUNDO 1920x1080 (o wide mostra tudo; o vertical mostra x 510..1410 ampliado 1,2x). spots: [x dos pés, y dos pés, escala do boneco] (mais longe = y menor e escala menor). acoes: d = o que acontece; spot = onde o boneco precisa estar (ele anda até lá antes); r = reação do boneco; a = atraso da reação (s); som = efeito do vídeo no instante da ação. textos = o que `set.texts` muda. O desenho de cada um está em sets.js.",
+ "macieira": {
+  "titulo": "Macieira no campo",
+  "temas": [
+   "ciência",
+   "Newton",
+   "gravidade",
+   "natureza",
+   "ideia"
+  ],
+  "palavras": [
+   "maca",
+   "macas",
+   "arvore",
+   "pomar",
+   "gravidade",
+   "newton",
+   "fruta",
+   "queda",
+   "cair",
+   "caiu"
+  ],
+  "spots": {
+   "frente": [
+    700,
+    990,
+    2.3
+   ],
+   "sob": [
+    990,
+    885,
+    1.6
+   ],
+   "longe": [
+    1330,
+    800,
+    1.35
+   ]
   },
-  "sistema-solar": {
-    "titulo": "Sistema solar", "temas": ["astronomia", "espaço", "planetas", "física", "gravidade"],
-    "palavras": ["planeta", "planetas", "sol", "sistema solar", "orbita", "orbitas", "terra", "marte", "jupiter", "saturno", "universo", "astronomia", "galaxia", "estrelas", "cometa"],
-    "spots": {"lua": [640, 1010, 1.7], "longe": [1300, 1010, 1.3]}, "start": "lua", "focus": [1060, 480],
-    "acoes": {
-      "orbitar": {"d": "os planetas aceleram nas órbitas (rastros de luz)", "r": "point", "a": 0.2, "som": "whoosh"},
-      "destacar": {"d": "um planeta (texto = nome: Mercúrio, Vênus, Terra, Marte, Júpiter, Saturno, Urano, Netuno) ganha anel e rótulo", "r": "point", "a": 0.1, "som": "pop"},
-      "gravidade": {"d": "as órbitas acendem e o Sol pulsa (força da gravidade)", "r": "present", "a": 0.2, "som": "riser"},
-      "cometa": {"d": "um cometa atravessa o céu", "r": "surprise", "a": 0.5, "som": "swish"}
-    },
-    "textos": "nome do planeta em `destacar` (via text do evento)"
+  "start": "frente",
+  "focus": [
+   1080,
+   470
+  ],
+  "acoes": {
+   "cair": {
+    "d": "uma maçã cai da árvore na cabeça do boneco e quica no chão",
+    "spot": "sob",
+    "r": "surprise",
+    "a": 0.72,
+    "som": "pop"
+   },
+   "balancar": {
+    "d": "o vento balança a árvore e folhas caem",
+    "som": "whoosh"
+   },
+   "ideia": {
+    "d": "uma lâmpada acende sobre a cabeça do boneco",
+    "spot": "sob",
+    "r": "cheer",
+    "a": 0.25,
+    "som": "chime"
+   },
+   "por-do-sol": {
+    "d": "o céu fica alaranjado e o sol desce"
+   }
   },
-  "quadro-negro": {
-    "titulo": "Sala de aula com quadro-negro", "temas": ["matemática", "explicação", "escola", "ciência", "fórmula"],
-    "palavras": ["escola", "colegio", "universidade", "faculdade", "aluno", "formula", "equacao", "calculo", "matematica", "aula", "lei", "leis", "teorema", "professor", "escola", "explicar"],
-    "spots": {"quadro": [600, 960, 2.15], "frente": [1280, 1000, 2.35], "mesa": [1150, 900, 1.8]}, "start": "quadro", "focus": [960, 400],
-    "acoes": {
-      "escrever": {"d": "escreve no quadro a frase do evento (texto) com giz, linha por linha", "r": "point", "a": 0.1, "som": "tick"},
-      "formula": {"d": "uma fórmula grande (texto) aparece no centro do quadro", "r": "present", "a": 0.1, "som": "hit"},
-      "sublinhar": {"d": "círculo e seta de giz destacam a última linha escrita", "r": "point", "a": 0.1, "som": "swish"},
-      "apagar": {"d": "o apagador limpa o quadro", "som": "swish"}
-    },
-    "textos": "linhas iniciais do quadro (opcional)"
+  "textos": ""
+ },
+ "sistema-solar": {
+  "titulo": "Sistema solar",
+  "temas": [
+   "astronomia",
+   "espaço",
+   "planetas",
+   "física",
+   "gravidade"
+  ],
+  "palavras": [
+   "planeta",
+   "planetas",
+   "sol",
+   "sistema solar",
+   "orbita",
+   "orbitas",
+   "terra",
+   "marte",
+   "jupiter",
+   "saturno",
+   "universo",
+   "astronomia",
+   "galaxia",
+   "estrelas",
+   "cometa"
+  ],
+  "spots": {
+   "lua": [
+    640,
+    1010,
+    1.7
+   ],
+   "longe": [
+    1300,
+    1010,
+    1.3
+   ]
   },
-  "laboratorio": {
-    "titulo": "Laboratório", "temas": ["química", "ciência", "invenção", "experimento", "medicina"],
-    "palavras": ["laboratorio", "experimento", "quimica", "reacao", "cientista", "invencao", "descoberta", "remedio", "vacina", "alquimia", "eletricidade"],
-    "spots": {"bancada": [700, 990, 2.25], "fundo": [1250, 860, 1.6]}, "start": "bancada", "focus": [1050, 640],
-    "acoes": {
-      "borbulhar": {"d": "os frascos borbulham e mudam de cor", "r": "think", "a": 0.3, "som": "bubble"},
-      "explodir": {"d": "um frasco solta uma nuvem de fumaça com clarão", "r": "surprise", "a": 0.15, "som": "boom"},
-      "faisca": {"d": "um arco elétrico salta entre duas bobinas", "r": "surprise", "a": 0.2, "som": "zap"},
-      "descoberta": {"d": "um frasco brilha dourado e solta estrelas", "r": "cheer", "a": 0.3, "som": "sparkle"}
-    },
-    "textos": "rótulo do frasco brilhante (opcional)"
+  "start": "lua",
+  "focus": [
+   1060,
+   480
+  ],
+  "acoes": {
+   "orbitar": {
+    "d": "os planetas aceleram nas órbitas (rastros de luz)",
+    "r": "point",
+    "a": 0.2,
+    "som": "whoosh"
+   },
+   "destacar": {
+    "d": "um planeta (texto = nome: Mercúrio, Vênus, Terra, Marte, Júpiter, Saturno, Urano, Netuno) ganha anel e rótulo",
+    "r": "point",
+    "a": 0.1,
+    "som": "pop"
+   },
+   "gravidade": {
+    "d": "as órbitas acendem e o Sol pulsa (força da gravidade)",
+    "r": "present",
+    "a": 0.2,
+    "som": "riser"
+   },
+   "cometa": {
+    "d": "um cometa atravessa o céu",
+    "r": "surprise",
+    "a": 0.5,
+    "som": "swish"
+   }
   },
-  "canal-romano": {
-    "titulo": "Canal de aqueduto", "temas": ["Roma", "engenharia", "gravidade"],
-    "palavras": ["aqueduto", "aquedutos", "canal", "gravidade", "inclinação"],
-    "spots": {"margem": [690, 975, 2.25]}, "start": "margem", "focus": [1040, 560],
-    "acoes": {"fluir": {"d": "a água preenche a canaleta inclinada e setas mostram o fluxo descendo", "r": "point", "a": 0.1, "som": "swish"}},
-    "textos": ""
+  "textos": "nome do planeta em `destacar` (via text do evento)"
+ },
+ "quadro-negro": {
+  "titulo": "Sala de aula com quadro-negro",
+  "temas": [
+   "matemática",
+   "explicação",
+   "escola",
+   "ciência",
+   "fórmula"
+  ],
+  "palavras": [
+   "escola",
+   "colegio",
+   "universidade",
+   "faculdade",
+   "aluno",
+   "formula",
+   "equacao",
+   "calculo",
+   "matematica",
+   "aula",
+   "lei",
+   "leis",
+   "teorema",
+   "professor",
+   "escola",
+   "explicar"
+  ],
+  "spots": {
+   "quadro": [
+    600,
+    960,
+    2.15
+   ],
+   "frente": [
+    1280,
+    1000,
+    2.35
+   ],
+   "mesa": [
+    1150,
+    900,
+    1.8
+   ]
   },
-  "biblioteca": {
-    "titulo": "Biblioteca antiga", "temas": ["história", "filosofia", "conhecimento", "literatura", "estudo"],
-    "palavras": ["universidade", "faculdade", "colegio", "college", "estudante", "livro", "livros", "biblioteca", "estudou", "estudar", "filosofo", "filosofia", "escreveu", "obra", "manuscrito", "conhecimento", "principia"],
-    "spots": {"mesa": [740, 990, 2.25], "estante": [1280, 860, 1.65]}, "start": "mesa", "focus": [1000, 560],
-    "acoes": {
-      "abrir-livro": {"d": "o livro na mesa abre, brilha e letras flutuam (texto = título na capa)", "r": "present", "a": 0.2, "som": "sparkle"},
-      "livro-cai": {"d": "um livro despenca da estante e cai aberto no chão", "r": "surprise", "a": 0.55, "som": "land"},
-      "pilha": {"d": "uma pilha de livros cresce na mesa", "r": "shrug", "a": 0.8, "som": "pop"}
-    },
-    "textos": "título na capa do livro (opcional)"
+  "start": "quadro",
+  "focus": [
+   960,
+   400
+  ],
+  "acoes": {
+   "escrever": {
+    "d": "escreve no quadro a frase do evento (texto) com giz, linha por linha",
+    "r": "point",
+    "a": 0.1,
+    "som": "tick"
+   },
+   "formula": {
+    "d": "uma fórmula grande (texto) aparece no centro do quadro",
+    "r": "present",
+    "a": 0.1,
+    "som": "hit"
+   },
+   "sublinhar": {
+    "d": "círculo e seta de giz destacam a última linha escrita",
+    "r": "point",
+    "a": 0.1,
+    "som": "swish"
+   },
+   "apagar": {
+    "d": "o apagador limpa o quadro",
+    "som": "swish"
+   }
   },
-  "campo-batalha": {
-    "titulo": "Campo de batalha", "temas": ["guerra", "história militar", "conflito", "revolução"],
-    "palavras": ["batalha", "guerra", "exercito", "exercitos", "soldados", "canhao", "canhoes", "ataque", "invasao", "tropas", "combate", "conflito"],
-    "spots": {"trincheira": [640, 1000, 2.2], "colina": [1300, 830, 1.4]}, "start": "trincheira", "focus": [1250, 600],
-    "acoes": {
-      "disparar": {"d": "o canhão dispara: clarão, fumaça e explosão ao longe", "r": "crouch", "a": 0.05, "som": "boom", "h": 1.2},
-      "avancar": {"d": "fileiras de soldados avançam no horizonte", "r": "point", "a": 0.3, "som": "rumble"},
-      "bandeira": {"d": "uma bandeira (texto = cor em inglês ou hex) sobe na colina", "r": "cheer", "a": 0.6, "som": "whoosh"}
-    },
-    "textos": "cores das bandeiras [aliado, inimigo] (opcional)"
+  "textos": "linhas iniciais do quadro (opcional)"
+ },
+ "laboratorio": {
+  "titulo": "Laboratório",
+  "temas": [
+   "química",
+   "ciência",
+   "invenção",
+   "experimento",
+   "medicina"
+  ],
+  "palavras": [
+   "laboratorio",
+   "experimento",
+   "quimica",
+   "reacao",
+   "cientista",
+   "invencao",
+   "descoberta",
+   "remedio",
+   "vacina",
+   "alquimia",
+   "eletricidade"
+  ],
+  "spots": {
+   "bancada": [
+    700,
+    990,
+    2.25
+   ],
+   "fundo": [
+    1250,
+    860,
+    1.6
+   ]
   },
-  "navio-mar": {
-    "titulo": "Navio no mar", "temas": ["navegação", "descobrimentos", "viagem", "comércio", "piratas"],
-    "palavras": ["navio", "navios", "mar", "oceano", "navegar", "navegacao", "viagem", "caravela", "frota", "porto", "descobrimento", "atlantico", "pirata"],
-    "spots": {"cais": [680, 1000, 2.25], "ponta": [1250, 1000, 2.25]}, "start": "cais", "focus": [1200, 560],
-    "acoes": {
-      "zarpar": {"d": "o navio parte e some no horizonte", "r": "wave", "a": 0.2, "som": "whoosh"},
-      "tempestade": {"d": "o céu escurece, chove, cai um raio e as ondas crescem", "r": "surprise", "a": 0.35, "som": "thunder"},
-      "terra-a-vista": {"d": "uma ilha com coqueiro surge no horizonte", "r": "point", "a": 0.2, "som": "sparkle"}
-    },
-    "textos": "nome no casco do navio (opcional)"
+  "start": "bancada",
+  "focus": [
+   1050,
+   640
+  ],
+  "acoes": {
+   "borbulhar": {
+    "d": "os frascos borbulham e mudam de cor",
+    "r": "think",
+    "a": 0.3,
+    "som": "bubble"
+   },
+   "explodir": {
+    "d": "um frasco solta uma nuvem de fumaça com clarão",
+    "r": "surprise",
+    "a": 0.15,
+    "som": "boom"
+   },
+   "faisca": {
+    "d": "um arco elétrico salta entre duas bobinas",
+    "r": "surprise",
+    "a": 0.2,
+    "som": "zap"
+   },
+   "descoberta": {
+    "d": "um frasco brilha dourado e solta estrelas",
+    "r": "cheer",
+    "a": 0.3,
+    "som": "sparkle"
+   }
   },
-  "cidade-antiga": {
-    "titulo": "Cidade antiga (templo e colunas)", "temas": ["Roma", "Grécia", "impérios", "antiguidade"],
-    "palavras": ["roma", "romano", "romanos", "grecia", "grego", "gregos", "templo", "imperio", "senado", "cesar", "atenas", "antiguidade", "coliseu", "forum"],
-    "spots": {"praca": [660, 1000, 2.25], "escadaria": [1100, 860, 1.6]}, "start": "praca", "focus": [1100, 520],
-    "acoes": {
-      "ruir": {"d": "uma coluna racha e tomba levantando poeira", "r": "surprise", "a": 0.4, "som": "boom"},
-      "fogo": {"d": "chamas e fumaça sobem atrás do templo", "r": "surprise", "a": 0.3, "som": "rumble"},
-      "multidao": {"d": "uma multidão aparece e ergue os braços", "r": "cheer", "a": 0.4, "som": "applause"},
-      "faixa": {"d": "uma faixa com o texto desce no frontão do templo", "r": "point", "a": 0.2, "som": "swish"}
-    },
-    "textos": "texto da faixa (via text do evento)"
+  "textos": "rótulo do frasco brilhante (opcional)"
+ },
+ "biblioteca": {
+  "titulo": "Biblioteca antiga",
+  "temas": [
+   "história",
+   "filosofia",
+   "conhecimento",
+   "literatura",
+   "estudo"
+  ],
+  "palavras": [
+   "universidade",
+   "faculdade",
+   "colegio",
+   "college",
+   "estudante",
+   "livro",
+   "livros",
+   "biblioteca",
+   "estudou",
+   "estudar",
+   "filosofo",
+   "filosofia",
+   "escreveu",
+   "obra",
+   "manuscrito",
+   "conhecimento",
+   "principia"
+  ],
+  "spots": {
+   "mesa": [
+    740,
+    990,
+    2.25
+   ],
+   "estante": [
+    1280,
+    860,
+    1.65
+   ]
   },
-  "palco": {
-    "titulo": "Palco de teatro", "temas": ["revelação", "ranking", "entretenimento", "apresentação", "curiosidades"],
-    "palavras": ["palco", "teatro", "show", "espetaculo", "apresentacao", "revelacao", "ranking", "premio", "vencedor", "atuacao", "ator"],
-    "spots": {"centro": [960, 960, 2.2], "lado": [620, 990, 2.3]}, "start": "lado", "focus": [960, 470],
-    "acoes": {
-      "abrir-cortina": {"d": "as cortinas abrem e mostram um painel com o texto", "r": "present", "a": 0.4, "som": "whoosh"},
-      "holofote": {"d": "um holofote acende sobre o boneco no centro do palco", "spot": "centro", "r": "present", "a": 0.1, "som": "hit"},
-      "aplausos": {"d": "confete cai e a plateia aplaude", "r": "cheer", "a": 0.1, "som": "applause"}
-    },
-    "textos": "texto do painel revelado (via text do evento)"
+  "start": "mesa",
+  "focus": [
+   1000,
+   560
+  ],
+  "acoes": {
+   "abrir-livro": {
+    "d": "o livro na mesa abre, brilha e letras flutuam (texto = título na capa)",
+    "r": "present",
+    "a": 0.2,
+    "som": "sparkle"
+   },
+   "livro-cai": {
+    "d": "um livro despenca da estante e cai aberto no chão",
+    "r": "surprise",
+    "a": 0.55,
+    "som": "land"
+   },
+   "pilha": {
+    "d": "uma pilha de livros cresce na mesa",
+    "r": "shrug",
+    "a": 0.8,
+    "som": "pop"
+   }
   },
-  "piramides": {
-    "titulo": "Pirâmides no deserto", "temas": ["Egito", "antiguidade", "faraós", "deserto"],
-    "palavras": ["egito", "egipcio", "egipcios", "piramide", "piramides", "farao", "faraos", "nilo", "deserto", "esfinge", "mumia", "cleopatra"],
-    "spots": {"duna": [660, 1000, 2.25], "base": [1180, 850, 1.45]}, "start": "duna", "focus": [1150, 520],
-    "acoes": {
-      "construir": {"d": "blocos de pedra sobem e completam uma pirâmide", "r": "point", "a": 0.3, "som": "tick"},
-      "tempestade-areia": {"d": "uma tempestade de areia varre a tela", "r": "crouch", "a": 0.3, "som": "whoosh"},
-      "por-do-sol": {"d": "o céu fica vermelho e o sol desce atrás das pirâmides"},
-      "hieroglifos": {"d": "uma placa de pedra surge com o texto em letras douradas", "r": "present", "a": 0.2, "som": "sparkle"}
-    },
-    "textos": "texto da placa (via text do evento)"
+  "textos": "título na capa do livro (opcional)"
+ },
+ "campo-batalha": {
+  "titulo": "Campo de batalha",
+  "temas": [
+   "guerra",
+   "história militar",
+   "conflito",
+   "revolução"
+  ],
+  "palavras": [
+   "batalha",
+   "guerra",
+   "exercito",
+   "exercitos",
+   "soldados",
+   "canhao",
+   "canhoes",
+   "ataque",
+   "invasao",
+   "tropas",
+   "combate",
+   "conflito"
+  ],
+  "spots": {
+   "trincheira": [
+    640,
+    1000,
+    2.2
+   ],
+   "colina": [
+    1300,
+    830,
+    1.4
+   ]
   },
-  "castelo": {
-    "titulo": "Castelo medieval", "temas": ["Idade Média", "reis", "feudalismo", "cruzadas", "nobreza"],
-    "palavras": ["castelo", "rei", "reis", "rainha", "medieval", "idade media", "cavaleiro", "cavaleiros", "feudo", "cruzada", "cruzadas", "reino", "nobreza", "coroa"],
-    "spots": {"estrada": [660, 1000, 2.25], "portao": [1090, 850, 1.5]}, "start": "estrada", "focus": [1120, 480],
-    "acoes": {
-      "ponte": {"d": "a ponte levadiça desce", "r": "point", "a": 0.3, "som": "rumble"},
-      "catapulta": {"d": "uma pedra voa e acerta a muralha", "r": "surprise", "a": 0.9, "som": "boom"},
-      "estandarte": {"d": "estandartes se desenrolam nas torres", "r": "cheer", "a": 0.4, "som": "whoosh"},
-      "coroa": {"d": "uma coroa dourada surge brilhando sobre o castelo", "r": "present", "a": 0.2, "som": "sparkle"}
-    },
-    "textos": "cor dos estandartes (opcional)"
+  "start": "trincheira",
+  "focus": [
+   1250,
+   600
+  ],
+  "acoes": {
+   "disparar": {
+    "d": "o canhão dispara: clarão, fumaça e explosão ao longe",
+    "r": "crouch",
+    "a": 0.05,
+    "som": "boom",
+    "h": 1.2
+   },
+   "avancar": {
+    "d": "fileiras de soldados avançam no horizonte",
+    "r": "point",
+    "a": 0.3,
+    "som": "rumble"
+   },
+   "bandeira": {
+    "d": "uma bandeira (texto = cor em inglês ou hex) sobe na colina",
+    "r": "cheer",
+    "a": 0.6,
+    "som": "whoosh"
+   }
   },
-  "foguete": {
-    "titulo": "Plataforma de lançamento", "temas": ["espaço", "corrida espacial", "tecnologia", "NASA"],
-    "palavras": ["foguete", "lancamento", "nasa", "apollo", "espacial", "astronauta", "astronautas", "decolou", "missao", "lua"],
-    "spots": {"pista": [640, 1000, 2.2], "torre": [1150, 900, 1.6]}, "start": "pista", "focus": [1180, 420],
-    "acoes": {
-      "contagem": {"d": "contagem regressiva grande 3, 2, 1 (texto opcional: ex. '5 4 3 2 1')", "r": "count", "a": 0, "som": "tick"},
-      "lancar": {"d": "ignição: fumaça, tremor e o foguete sobe", "r": "surprise", "a": 0.5, "som": "rumble"}
-    },
-    "textos": "nome no foguete (opcional)"
+  "textos": "cores das bandeiras [aliado, inimigo] (opcional)"
+ },
+ "navio-mar": {
+  "titulo": "Navio no mar",
+  "temas": [
+   "navegação",
+   "descobrimentos",
+   "viagem",
+   "comércio",
+   "piratas"
+  ],
+  "palavras": [
+   "navio",
+   "navios",
+   "mar",
+   "oceano",
+   "navegar",
+   "navegacao",
+   "viagem",
+   "caravela",
+   "frota",
+   "porto",
+   "descobrimento",
+   "atlantico",
+   "pirata"
+  ],
+  "spots": {
+   "cais": [
+    680,
+    1000,
+    2.25
+   ],
+   "ponta": [
+    1250,
+    1000,
+    2.25
+   ]
   },
-  "planeta-terra": {
-    "titulo": "A Terra vista do espaço", "temas": ["geografia", "clima", "globalização", "planeta"],
-    "palavras": ["planeta", "mundo", "terra", "global", "globo", "clima", "aquecimento", "continentes", "satelite", "atmosfera", "humanidade"],
-    "spots": {"lua": [660, 1010, 1.8]}, "start": "lua", "focus": [1150, 470],
-    "acoes": {
-      "girar": {"d": "a Terra gira mais rápido", "r": "point", "a": 0.2, "som": "whoosh"},
-      "noite": {"d": "a sombra da noite cobre metade e as cidades acendem", "r": "present", "a": 0.3},
-      "satelite": {"d": "um satélite passa em órbita piscando", "r": "point", "a": 0.4, "som": "tick"},
-      "aquecer": {"d": "a Terra fica avermelhada e um termômetro sobe", "r": "shrug", "a": 0.6, "som": "riser"}
-    },
-    "textos": ""
+  "start": "cais",
+  "focus": [
+   1200,
+   560
+  ],
+  "acoes": {
+   "zarpar": {
+    "d": "o navio parte e some no horizonte",
+    "r": "wave",
+    "a": 0.2,
+    "som": "whoosh"
+   },
+   "tempestade": {
+    "d": "o céu escurece, chove, cai um raio e as ondas crescem",
+    "r": "surprise",
+    "a": 0.35,
+    "som": "thunder"
+   },
+   "terra-a-vista": {
+    "d": "uma ilha com coqueiro surge no horizonte",
+    "r": "point",
+    "a": 0.2,
+    "som": "sparkle"
+   }
   },
-  "vulcao": {
-    "titulo": "Vulcão", "temas": ["geologia", "Pompeia", "desastres", "natureza"],
-    "palavras": ["vulcao", "erupcao", "lava", "pompeia", "vesuvio", "terremoto", "cinzas", "magma", "desastre"],
-    "spots": {"vila": [660, 1000, 2.25], "longe": [1360, 930, 1.8]}, "start": "vila", "focus": [1100, 380],
-    "acoes": {
-      "fumaca": {"d": "o vulcão solta uma coluna de fumaça", "r": "point", "a": 0.3, "som": "rumble"},
-      "erupcao": {"d": "erupção: lava, pedras e tremor", "r": "surprise", "a": 0.25, "som": "boom"},
-      "lava": {"d": "rios de lava descem a encosta", "r": "shrug", "a": 0.8, "som": "rumble"}
-    },
-    "textos": ""
+  "textos": "nome no casco do navio (opcional)"
+ },
+ "cidade-antiga": {
+  "titulo": "Cidade antiga (templo e colunas)",
+  "temas": [
+   "Roma",
+   "Grécia",
+   "impérios",
+   "antiguidade"
+  ],
+  "palavras": [
+   "roma",
+   "romano",
+   "romanos",
+   "grecia",
+   "grego",
+   "gregos",
+   "templo",
+   "imperio",
+   "senado",
+   "cesar",
+   "atenas",
+   "antiguidade",
+   "coliseu",
+   "forum"
+  ],
+  "spots": {
+   "praca": [
+    660,
+    1000,
+    2.25
+   ],
+   "escadaria": [
+    1100,
+    860,
+    1.6
+   ]
   },
-  "fundo-mar": {
-    "titulo": "Fundo do mar", "temas": ["oceanos", "biologia", "naufrágios", "natureza"],
-    "palavras": ["oceano", "mar", "peixe", "peixes", "tubarao", "baleia", "coral", "naufragio", "submarino", "profundezas", "mergulho", "titanic", "tesouro"],
-    "spots": {"areia": [680, 1000, 2.2], "coral": [1250, 930, 1.75]}, "start": "areia", "focus": [1100, 520],
-    "acoes": {
-      "peixes": {"d": "um cardume atravessa a cena", "r": "point", "a": 0.4, "som": "swish"},
-      "tubarao": {"d": "a sombra de um tubarão passa por trás", "r": "surprise", "a": 0.6, "som": "rumble"},
-      "tesouro": {"d": "o baú abre e brilha", "r": "cheer", "a": 0.3, "som": "sparkle"},
-      "bolhas": {"d": "uma coluna de bolhas sobe", "som": "bubble"}
-    },
-    "textos": ""
+  "start": "praca",
+  "focus": [
+   1100,
+   520
+  ],
+  "acoes": {
+   "ruir": {
+    "d": "uma coluna racha e tomba levantando poeira",
+    "r": "surprise",
+    "a": 0.4,
+    "som": "boom"
+   },
+   "fogo": {
+    "d": "chamas e fumaça sobem atrás do templo",
+    "r": "surprise",
+    "a": 0.3,
+    "som": "rumble"
+   },
+   "multidao": {
+    "d": "uma multidão aparece e ergue os braços",
+    "r": "cheer",
+    "a": 0.4,
+    "som": "applause"
+   },
+   "faixa": {
+    "d": "uma faixa com o texto desce no frontão do templo",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   }
   },
-  "acampamento": {
-    "titulo": "Acampamento à noite", "temas": ["histórias", "mistério", "lendas", "astronomia", "natureza"],
-    "palavras": ["noite", "fogueira", "lenda", "lendas", "historia de terror", "mistério", "estrela cadente", "floresta", "acampamento"],
-    "spots": {"fogo": [760, 990, 2.2], "mata": [1320, 860, 1.5]}, "start": "fogo", "focus": [1000, 300],
-    "acoes": {
-      "fogueira": {"d": "a fogueira cresce e solta faíscas", "r": "present", "a": 0.2, "som": "poof"},
-      "estrela-cadente": {"d": "uma estrela cadente risca o céu", "r": "point", "a": 0.2, "som": "sparkle"},
-      "sombra": {"d": "olhos brilham na mata escura", "r": "surprise", "a": 0.6, "som": "boing"}
-    },
-    "textos": ""
+  "textos": "texto da faixa (via text do evento)"
+ },
+ "palco": {
+  "titulo": "Palco de teatro",
+  "temas": [
+   "revelação",
+   "ranking",
+   "entretenimento",
+   "apresentação",
+   "curiosidades"
+  ],
+  "palavras": [
+   "palco",
+   "teatro",
+   "show",
+   "espetaculo",
+   "apresentacao",
+   "revelacao",
+   "ranking",
+   "premio",
+   "vencedor",
+   "atuacao",
+   "ator"
+  ],
+  "spots": {
+   "centro": [
+    960,
+    960,
+    2.2
+   ],
+   "lado": [
+    620,
+    990,
+    2.3
+   ]
   },
-  "cidade-moderna": {
-    "titulo": "Cidade moderna", "temas": ["economia", "urbanização", "sociedade", "tecnologia"],
-    "palavras": ["cidade", "cidades", "metropole", "predio", "predios", "urbano", "populacao", "trafego", "arranha-ceu", "industria", "progresso", "crescimento"],
-    "spots": {"calcada": [650, 1000, 2.2], "esquina": [1300, 1000, 2.2]}, "start": "calcada", "focus": [1100, 420],
-    "acoes": {
-      "noite": {"d": "anoitece e as janelas acendem", "r": "present", "a": 0.3},
-      "trafego": {"d": "carros passam na avenida", "som": "whoosh"},
-      "construir": {"d": "um guindaste ergue um prédio andar por andar", "r": "point", "a": 0.3, "som": "tick"}
-    },
-    "textos": ""
+  "start": "lado",
+  "focus": [
+   960,
+   470
+  ],
+  "acoes": {
+   "abrir-cortina": {
+    "d": "as cortinas abrem e mostram um painel com o texto",
+    "r": "present",
+    "a": 0.4,
+    "som": "whoosh"
+   },
+   "holofote": {
+    "d": "um holofote acende sobre o boneco no centro do palco",
+    "spot": "centro",
+    "r": "present",
+    "a": 0.1,
+    "som": "hit"
+   },
+   "aplausos": {
+    "d": "confete cai e a plateia aplaude",
+    "r": "cheer",
+    "a": 0.1,
+    "som": "applause"
+   }
   },
-  "bolsa": {
-    "titulo": "Painel da bolsa de valores", "temas": ["economia", "finanças", "crise", "mercado", "dinheiro"],
-    "palavras": ["bolsa", "acoes", "mercado", "crise", "economia", "inflacao", "dinheiro", "lucro", "investimento", "quebra", "dolar", "preco", "precos", "pib"],
-    "spots": {"painel": [600, 1000, 2.25], "frente": [1300, 1000, 2.25]}, "start": "painel", "focus": [1050, 430],
-    "acoes": {
-      "subir": {"d": "o gráfico sobe em verde (texto = rótulo, ex. '+40%')", "r": "cheer", "a": 0.6, "som": "riser"},
-      "cair": {"d": "o gráfico despenca em vermelho (texto = rótulo, ex. '-89%')", "r": "surprise", "a": 0.5, "som": "boom"},
-      "moedas": {"d": "chuva de moedas", "r": "cheer", "a": 0.3, "som": "pop"},
-      "bolha": {"d": "uma bolha (texto) infla e estoura", "r": "surprise", "a": 1.6, "som": "pop"}
-    },
-    "textos": ""
+  "textos": "texto do painel revelado (via text do evento)"
+ },
+ "piramides": {
+  "titulo": "Pirâmides no deserto",
+  "temas": [
+   "Egito",
+   "antiguidade",
+   "faraós",
+   "deserto"
+  ],
+  "palavras": [
+   "egito",
+   "egipcio",
+   "egipcios",
+   "piramide",
+   "piramides",
+   "farao",
+   "faraos",
+   "nilo",
+   "deserto",
+   "esfinge",
+   "mumia",
+   "cleopatra"
+  ],
+  "spots": {
+   "duna": [
+    660,
+    1000,
+    2.25
+   ],
+   "base": [
+    1180,
+    850,
+    1.45
+   ]
   },
-  "parlamento": {
-    "titulo": "Plenário do parlamento", "temas": ["política", "eleições", "leis", "democracia", "governo"],
-    "palavras": ["parlamento", "congresso", "senado", "deputados", "eleicao", "eleicoes", "voto", "votos", "lei", "governo", "presidente", "democracia", "politica", "discurso"],
-    "spots": {"tribuna": [960, 1000, 2.25], "lado": [600, 1000, 2.3]}, "start": "lado", "focus": [960, 420],
-    "acoes": {
-      "discurso": {"d": "o boneco vai à tribuna e o microfone acende", "spot": "tribuna", "r": "present", "a": 0.2},
-      "votar": {"d": "cédulas caem numa urna e um placar (texto, ex. '312 x 201') aparece", "r": "point", "a": 0.4, "som": "tick"},
-      "aplausos": {"d": "a bancada levanta e aplaude", "r": "cheer", "a": 0.2, "som": "applause"},
-      "martelo": {"d": "o martelo bate na mesa (aprovado)", "r": "point", "a": 0.1, "som": "hit"}
-    },
-    "textos": ""
+  "start": "duna",
+  "focus": [
+   1150,
+   520
+  ],
+  "acoes": {
+   "construir": {
+    "d": "blocos de pedra sobem e completam uma pirâmide",
+    "r": "point",
+    "a": 0.3,
+    "som": "tick"
+   },
+   "tempestade-areia": {
+    "d": "uma tempestade de areia varre a tela",
+    "r": "crouch",
+    "a": 0.3,
+    "som": "whoosh"
+   },
+   "por-do-sol": {
+    "d": "o céu fica vermelho e o sol desce atrás das pirâmides"
+   },
+   "hieroglifos": {
+    "d": "uma placa de pedra surge com o texto em letras douradas",
+    "r": "present",
+    "a": 0.2,
+    "som": "sparkle"
+   }
   },
-  "aldeia-rio": {
-    "titulo": "Aldeia e rio", "temas": ["povos originários", "lavoura", "pesca"],
-    "palavras": ["aldeias", "indigenas", "cultivavam", "pescavam", "canoa"],
-    "spots": {"margem": [720, 1000, 2.0], "lavoura": [820, 975, 1.9], "rio": [1010, 984, 2.0], "aldeia": [1100, 970, 1.8]},
-    "start": "margem", "focus": [990, 775],
-    "acoes": {
-      "cultivar": {"d": "mostra o cultivo na margem", "spot": "lavoura", "r": "point", "som": "pop"},
-      "pescar": {"d": "uma canoa passa na água com remo e linha de pesca", "spot": "rio", "r": "point", "som": "whoosh"},
-      "habitar": {"d": "aparecem moradias no outro lado do rio", "spot": "aldeia", "r": "present", "som": "pop"}
-    }
+  "textos": "texto da placa (via text do evento)"
+ },
+ "castelo": {
+  "titulo": "Castelo medieval",
+  "temas": [
+   "Idade Média",
+   "reis",
+   "feudalismo",
+   "cruzadas",
+   "nobreza"
+  ],
+  "palavras": [
+   "castelo",
+   "rei",
+   "reis",
+   "rainha",
+   "medieval",
+   "idade media",
+   "cavaleiro",
+   "cavaleiros",
+   "feudo",
+   "cruzada",
+   "cruzadas",
+   "reino",
+   "nobreza",
+   "coroa"
+  ],
+  "spots": {
+   "estrada": [
+    660,
+    1000,
+    2.25
+   ],
+   "portao": [
+    1090,
+    850,
+    1.5
+   ]
   },
-  "estrada-tempo": {
-    "titulo": "Estrada do tempo (linha do tempo em profundidade)", "temas": ["linha do tempo", "evolução", "jornada", "história"],
-    "palavras": ["linha do tempo", "seculos", "decadas", "evolucao", "jornada", "caminho", "etapas", "depois", "anos depois", "trajetoria"],
-    "spots": {"marco0": [960, 1010, 2.3], "marco1": [870, 900, 1.75], "marco2": [1020, 815, 1.3], "marco3": [930, 750, 0.95]}, "start": "marco0", "focus": [960, 600],
-    "acoes": {
-      "placa": {"d": "a próxima placa da estrada surge com o texto (data/etapa) e o boneco caminha até ela (1ª placa = marco1, depois marco2, marco3)", "spot": "marco*", "r": "point", "a": 0.1, "som": "pop"}
-    },
-    "textos": ""
+  "start": "estrada",
+  "focus": [
+   1120,
+   480
+  ],
+  "acoes": {
+   "ponte": {
+    "d": "a ponte levadiça desce",
+    "r": "point",
+    "a": 0.3,
+    "som": "rumble"
+   },
+   "catapulta": {
+    "d": "uma pedra voa e acerta a muralha",
+    "r": "surprise",
+    "a": 0.9,
+    "som": "boom"
+   },
+   "estandarte": {
+    "d": "estandartes se desenrolam nas torres",
+    "r": "cheer",
+    "a": 0.4,
+    "som": "whoosh"
+   },
+   "coroa": {
+    "d": "uma coroa dourada surge brilhando sobre o castelo",
+    "r": "present",
+    "a": 0.2,
+    "som": "sparkle"
+   }
   },
-  "mapa-tesouro": {
-    "titulo": "Mapa antigo na mesa", "temas": ["exploração", "descobrimentos", "estratégia", "plano", "aventura"],
-    "palavras": ["mapa", "rota", "tesouro", "exploracao", "expedicao", "explorador", "plano", "estrategia", "bussola", "aventura"],
-    "spots": {"mesa": [580, 1000, 2.3]}, "start": "mesa", "focus": [1100, 560],
-    "acoes": {
-      "rota": {"d": "uma rota tracejada se desenha pelo mapa", "r": "point", "a": 0.2, "som": "swish"},
-      "x": {"d": "um X vermelho marca o destino (texto = legenda)", "r": "point", "a": 0.1, "som": "hit"},
-      "bussola": {"d": "a agulha da bússola gira e para", "r": "think", "a": 0.2, "som": "tick"}
-    },
-    "textos": ""
+  "textos": "cor dos estandartes (opcional)"
+ },
+ "foguete": {
+  "titulo": "Plataforma de lançamento",
+  "temas": [
+   "espaço",
+   "corrida espacial",
+   "tecnologia",
+   "NASA"
+  ],
+  "palavras": [
+   "foguete",
+   "lancamento",
+   "nasa",
+   "apollo",
+   "espacial",
+   "astronauta",
+   "astronautas",
+   "decolou",
+   "missao",
+   "lua"
+  ],
+  "spots": {
+   "pista": [
+    640,
+    1000,
+    2.2
+   ],
+   "torre": [
+    1150,
+    900,
+    1.6
+   ]
   },
-  "tempestade": {
-    "titulo": "Tempestade com raios", "temas": ["clima", "eletricidade", "Franklin", "natureza"],
-    "palavras": ["raio", "raios", "tempestade", "trovao", "chuva", "eletricidade", "franklin", "pipa", "relampago", "furacao"],
-    "spots": {"campo": [700, 1000, 2.25], "longe": [1300, 880, 1.5]}, "start": "campo", "focus": [1150, 300],
-    "acoes": {
-      "raio": {"d": "um raio cai com clarão", "r": "surprise", "a": 0.15, "som": "thunder"},
-      "chuva": {"d": "a chuva aperta", "som": "whoosh"},
-      "pipa": {"d": "uma pipa sobe na tempestade e solta faíscas na chave", "r": "point", "a": 0.4, "som": "zap"},
-      "arco-iris": {"d": "a chuva para e surge um arco-íris", "r": "cheer", "a": 0.6, "som": "sparkle"}
-    },
-    "textos": ""
+  "start": "pista",
+  "focus": [
+   1180,
+   420
+  ],
+  "acoes": {
+   "contagem": {
+    "d": "contagem regressiva grande 3, 2, 1 (texto opcional: ex. '5 4 3 2 1')",
+    "r": "count",
+    "a": 0,
+    "som": "tick"
+   },
+   "lancar": {
+    "d": "ignição: fumaça, tremor e o foguete sobe",
+    "r": "surprise",
+    "a": 0.5,
+    "som": "rumble"
+   }
   },
-  "fazenda": {
-    "titulo": "Fazenda", "temas": ["agricultura", "revolução agrícola", "alimentos", "campo", "economia rural"],
-    "palavras": ["fazenda", "agricultura", "plantacao", "colheita", "trigo", "milho", "cafe", "campo", "camponeses", "lavoura", "sementes", "fome"],
-    "spots": {"cerca": [660, 1000, 2.25], "celeiro": [1300, 870, 1.55]}, "start": "cerca", "focus": [1050, 760],
-    "acoes": {
-      "crescer": {"d": "as plantas brotam e crescem na lavoura", "r": "present", "a": 0.3, "som": "pop"},
-      "chuva": {"d": "uma nuvem passa regando a lavoura", "r": "point", "a": 0.3, "som": "whoosh"},
-      "colheita": {"d": "a lavoura fica dourada e balança", "r": "cheer", "a": 0.4, "som": "sparkle"},
-      "moinho": {"d": "o moinho gira mais rápido", "som": "whoosh"}
-    },
-    "textos": ""
+  "textos": "nome no foguete (opcional)"
+ },
+ "planeta-terra": {
+  "titulo": "A Terra vista do espaço",
+  "temas": [
+   "geografia",
+   "clima",
+   "globalização",
+   "planeta"
+  ],
+  "palavras": [
+   "planeta",
+   "mundo",
+   "terra",
+   "global",
+   "globo",
+   "clima",
+   "aquecimento",
+   "continentes",
+   "satelite",
+   "atmosfera",
+   "humanidade"
+  ],
+  "spots": {
+   "lua": [
+    660,
+    1010,
+    1.8
+   ]
   },
-  "fabrica": {
-    "titulo": "Fábrica da Revolução Industrial", "temas": ["revolução industrial", "trabalho", "tecnologia", "economia"],
-    "palavras": ["fabrica", "fabricas", "industria", "industrial", "maquina", "maquinas", "vapor", "operarios", "producao", "engrenagem", "trabalhadores", "carvao"],
-    "spots": {"patio": [650, 1000, 2.25], "esteira": [1250, 960, 1.95]}, "start": "patio", "focus": [1100, 450],
-    "acoes": {
-      "engrenagens": {"d": "as engrenagens giram mais rápido", "r": "point", "a": 0.3, "som": "tick"},
-      "fumaca": {"d": "as chaminés soltam fumaça grossa", "r": "shrug", "a": 0.6, "som": "rumble"},
-      "apito": {"d": "o apito a vapor solta um jato branco", "r": "surprise", "a": 0.1, "som": "whoosh"},
-      "esteira": {"d": "caixas passam na esteira", "r": "point", "a": 0.3, "som": "tick"}
-    },
-    "textos": ""
+  "start": "lua",
+  "focus": [
+   1150,
+   470
+  ],
+  "acoes": {
+   "girar": {
+    "d": "a Terra gira mais rápido",
+    "r": "point",
+    "a": 0.2,
+    "som": "whoosh"
+   },
+   "noite": {
+    "d": "a sombra da noite cobre metade e as cidades acendem",
+    "r": "present",
+    "a": 0.3
+   },
+   "satelite": {
+    "d": "um satélite passa em órbita piscando",
+    "r": "point",
+    "a": 0.4,
+    "som": "tick"
+   },
+   "aquecer": {
+    "d": "a Terra fica avermelhada e um termômetro sobe",
+    "r": "shrug",
+    "a": 0.6,
+    "som": "riser"
+   }
   },
-  "pre-historia": {
-    "titulo": "Mundo pré-histórico", "temas": ["dinossauros", "evolução", "extinção", "pré-história"],
-    "palavras": ["dinossauro", "dinossauros", "meteoro", "asteroide", "extincao", "pre-historia", "jurassico", "fossil", "fosseis", "milhoes de anos", "t-rex"],
-    "spots": {"pedra": [660, 1000, 2.25], "longe": [1320, 900, 1.6]}, "start": "pedra", "focus": [1150, 400],
-    "acoes": {
-      "meteoro": {"d": "um meteoro risca o céu e explode no horizonte (clarão e onda)", "r": "surprise", "a": 1.1, "som": "boom"},
-      "dino": {"d": "um dinossauro surge entre as samambaias e ruge", "r": "surprise", "a": 0.4, "som": "rumble"},
-      "pescoco": {"d": "um pescoçudo passa ao fundo", "r": "point", "a": 0.3}
-    },
-    "textos": ""
+  "textos": ""
+ },
+ "vulcao": {
+  "titulo": "Vulcão",
+  "temas": [
+   "geologia",
+   "Pompeia",
+   "desastres",
+   "natureza"
+  ],
+  "palavras": [
+   "vulcao",
+   "erupcao",
+   "lava",
+   "pompeia",
+   "vesuvio",
+   "terremoto",
+   "cinzas",
+   "magma",
+   "desastre"
+  ],
+  "spots": {
+   "vila": [
+    660,
+    1000,
+    2.25
+   ],
+   "longe": [
+    1360,
+    930,
+    1.8
+   ]
   },
-  "mente": {
-    "titulo": "Dentro da mente", "temas": ["psicologia", "curiosidades", "cérebro", "ideias", "comportamento"],
-    "palavras": ["cerebro", "mente", "pensamento", "memoria", "psicologia", "ideia", "ideias", "neuronios", "inteligencia", "sonho", "comportamento", "consciencia"],
-    "spots": {"frente": [640, 1000, 2.25]}, "start": "frente", "focus": [1170, 450],
-    "acoes": {
-      "ideia": {"d": "uma lâmpada acende dentro da cabeça", "r": "cheer", "a": 0.3, "som": "chime"},
-      "conexoes": {"d": "neurônios se ligam com pulsos de luz", "r": "point", "a": 0.2, "som": "sparkle"},
-      "engrenagens": {"d": "engrenagens giram dentro da cabeça", "r": "think", "a": 0.2, "som": "tick"},
-      "esquecer": {"d": "peças da memória se desfazem", "r": "shrug", "a": 0.5, "som": "poof"}
-    },
-    "textos": ""
+  "start": "vila",
+  "focus": [
+   1100,
+   380
+  ],
+  "acoes": {
+   "fumaca": {
+    "d": "o vulcão solta uma coluna de fumaça",
+    "r": "point",
+    "a": 0.3,
+    "som": "rumble"
+   },
+   "erupcao": {
+    "d": "erupção: lava, pedras e tremor",
+    "r": "surprise",
+    "a": 0.25,
+    "som": "boom"
+   },
+   "lava": {
+    "d": "rios de lava descem a encosta",
+    "r": "shrug",
+    "a": 0.8,
+    "som": "rumble"
+   }
   },
-  "detetive": {
-    "titulo": "Quadro de investigação", "temas": ["mistério", "crimes", "enigmas", "conspiração", "curiosidades"],
-    "palavras": ["misterio", "crime", "investigacao", "detetive", "suspeito", "pista", "pistas", "enigma", "segredo", "conspiracao", "teoria", "caso"],
-    "spots": {"mesa": [600, 1000, 2.25], "quadro": [1300, 990, 2.2]}, "start": "mesa", "focus": [1000, 430],
-    "acoes": {
-      "foto": {"d": "um cartão com o texto é pregado no quadro", "r": "point", "a": 0.2, "som": "pop"},
-      "ligar": {"d": "um fio vermelho liga os dois últimos cartões", "r": "think", "a": 0.3, "som": "tick"},
-      "lupa": {"d": "uma lupa passa sobre o quadro e para no último cartão", "r": "point", "a": 0.3, "som": "swish"},
-      "revelar": {"d": "um carimbo grande com o texto (ex. 'CULPADO') bate no centro", "r": "surprise", "a": 0.1, "som": "hit"}
-    },
-    "textos": "cartões iniciais no quadro (opcional)"
+  "textos": ""
+ },
+ "fundo-mar": {
+  "titulo": "Fundo do mar",
+  "temas": [
+   "oceanos",
+   "biologia",
+   "naufrágios",
+   "natureza"
+  ],
+  "palavras": [
+   "oceano",
+   "mar",
+   "peixe",
+   "peixes",
+   "tubarao",
+   "baleia",
+   "coral",
+   "naufragio",
+   "submarino",
+   "profundezas",
+   "mergulho",
+   "titanic",
+   "tesouro"
+  ],
+  "spots": {
+   "areia": [
+    680,
+    1000,
+    2.2
+   ],
+   "coral": [
+    1250,
+    930,
+    1.75
+   ]
   },
-  "atomo": {
-    "titulo": "Átomo", "temas": ["física", "química", "energia nuclear", "ciência"],
-    "palavras": ["atomo", "atomos", "eletron", "eletrons", "nucleo", "nuclear", "fissao", "bomba atomica", "radiacao", "particula", "particulas", "energia", "quantica"],
-    "spots": {"frente": [620, 1000, 2.2]}, "start": "frente", "focus": [1150, 480],
-    "acoes": {
-      "orbitar": {"d": "os elétrons aceleram", "r": "point", "a": 0.2, "som": "whoosh"},
-      "dividir": {"d": "fissão: o núcleo se parte num clarão com ondas de energia", "r": "surprise", "a": 0.25, "som": "boom"},
-      "energia": {"d": "anéis de energia pulsam do núcleo", "r": "present", "a": 0.2, "som": "riser"}
-    },
-    "textos": ""
+  "start": "areia",
+  "focus": [
+   1100,
+   520
+  ],
+  "acoes": {
+   "peixes": {
+    "d": "um cardume atravessa a cena",
+    "r": "point",
+    "a": 0.4,
+    "som": "swish"
+   },
+   "tubarao": {
+    "d": "a sombra de um tubarão passa por trás",
+    "r": "surprise",
+    "a": 0.6,
+    "som": "rumble"
+   },
+   "tesouro": {
+    "d": "o baú abre e brilha",
+    "r": "cheer",
+    "a": 0.3,
+    "som": "sparkle"
+   },
+   "bolhas": {
+    "d": "uma coluna de bolhas sobe",
+    "som": "bubble"
+   }
   },
-  "relogio": {
-    "titulo": "Relógio gigante", "temas": ["tempo", "história", "prazos", "relatividade"],
-    "palavras": ["tempo", "relogio", "horas", "minutos", "anos", "seculo", "prazo", "relatividade", "passado", "futuro", "decadas"],
-    "spots": {"frente": [620, 1000, 2.25], "pendulo": [1300, 980, 2.0]}, "start": "frente", "focus": [1100, 420],
-    "acoes": {
-      "girar": {"d": "os ponteiros disparam (o tempo passa) e o contador vira o texto (ex. '1665 → 1687')", "r": "point", "a": 0.2, "som": "tick"},
-      "parar": {"d": "os ponteiros param de repente", "r": "surprise", "a": 0.1, "som": "hit"},
-      "badalar": {"d": "o sino badala com ondas de som", "r": "surprise", "a": 0.2, "som": "chime"}
-    },
-    "textos": ""
+  "textos": ""
+ },
+ "acampamento": {
+  "titulo": "Acampamento à noite",
+  "temas": [
+   "histórias",
+   "mistério",
+   "lendas",
+   "astronomia",
+   "natureza"
+  ],
+  "palavras": [
+   "noite",
+   "fogueira",
+   "lenda",
+   "lendas",
+   "historia de terror",
+   "mistério",
+   "estrela cadente",
+   "floresta",
+   "acampamento"
+  ],
+  "spots": {
+   "fogo": [
+    760,
+    990,
+    2.2
+   ],
+   "mata": [
+    1320,
+    860,
+    1.5
+   ]
   },
-  "balanca": {
-    "titulo": "Balança (comparação)", "temas": ["justiça", "comparação", "economia", "decisão", "direito"],
-    "palavras": ["balanca", "justica", "comparar", "comparacao", "equilibrio", "pesar", "peso", "tribunal", "direito", "versus", "mais pesado"],
-    "spots": {"frente": [600, 1000, 2.25]}, "start": "frente", "focus": [1100, 450],
-    "acoes": {
-      "pesar-esquerda": {"d": "o prato da esquerda desce", "r": "point", "a": 0.4, "som": "land"},
-      "pesar-direita": {"d": "o prato da direita desce", "r": "point", "a": 0.4, "som": "land"},
-      "equilibrar": {"d": "os pratos se equilibram", "r": "present", "a": 0.6, "som": "chime"}
-    },
-    "textos": "[rótulo do prato esquerdo, rótulo do prato direito]"
+  "start": "fogo",
+  "focus": [
+   1000,
+   300
+  ],
+  "acoes": {
+   "fogueira": {
+    "d": "a fogueira cresce e solta faíscas",
+    "r": "present",
+    "a": 0.2,
+    "som": "poof"
+   },
+   "estrela-cadente": {
+    "d": "uma estrela cadente risca o céu",
+    "r": "point",
+    "a": 0.2,
+    "som": "sparkle"
+   },
+   "sombra": {
+    "d": "olhos brilham na mata escura",
+    "r": "surprise",
+    "a": 0.6,
+    "som": "boing"
+   }
+  },
+  "textos": ""
+ },
+ "cidade-moderna": {
+  "titulo": "Cidade moderna",
+  "temas": [
+   "economia",
+   "urbanização",
+   "sociedade",
+   "tecnologia"
+  ],
+  "palavras": [
+   "cidade",
+   "cidades",
+   "metropole",
+   "predio",
+   "predios",
+   "urbano",
+   "populacao",
+   "trafego",
+   "arranha-ceu",
+   "industria",
+   "progresso",
+   "crescimento"
+  ],
+  "spots": {
+   "calcada": [
+    650,
+    1000,
+    2.2
+   ],
+   "esquina": [
+    1300,
+    1000,
+    2.2
+   ]
+  },
+  "start": "calcada",
+  "focus": [
+   1100,
+   420
+  ],
+  "acoes": {
+   "noite": {
+    "d": "anoitece e as janelas acendem",
+    "r": "present",
+    "a": 0.3
+   },
+   "trafego": {
+    "d": "carros passam na avenida",
+    "som": "whoosh"
+   },
+   "construir": {
+    "d": "um guindaste ergue um prédio andar por andar",
+    "r": "point",
+    "a": 0.3,
+    "som": "tick"
+   }
+  },
+  "textos": ""
+ },
+ "bolsa": {
+  "titulo": "Painel da bolsa de valores",
+  "temas": [
+   "economia",
+   "finanças",
+   "crise",
+   "mercado",
+   "dinheiro"
+  ],
+  "palavras": [
+   "bolsa",
+   "acoes",
+   "mercado",
+   "crise",
+   "economia",
+   "inflacao",
+   "dinheiro",
+   "lucro",
+   "investimento",
+   "quebra",
+   "dolar",
+   "preco",
+   "precos",
+   "pib"
+  ],
+  "spots": {
+   "painel": [
+    600,
+    1000,
+    2.25
+   ],
+   "frente": [
+    1300,
+    1000,
+    2.25
+   ]
+  },
+  "start": "painel",
+  "focus": [
+   1050,
+   430
+  ],
+  "acoes": {
+   "subir": {
+    "d": "o gráfico sobe em verde (texto = rótulo, ex. '+40%')",
+    "r": "cheer",
+    "a": 0.6,
+    "som": "riser"
+   },
+   "cair": {
+    "d": "o gráfico despenca em vermelho (texto = rótulo, ex. '-89%')",
+    "r": "surprise",
+    "a": 0.5,
+    "som": "boom"
+   },
+   "moedas": {
+    "d": "chuva de moedas",
+    "r": "cheer",
+    "a": 0.3,
+    "som": "pop"
+   },
+   "bolha": {
+    "d": "uma bolha (texto) infla e estoura",
+    "r": "surprise",
+    "a": 1.6,
+    "som": "pop"
+   }
+  },
+  "textos": ""
+ },
+ "parlamento": {
+  "titulo": "Plenário do parlamento",
+  "temas": [
+   "política",
+   "eleições",
+   "leis",
+   "democracia",
+   "governo"
+  ],
+  "palavras": [
+   "parlamento",
+   "congresso",
+   "senado",
+   "deputados",
+   "eleicao",
+   "eleicoes",
+   "voto",
+   "votos",
+   "lei",
+   "governo",
+   "presidente",
+   "democracia",
+   "politica",
+   "discurso"
+  ],
+  "spots": {
+   "tribuna": [
+    960,
+    1000,
+    2.25
+   ],
+   "lado": [
+    600,
+    1000,
+    2.3
+   ]
+  },
+  "start": "lado",
+  "focus": [
+   960,
+   420
+  ],
+  "acoes": {
+   "discurso": {
+    "d": "o boneco vai à tribuna e o microfone acende",
+    "spot": "tribuna",
+    "r": "present",
+    "a": 0.2
+   },
+   "votar": {
+    "d": "cédulas caem numa urna e um placar (texto, ex. '312 x 201') aparece",
+    "r": "point",
+    "a": 0.4,
+    "som": "tick"
+   },
+   "aplausos": {
+    "d": "a bancada levanta e aplaude",
+    "r": "cheer",
+    "a": 0.2,
+    "som": "applause"
+   },
+   "martelo": {
+    "d": "o martelo bate na mesa (aprovado)",
+    "r": "point",
+    "a": 0.1,
+    "som": "hit"
+   }
+  },
+  "textos": ""
+ },
+ "aldeia-rio": {
+  "titulo": "Aldeia e rio",
+  "temas": [
+   "povos originários",
+   "lavoura",
+   "pesca"
+  ],
+  "palavras": [
+   "aldeias",
+   "indigenas",
+   "cultivavam",
+   "pescavam",
+   "canoa"
+  ],
+  "spots": {
+   "margem": [
+    720,
+    1000,
+    2.0
+   ],
+   "lavoura": [
+    820,
+    975,
+    1.9
+   ],
+   "rio": [
+    1010,
+    984,
+    2.0
+   ],
+   "aldeia": [
+    1100,
+    970,
+    1.8
+   ]
+  },
+  "start": "margem",
+  "focus": [
+   990,
+   775
+  ],
+  "acoes": {
+   "cultivar": {
+    "d": "mostra o cultivo na margem",
+    "spot": "lavoura",
+    "r": "point",
+    "som": "pop"
+   },
+   "pescar": {
+    "d": "uma canoa passa na água com remo e linha de pesca",
+    "spot": "rio",
+    "r": "point",
+    "som": "whoosh"
+   },
+   "habitar": {
+    "d": "aparecem moradias no outro lado do rio",
+    "spot": "aldeia",
+    "r": "present",
+    "som": "pop"
+   }
   }
+ },
+ "estrada-tempo": {
+  "titulo": "Estrada do tempo (linha do tempo em profundidade)",
+  "temas": [
+   "linha do tempo",
+   "evolução",
+   "jornada",
+   "história"
+  ],
+  "palavras": [
+   "linha do tempo",
+   "seculos",
+   "decadas",
+   "evolucao",
+   "jornada",
+   "caminho",
+   "etapas",
+   "depois",
+   "anos depois",
+   "trajetoria"
+  ],
+  "spots": {
+   "marco0": [
+    960,
+    1010,
+    2.3
+   ],
+   "marco1": [
+    870,
+    900,
+    1.75
+   ],
+   "marco2": [
+    1020,
+    815,
+    1.3
+   ],
+   "marco3": [
+    930,
+    750,
+    0.95
+   ]
+  },
+  "start": "marco0",
+  "focus": [
+   960,
+   600
+  ],
+  "acoes": {
+   "placa": {
+    "d": "a próxima placa da estrada surge com o texto (data/etapa) e o boneco caminha até ela (1ª placa = marco1, depois marco2, marco3)",
+    "spot": "marco*",
+    "r": "point",
+    "a": 0.1,
+    "som": "pop"
+   }
+  },
+  "textos": ""
+ },
+ "mapa-tesouro": {
+  "titulo": "Mapa antigo na mesa",
+  "temas": [
+   "exploração",
+   "descobrimentos",
+   "estratégia",
+   "plano",
+   "aventura"
+  ],
+  "palavras": [
+   "mapa",
+   "rota",
+   "tesouro",
+   "exploracao",
+   "expedicao",
+   "explorador",
+   "plano",
+   "estrategia",
+   "bussola",
+   "aventura"
+  ],
+  "spots": {
+   "mesa": [
+    580,
+    1000,
+    2.3
+   ]
+  },
+  "start": "mesa",
+  "focus": [
+   1100,
+   560
+  ],
+  "acoes": {
+   "rota": {
+    "d": "uma rota tracejada se desenha pelo mapa",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "x": {
+    "d": "um X vermelho marca o destino (texto = legenda)",
+    "r": "point",
+    "a": 0.1,
+    "som": "hit"
+   },
+   "bussola": {
+    "d": "a agulha da bússola gira e para",
+    "r": "think",
+    "a": 0.2,
+    "som": "tick"
+   }
+  },
+  "textos": ""
+ },
+ "tempestade": {
+  "titulo": "Tempestade com raios",
+  "temas": [
+   "clima",
+   "eletricidade",
+   "Franklin",
+   "natureza"
+  ],
+  "palavras": [
+   "raio",
+   "raios",
+   "tempestade",
+   "trovao",
+   "chuva",
+   "eletricidade",
+   "franklin",
+   "pipa",
+   "relampago",
+   "furacao"
+  ],
+  "spots": {
+   "campo": [
+    700,
+    1000,
+    2.25
+   ],
+   "longe": [
+    1300,
+    880,
+    1.5
+   ]
+  },
+  "start": "campo",
+  "focus": [
+   1150,
+   300
+  ],
+  "acoes": {
+   "raio": {
+    "d": "um raio cai com clarão",
+    "r": "surprise",
+    "a": 0.15,
+    "som": "thunder"
+   },
+   "chuva": {
+    "d": "a chuva aperta",
+    "som": "whoosh"
+   },
+   "pipa": {
+    "d": "uma pipa sobe na tempestade e solta faíscas na chave",
+    "r": "point",
+    "a": 0.4,
+    "som": "zap"
+   },
+   "arco-iris": {
+    "d": "a chuva para e surge um arco-íris",
+    "r": "cheer",
+    "a": 0.6,
+    "som": "sparkle"
+   }
+  },
+  "textos": ""
+ },
+ "fazenda": {
+  "titulo": "Fazenda",
+  "temas": [
+   "agricultura",
+   "revolução agrícola",
+   "alimentos",
+   "campo",
+   "economia rural"
+  ],
+  "palavras": [
+   "fazenda",
+   "agricultura",
+   "plantacao",
+   "colheita",
+   "trigo",
+   "milho",
+   "cafe",
+   "campo",
+   "camponeses",
+   "lavoura",
+   "sementes",
+   "fome"
+  ],
+  "spots": {
+   "cerca": [
+    660,
+    1000,
+    2.25
+   ],
+   "celeiro": [
+    1300,
+    870,
+    1.55
+   ]
+  },
+  "start": "cerca",
+  "focus": [
+   1050,
+   760
+  ],
+  "acoes": {
+   "crescer": {
+    "d": "as plantas brotam e crescem na lavoura",
+    "r": "present",
+    "a": 0.3,
+    "som": "pop"
+   },
+   "chuva": {
+    "d": "uma nuvem passa regando a lavoura",
+    "r": "point",
+    "a": 0.3,
+    "som": "whoosh"
+   },
+   "colheita": {
+    "d": "a lavoura fica dourada e balança",
+    "r": "cheer",
+    "a": 0.4,
+    "som": "sparkle"
+   },
+   "moinho": {
+    "d": "o moinho gira mais rápido",
+    "som": "whoosh"
+   }
+  },
+  "textos": ""
+ },
+ "fabrica": {
+  "titulo": "Fábrica da Revolução Industrial",
+  "temas": [
+   "revolução industrial",
+   "trabalho",
+   "tecnologia",
+   "economia"
+  ],
+  "palavras": [
+   "fabrica",
+   "fabricas",
+   "industria",
+   "industrial",
+   "maquina",
+   "maquinas",
+   "vapor",
+   "operarios",
+   "producao",
+   "engrenagem",
+   "trabalhadores",
+   "carvao"
+  ],
+  "spots": {
+   "patio": [
+    650,
+    1000,
+    2.25
+   ],
+   "esteira": [
+    1250,
+    960,
+    1.95
+   ]
+  },
+  "start": "patio",
+  "focus": [
+   1100,
+   450
+  ],
+  "acoes": {
+   "engrenagens": {
+    "d": "as engrenagens giram mais rápido",
+    "r": "point",
+    "a": 0.3,
+    "som": "tick"
+   },
+   "fumaca": {
+    "d": "as chaminés soltam fumaça grossa",
+    "r": "shrug",
+    "a": 0.6,
+    "som": "rumble"
+   },
+   "apito": {
+    "d": "o apito a vapor solta um jato branco",
+    "r": "surprise",
+    "a": 0.1,
+    "som": "whoosh"
+   },
+   "esteira": {
+    "d": "caixas passam na esteira",
+    "r": "point",
+    "a": 0.3,
+    "som": "tick"
+   }
+  },
+  "textos": ""
+ },
+ "pre-historia": {
+  "titulo": "Mundo pré-histórico",
+  "temas": [
+   "dinossauros",
+   "evolução",
+   "extinção",
+   "pré-história"
+  ],
+  "palavras": [
+   "dinossauro",
+   "dinossauros",
+   "meteoro",
+   "asteroide",
+   "extincao",
+   "pre-historia",
+   "jurassico",
+   "fossil",
+   "fosseis",
+   "milhoes de anos",
+   "t-rex"
+  ],
+  "spots": {
+   "pedra": [
+    660,
+    1000,
+    2.25
+   ],
+   "longe": [
+    1320,
+    900,
+    1.6
+   ]
+  },
+  "start": "pedra",
+  "focus": [
+   1150,
+   400
+  ],
+  "acoes": {
+   "meteoro": {
+    "d": "um meteoro risca o céu e explode no horizonte (clarão e onda)",
+    "r": "surprise",
+    "a": 1.1,
+    "som": "boom"
+   },
+   "dino": {
+    "d": "um dinossauro surge entre as samambaias e ruge",
+    "r": "surprise",
+    "a": 0.4,
+    "som": "rumble"
+   },
+   "pescoco": {
+    "d": "um pescoçudo passa ao fundo",
+    "r": "point",
+    "a": 0.3
+   }
+  },
+  "textos": ""
+ },
+ "mente": {
+  "titulo": "Dentro da mente",
+  "temas": [
+   "psicologia",
+   "curiosidades",
+   "cérebro",
+   "ideias",
+   "comportamento"
+  ],
+  "palavras": [
+   "cerebro",
+   "mente",
+   "pensamento",
+   "memoria",
+   "psicologia",
+   "ideia",
+   "ideias",
+   "neuronios",
+   "inteligencia",
+   "sonho",
+   "comportamento",
+   "consciencia"
+  ],
+  "spots": {
+   "frente": [
+    640,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1170,
+   450
+  ],
+  "acoes": {
+   "ideia": {
+    "d": "uma lâmpada acende dentro da cabeça",
+    "r": "cheer",
+    "a": 0.3,
+    "som": "chime"
+   },
+   "conexoes": {
+    "d": "neurônios se ligam com pulsos de luz",
+    "r": "point",
+    "a": 0.2,
+    "som": "sparkle"
+   },
+   "engrenagens": {
+    "d": "engrenagens giram dentro da cabeça",
+    "r": "think",
+    "a": 0.2,
+    "som": "tick"
+   },
+   "esquecer": {
+    "d": "peças da memória se desfazem",
+    "r": "shrug",
+    "a": 0.5,
+    "som": "poof"
+   }
+  },
+  "textos": ""
+ },
+ "detetive": {
+  "titulo": "Quadro de investigação",
+  "temas": [
+   "mistério",
+   "crimes",
+   "enigmas",
+   "conspiração",
+   "curiosidades"
+  ],
+  "palavras": [
+   "misterio",
+   "crime",
+   "investigacao",
+   "detetive",
+   "suspeito",
+   "pista",
+   "pistas",
+   "enigma",
+   "segredo",
+   "conspiracao",
+   "teoria",
+   "caso"
+  ],
+  "spots": {
+   "mesa": [
+    600,
+    1000,
+    2.25
+   ],
+   "quadro": [
+    1300,
+    990,
+    2.2
+   ]
+  },
+  "start": "mesa",
+  "focus": [
+   1000,
+   430
+  ],
+  "acoes": {
+   "foto": {
+    "d": "um cartão com o texto é pregado no quadro",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "ligar": {
+    "d": "um fio vermelho liga os dois últimos cartões",
+    "r": "think",
+    "a": 0.3,
+    "som": "tick"
+   },
+   "lupa": {
+    "d": "uma lupa passa sobre o quadro e para no último cartão",
+    "r": "point",
+    "a": 0.3,
+    "som": "swish"
+   },
+   "revelar": {
+    "d": "um carimbo grande com o texto (ex. 'CULPADO') bate no centro",
+    "r": "surprise",
+    "a": 0.1,
+    "som": "hit"
+   }
+  },
+  "textos": "cartões iniciais no quadro (opcional)"
+ },
+ "atomo": {
+  "titulo": "Átomo",
+  "temas": [
+   "física",
+   "química",
+   "energia nuclear",
+   "ciência"
+  ],
+  "palavras": [
+   "atomo",
+   "atomos",
+   "eletron",
+   "eletrons",
+   "nucleo",
+   "nuclear",
+   "fissao",
+   "bomba atomica",
+   "radiacao",
+   "particula",
+   "particulas",
+   "energia",
+   "quantica"
+  ],
+  "spots": {
+   "frente": [
+    620,
+    1000,
+    2.2
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1150,
+   480
+  ],
+  "acoes": {
+   "orbitar": {
+    "d": "os elétrons aceleram",
+    "r": "point",
+    "a": 0.2,
+    "som": "whoosh"
+   },
+   "dividir": {
+    "d": "fissão: o núcleo se parte num clarão com ondas de energia",
+    "r": "surprise",
+    "a": 0.25,
+    "som": "boom"
+   },
+   "energia": {
+    "d": "anéis de energia pulsam do núcleo",
+    "r": "present",
+    "a": 0.2,
+    "som": "riser"
+   }
+  },
+  "textos": ""
+ },
+ "relogio": {
+  "titulo": "Relógio gigante",
+  "temas": [
+   "tempo",
+   "história",
+   "prazos",
+   "relatividade"
+  ],
+  "palavras": [
+   "tempo",
+   "relogio",
+   "horas",
+   "minutos",
+   "anos",
+   "seculo",
+   "prazo",
+   "relatividade",
+   "passado",
+   "futuro",
+   "decadas"
+  ],
+  "spots": {
+   "frente": [
+    620,
+    1000,
+    2.25
+   ],
+   "pendulo": [
+    1300,
+    980,
+    2.0
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1100,
+   420
+  ],
+  "acoes": {
+   "girar": {
+    "d": "os ponteiros disparam (o tempo passa) e o contador vira o texto (ex. '1665 → 1687')",
+    "r": "point",
+    "a": 0.2,
+    "som": "tick"
+   },
+   "parar": {
+    "d": "os ponteiros param de repente",
+    "r": "surprise",
+    "a": 0.1,
+    "som": "hit"
+   },
+   "badalar": {
+    "d": "o sino badala com ondas de som",
+    "r": "surprise",
+    "a": 0.2,
+    "som": "chime"
+   }
+  },
+  "textos": ""
+ },
+ "balanca": {
+  "titulo": "Balança (comparação)",
+  "temas": [
+   "justiça",
+   "comparação",
+   "economia",
+   "decisão",
+   "direito"
+  ],
+  "palavras": [
+   "balanca",
+   "justica",
+   "comparar",
+   "comparacao",
+   "equilibrio",
+   "pesar",
+   "peso",
+   "tribunal",
+   "direito",
+   "versus",
+   "mais pesado"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1100,
+   450
+  ],
+  "acoes": {
+   "pesar-esquerda": {
+    "d": "o prato da esquerda desce",
+    "r": "point",
+    "a": 0.4,
+    "som": "land"
+   },
+   "pesar-direita": {
+    "d": "o prato da direita desce",
+    "r": "point",
+    "a": 0.4,
+    "som": "land"
+   },
+   "equilibrar": {
+    "d": "os pratos se equilibram",
+    "r": "present",
+    "a": 0.6,
+    "som": "chime"
+   }
+  },
+  "textos": "[rótulo do prato esquerdo, rótulo do prato direito]"
+ },
+ "formula": {
+  "titulo": "Lousa de fórmulas (álgebra passo a passo)",
+  "temas": [
+   "matemática",
+   "física",
+   "química",
+   "fórmula"
+  ],
+  "palavras": [
+   "formula",
+   "equacao",
+   "isolar",
+   "resolver",
+   "algebra",
+   "incognita",
+   "calcular",
+   "conta",
+   "expressao",
+   "simplificar",
+   "teorema"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   420
+  ],
+  "params": {
+   "passos": [
+    [
+     "a^2 + b^2 = c^2"
+    ],
+    "lista de passos em LaTeX (cada `escrever` mostra o próximo; marque termos com \\cl{nome}{...})"
+   ],
+   "titulo": [
+    "",
+    "título pequeno no topo da lousa"
+   ]
+  },
+  "acoes": {
+   "escrever": {
+    "d": "o próximo passo se escreve termo a termo; os anteriores sobem e apagam",
+    "r": "point",
+    "a": 0.1,
+    "som": "swish"
+   },
+   "destacar": {
+    "d": "brilho e caixa no termo marcado (texto = nome do \\cl)",
+    "r": "point",
+    "a": 0.1,
+    "som": "pop"
+   },
+   "riscar": {
+    "d": "risca (cancela) o termo marcado (texto = nome do \\cl)",
+    "som": "swish"
+   },
+   "resultado": {
+    "d": "emoldura o último passo e solta brilhos",
+    "r": "cheer",
+    "a": 0.3,
+    "som": "sparkle"
+   }
+  },
+  "textos": ""
+ },
+ "grafico": {
+  "titulo": "Gráfico de funções (plano cartesiano)",
+  "temas": [
+   "matemática",
+   "funções",
+   "cálculo",
+   "física"
+  ],
+  "palavras": [
+   "grafico",
+   "funcao",
+   "funcoes",
+   "parabola",
+   "reta",
+   "curva",
+   "derivada",
+   "integral",
+   "area",
+   "tangente",
+   "crescimento",
+   "exponencial",
+   "seno"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1000,
+   440
+  ],
+  "params": {
+   "funcoes": [
+    [
+     "x^2"
+    ],
+    "funções em x (ex.: 'x^2', '2*x+1', 'sin(x)', 'exp(x)'); cada `desenhar` traça a próxima"
+   ],
+   "x": [
+    [
+     -4,
+     4
+    ],
+    "faixa do eixo x"
+   ],
+   "y": [
+    [
+     -2,
+     10
+    ],
+    "faixa do eixo y"
+   ],
+   "titulo": [
+    "",
+    "título no topo"
+   ],
+   "area": [
+    [
+     0,
+     2
+    ],
+    "faixa [a, b] da área sob a curva"
+   ]
+  },
+  "acoes": {
+   "desenhar": {
+    "d": "a próxima função se desenha com o nome ao lado",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "ponto": {
+    "d": "um ponto percorre a curva mostrando (x, y)",
+    "r": "point",
+    "a": 0.2,
+    "som": "tick"
+   },
+   "area": {
+    "d": "pinta a área sob a curva entre a e b (integral)",
+    "r": "present",
+    "a": 0.3,
+    "som": "riser"
+   },
+   "tangente": {
+    "d": "a reta tangente desliza pela curva com a inclinação",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "marcar": {
+    "d": "marca o ponto x = texto com linhas e coordenadas",
+    "r": "point",
+    "a": 0.1,
+    "som": "pop"
+   }
+  },
+  "textos": ""
+ },
+ "geometria": {
+  "titulo": "Geometria (Pitágoras, círculo e π, ângulos)",
+  "temas": [
+   "matemática",
+   "geometria"
+  ],
+  "palavras": [
+   "pitagoras",
+   "triangulo",
+   "hipotenusa",
+   "catetos",
+   "circulo",
+   "circunferencia",
+   "pi",
+   "diametro",
+   "raio",
+   "angulo",
+   "angulos",
+   "graus",
+   "geometria"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1000,
+   470
+  ],
+  "params": {
+   "tipo": [
+    "pitagoras",
+    "pitagoras | circulo | angulos"
+   ],
+   "a": [
+    3,
+    "cateto a (pitagoras)"
+   ],
+   "b": [
+    4,
+    "cateto b (pitagoras)"
+   ]
+  },
+  "acoes": {
+   "construir": {
+    "d": "a figura se desenha com régua e compasso",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "quadrados": {
+    "d": "pitagoras: quadrados sobre os lados com as áreas",
+    "r": "present",
+    "a": 0.3,
+    "som": "pop"
+   },
+   "somar": {
+    "d": "pitagoras: a² + b² = c² com os números",
+    "r": "cheer",
+    "a": 0.6,
+    "som": "sparkle"
+   },
+   "diametro": {
+    "d": "circulo: desenha e mede o diâmetro",
+    "r": "point",
+    "a": 0.2,
+    "som": "tick"
+   },
+   "pi": {
+    "d": "circulo: a circunferência desenrola e cabe 3,14 diâmetros",
+    "r": "surprise",
+    "a": 1.6,
+    "som": "riser"
+   },
+   "angulos": {
+    "d": "angulos: os 3 cantos se juntam numa reta = 180°",
+    "r": "cheer",
+    "a": 1.4,
+    "som": "sparkle"
+   }
+  },
+  "textos": ""
+ },
+ "queda-livre": {
+  "titulo": "Queda livre",
+  "temas": [
+   "física",
+   "gravidade",
+   "cinemática"
+  ],
+  "palavras": [
+   "queda",
+   "cair",
+   "caiu",
+   "soltou",
+   "gravidade",
+   "aceleracao",
+   "galileu",
+   "torre",
+   "pisa",
+   "vacuo",
+   "pena",
+   "martelo"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ],
+   "torre": [
+    1000,
+    980,
+    1.9
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1150,
+   520
+  ],
+  "params": {
+   "altura": [
+    45,
+    "altura em metros (rótulos)"
+   ],
+   "g": [
+    9.8,
+    "gravidade m/s²"
+   ],
+   "objeto": [
+    "bola",
+    "bola | pedra | maca"
+   ]
+  },
+  "acoes": {
+   "soltar": {
+    "d": "o objeto cai do alto com rastro estroboscópico e a velocidade crescendo",
+    "r": "point",
+    "a": 0.3,
+    "som": "whoosh"
+   },
+   "vetor": {
+    "d": "mostra a seta da gravidade g e a velocidade",
+    "r": "point",
+    "a": 0.1,
+    "som": "pop"
+   },
+   "comparar": {
+    "d": "pena e martelo caem juntos (no vácuo)",
+    "r": "surprise",
+    "a": 1.5,
+    "som": "land"
+   },
+   "tempo": {
+    "d": "mostra o tempo de queda t = √(2h/g)",
+    "r": "present",
+    "a": 0.2,
+    "som": "tick"
+   }
+  },
+  "textos": ""
+ },
+ "lancamento": {
+  "titulo": "Lançamento oblíquo",
+  "temas": [
+   "física",
+   "cinemática",
+   "balística"
+  ],
+  "palavras": [
+   "lancamento",
+   "lancou",
+   "arremesso",
+   "trajetoria",
+   "parabola",
+   "projetil",
+   "alcance",
+   "angulo",
+   "chute",
+   "bala"
+  ],
+  "spots": {
+   "lancador": [
+    600,
+    1000,
+    2.2
+   ]
+  },
+  "start": "lancador",
+  "focus": [
+   1100,
+   520
+  ],
+  "params": {
+   "v0": [
+    20,
+    "velocidade inicial m/s"
+   ],
+   "angulo": [
+    45,
+    "ângulo em graus"
+   ],
+   "g": [
+    9.8,
+    "gravidade m/s²"
+   ]
+  },
+  "acoes": {
+   "lancar": {
+    "d": "o boneco lança a bola: trajetória parabólica tracejada",
+    "r": "kick",
+    "a": 0,
+    "som": "whoosh"
+   },
+   "vetores": {
+    "d": "setas vx (constante) e vy (diminui, inverte) acompanham a bola",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "alcance": {
+    "d": "chave sob a trajetória com o alcance R",
+    "r": "point",
+    "a": 0.2,
+    "som": "tick"
+   },
+   "altura": {
+    "d": "linha da altura máxima H",
+    "r": "point",
+    "a": 0.2,
+    "som": "tick"
+   }
+  },
+  "textos": ""
+ },
+ "pendulo": {
+  "titulo": "Pêndulo",
+  "temas": [
+   "física",
+   "oscilação",
+   "energia"
+  ],
+  "palavras": [
+   "pendulo",
+   "oscila",
+   "oscilacao",
+   "periodo",
+   "balanco",
+   "energia",
+   "cinetica",
+   "potencial",
+   "relogio"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1100,
+   420
+  ],
+  "params": {
+   "comprimento": [
+    1,
+    "comprimento em metros"
+   ],
+   "angulo": [
+    35,
+    "ângulo inicial em graus"
+   ]
+  },
+  "acoes": {
+   "soltar": {
+    "d": "o pêndulo é solto e oscila",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "energia": {
+    "d": "barras de energia potencial e cinética trocam a cada ida e volta",
+    "r": "present",
+    "a": 0.3,
+    "som": "pop"
+   },
+   "periodo": {
+    "d": "mostra o período T = 2π√(L/g) com cronômetro",
+    "r": "point",
+    "a": 0.2,
+    "som": "tick"
+   },
+   "rastro": {
+    "d": "o rastro do arco fica desenhado"
+   }
+  },
+  "textos": ""
+ },
+ "plano-inclinado": {
+  "titulo": "Plano inclinado e forças",
+  "temas": [
+   "física",
+   "dinâmica",
+   "forças",
+   "Newton"
+  ],
+  "palavras": [
+   "plano inclinado",
+   "rampa",
+   "forca",
+   "forcas",
+   "peso",
+   "normal",
+   "atrito",
+   "bloco",
+   "deslizar",
+   "newton",
+   "decompor"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1050,
+   600
+  ],
+  "params": {
+   "angulo": [
+    30,
+    "inclinação em graus"
+   ],
+   "atrito": [
+    0.2,
+    "coeficiente de atrito"
+   ]
+  },
+  "acoes": {
+   "forcas": {
+    "d": "setas do peso P, normal N e atrito aparecem no bloco",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "decompor": {
+    "d": "o peso se decompõe em P·sen θ e P·cos θ",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "deslizar": {
+    "d": "o bloco desliza acelerando, com a aceleração calculada",
+    "r": "surprise",
+    "a": 0.8,
+    "som": "whoosh"
+   }
+  },
+  "textos": ""
+ },
+ "colisao": {
+  "titulo": "Colisão de carrinhos (quantidade de movimento)",
+  "temas": [
+   "física",
+   "momento",
+   "conservação"
+  ],
+  "palavras": [
+   "colisao",
+   "choque",
+   "bateu",
+   "batida",
+   "momento",
+   "quantidade de movimento",
+   "conservacao",
+   "impacto",
+   "inercia"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1050,
+   700
+  ],
+  "params": {
+   "m1": [
+    2,
+    "massa 1 (kg)"
+   ],
+   "m2": [
+    1,
+    "massa 2 (kg)"
+   ],
+   "v1": [
+    3,
+    "velocidade 1 (m/s)"
+   ],
+   "tipo": [
+    "elastica",
+    "elastica | inelastica"
+   ]
+  },
+  "acoes": {
+   "colidir": {
+    "d": "os carrinhos se chocam; velocidades depois do choque calculadas",
+    "r": "surprise",
+    "a": 0.9,
+    "som": "hit"
+   },
+   "momento": {
+    "d": "setas p = m·v antes e depois (a soma se conserva)",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   }
+  },
+  "textos": ""
+ },
+ "ondas": {
+  "titulo": "Ondas",
+  "temas": [
+   "física",
+   "ondulatória",
+   "som",
+   "luz"
+  ],
+  "palavras": [
+   "onda",
+   "ondas",
+   "frequencia",
+   "amplitude",
+   "comprimento de onda",
+   "vibracao",
+   "som",
+   "hertz",
+   "oscila"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1050,
+   520
+  ],
+  "params": {
+   "amplitude": [
+    1,
+    "amplitude (0.3 a 2)"
+   ],
+   "frequencia": [
+    1,
+    "ondas por segundo na tela"
+   ]
+  },
+  "acoes": {
+   "onda": {
+    "d": "a onda nasce e se propaga pela corda",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "frequencia": {
+    "d": "a frequência dobra (ondas mais juntas)",
+    "r": "surprise",
+    "a": 0.4,
+    "som": "riser"
+   },
+   "amplitude": {
+    "d": "a amplitude cresce",
+    "r": "point",
+    "a": 0.3,
+    "som": "riser"
+   },
+   "comprimento": {
+    "d": "marca o comprimento de onda λ",
+    "r": "point",
+    "a": 0.1,
+    "som": "tick"
+   }
+  },
+  "textos": ""
+ },
+ "circuito": {
+  "titulo": "Circuito elétrico",
+  "temas": [
+   "física",
+   "eletricidade",
+   "Lei de Ohm"
+  ],
+  "palavras": [
+   "circuito",
+   "corrente",
+   "tensao",
+   "resistencia",
+   "ohm",
+   "pilha",
+   "bateria",
+   "lampada",
+   "eletricidade",
+   "volts",
+   "amperes",
+   "interruptor"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1050,
+   480
+  ],
+  "params": {
+   "tensao": [
+    9,
+    "tensão da bateria (V)"
+   ],
+   "resistencia": [
+    3,
+    "resistência (Ω)"
+   ]
+  },
+  "acoes": {
+   "ligar": {
+    "d": "o interruptor fecha, a corrente corre e a lâmpada acende",
+    "r": "cheer",
+    "a": 0.6,
+    "som": "zap"
+   },
+   "desligar": {
+    "d": "o interruptor abre e tudo apaga",
+    "som": "tick"
+   },
+   "medir": {
+    "d": "mostra V, R e I = V/R no circuito",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   }
+  },
+  "textos": ""
+ },
+ "optica": {
+  "titulo": "Óptica (prisma, lente, espelho)",
+  "temas": [
+   "física",
+   "luz",
+   "óptica",
+   "Newton"
+  ],
+  "palavras": [
+   "luz",
+   "prisma",
+   "lente",
+   "espelho",
+   "refracao",
+   "reflexao",
+   "arco-iris",
+   "cores",
+   "foco",
+   "raio de luz",
+   "optica"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1050,
+   480
+  ],
+  "params": {
+   "tipo": [
+    "prisma",
+    "prisma | lente | espelho"
+   ]
+  },
+  "acoes": {
+   "raio": {
+    "d": "um raio de luz branca entra",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "dispersar": {
+    "d": "prisma: a luz se abre nas cores do arco-íris",
+    "r": "surprise",
+    "a": 0.5,
+    "som": "sparkle"
+   },
+   "focar": {
+    "d": "lente: os raios convergem no foco",
+    "r": "point",
+    "a": 0.4,
+    "som": "pop"
+   },
+   "refletir": {
+    "d": "espelho: o raio reflete com ângulos iguais",
+    "r": "point",
+    "a": 0.4,
+    "som": "pop"
+   }
+  },
+  "textos": ""
+ },
+ "tabela-periodica": {
+  "titulo": "Tabela periódica",
+  "temas": [
+   "química",
+   "elementos"
+  ],
+  "palavras": [
+   "tabela periodica",
+   "elemento",
+   "elementos",
+   "metal",
+   "metais",
+   "gases nobres",
+   "halogenios",
+   "mendeleiev",
+   "numero atomico",
+   "hidrogenio",
+   "oxigenio",
+   "carbono",
+   "ouro",
+   "ferro"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1010,
+    2.0
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1000,
+   440
+  ],
+  "acoes": {
+   "destacar": {
+    "d": "o elemento (texto = símbolo, ex. 'Au') salta com o cartão: número, nome e massa",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "grupo": {
+    "d": "acende uma família (texto: alcalinos, alcalino-terrosos, transicao, halogenios, gases nobres, lantanideos, actinideos, nao metais, semimetais, outros metais)",
+    "r": "point",
+    "a": 0.2,
+    "som": "sparkle"
+   }
+  },
+  "textos": ""
+ },
+ "atomo-bohr": {
+  "titulo": "Átomo de Bohr (camadas)",
+  "temas": [
+   "química",
+   "física",
+   "átomo",
+   "elétrons"
+  ],
+  "palavras": [
+   "eletron",
+   "eletrons",
+   "camada",
+   "camadas",
+   "nucleo",
+   "proton",
+   "protons",
+   "neutron",
+   "ion",
+   "bohr",
+   "foton"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1100,
+   460
+  ],
+  "params": {
+   "elemento": [
+    "C",
+    "símbolo do elemento (até Z = 36)"
+   ]
+  },
+  "acoes": {
+   "camadas": {
+    "d": "as camadas aparecem e os elétrons entram um a um",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "saltar": {
+    "d": "um elétron salta de camada e volta soltando um fóton",
+    "r": "surprise",
+    "a": 0.9,
+    "som": "zap"
+   },
+   "ion": {
+    "d": "um elétron escapa: vira íon (+)",
+    "r": "shrug",
+    "a": 0.8,
+    "som": "poof"
+   }
+  },
+  "textos": ""
+ },
+ "molecula": {
+  "titulo": "Molécula (bolas e varetas)",
+  "temas": [
+   "química",
+   "ligações"
+  ],
+  "palavras": [
+   "molecula",
+   "moleculas",
+   "ligacao",
+   "ligacoes",
+   "agua",
+   "metano",
+   "gas carbonico",
+   "amonia",
+   "etanol",
+   "benzeno",
+   "covalente"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1100,
+   460
+  ],
+  "params": {
+   "formula": [
+    "H2O",
+    "H2O, CO2, CH4, O2, N2, H2, NH3, HCl, NaCl, C2H6O, C6H6, O3"
+   ]
+  },
+  "acoes": {
+   "montar": {
+    "d": "os átomos voam e as ligações se formam",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "ligacoes": {
+    "d": "as ligações acendem com os pares de elétrons",
+    "r": "point",
+    "a": 0.2,
+    "som": "sparkle"
+   },
+   "girar": {
+    "d": "a molécula gira em 3D",
+    "som": "whoosh"
+   },
+   "rotular": {
+    "d": "nomes dos átomos e a fórmula",
+    "r": "present",
+    "a": 0.2,
+    "som": "tick"
+   }
+  },
+  "textos": ""
+ },
+ "reacao": {
+  "titulo": "Reação química (balanceamento)",
+  "temas": [
+   "química",
+   "reações",
+   "estequiometria"
+  ],
+  "palavras": [
+   "reacao",
+   "reagentes",
+   "produtos",
+   "balancear",
+   "balanceamento",
+   "combustao",
+   "queima",
+   "lavoisier",
+   "nada se cria",
+   "estequiometria"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1000,
+   480
+  ],
+  "params": {
+   "equacao": [
+    "2 H2 + O2 -> 2 H2O",
+    "equação com coeficientes (ex.: 'CH4 + 2 O2 -> CO2 + 2 H2O')"
+   ]
+  },
+  "acoes": {
+   "equacao": {
+    "d": "a equação aparece no topo",
+    "r": "point",
+    "a": 0.1,
+    "som": "swish"
+   },
+   "reagir": {
+    "d": "os átomos se soltam dos reagentes e se rearranjam nos produtos",
+    "r": "surprise",
+    "a": 1.2,
+    "som": "boom"
+   },
+   "balancear": {
+    "d": "contagem de átomos dos dois lados com ✓ (nada se perde)",
+    "r": "cheer",
+    "a": 0.6,
+    "som": "sparkle"
+   }
+  },
+  "textos": ""
+ },
+ "estados": {
+  "titulo": "Estados da matéria (partículas)",
+  "temas": [
+   "química",
+   "física",
+   "temperatura"
+  ],
+  "palavras": [
+   "solido",
+   "liquido",
+   "gasoso",
+   "gas",
+   "estado",
+   "estados",
+   "derreter",
+   "ferver",
+   "evaporar",
+   "congelar",
+   "temperatura",
+   "particulas",
+   "fusao",
+   "ebulicao"
+  ],
+  "spots": {
+   "frente": [
+    600,
+    1000,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   1050,
+   500
+  ],
+  "params": {
+   "substancia": [
+    "água",
+    "nome mostrado"
+   ],
+   "inicio": [
+    "solido",
+    "solido | liquido | gas"
+   ]
+  },
+  "acoes": {
+   "aquecer": {
+    "d": "o termômetro sobe e as partículas passam ao próximo estado",
+    "r": "point",
+    "a": 0.3,
+    "som": "riser"
+   },
+   "resfriar": {
+    "d": "o termômetro desce e as partículas voltam ao estado anterior",
+    "r": "point",
+    "a": 0.3,
+    "som": "tick"
+   },
+   "agitar": {
+    "d": "as partículas vibram mais (energia cinética)"
+   }
+  },
+  "textos": ""
+ },
+ "canal-romano": {
+  "titulo": "Canal de aqueduto",
+  "temas": [
+   "Roma",
+   "engenharia",
+   "gravidade"
+  ],
+  "palavras": [
+   "aqueduto",
+   "aquedutos",
+   "canal",
+   "gravidade",
+   "inclinação"
+  ],
+  "spots": {
+   "margem": [
+    690,
+    975,
+    2.25
+   ]
+  },
+  "start": "margem",
+  "focus": [
+   1040,
+   560
+  ],
+  "acoes": {
+   "fluir": {
+    "d": "a água preenche a canaleta inclinada e setas mostram o fluxo descendo",
+    "r": "point",
+    "a": 0.1,
+    "som": "swish"
+   }
+  },
+  "textos": ""
+ }
 }

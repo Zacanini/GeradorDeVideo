@@ -19,3 +19,7 @@
   stroke-width: 4px;
   stroke-linejoin: round;
 }
+/* fórmulas (KaTeX) dentro dos cenários: cada termo vira bloco para poder subir, brilhar e ser riscado */
+.settex .katex { font-size: 1em; }
+.settex .katex-html .base > * { display: inline-block; }
+.settex [class*="cl-"] { display: inline-block; border-radius: 10px; padding: 0 4px; }
