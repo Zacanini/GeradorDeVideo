@@ -78,5 +78,19 @@
    "#reflexao"
   ],
   "descricao": "O Palito Pensador pergunta: {tema}. #filosofiacompalito"
- }
+ },
+ "amostra": [
+  [
+   "curious",
+   "Pensa comigo."
+  ],
+  [
+   "serious",
+   "Se você soubesse que a sua descoberta pode acabar com uma guerra, e também com cem mil vidas, você publicaria?"
+  ],
+  [
+   "neutral",
+   "Os cientistas de mil novecentos e quarenta e cinco tiveram que responder isso. E não existe resposta confortável."
+  ]
+ ]
 }

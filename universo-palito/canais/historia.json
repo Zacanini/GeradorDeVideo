@@ -84,5 +84,19 @@
    "#curiosidadeshistoricas"
   ],
   "descricao": "O Palito Viajante do Tempo vai até {tema}. Fontes na descrição. #históriacompalito"
- }
+ },
+ "amostra": [
+  [
+   "serious",
+   "Ajusta o relógio: seis de agosto de mil novecentos e quarenta e cinco. Hiroshima, oito e quinze da manhã."
+  ],
+  [
+   "neutral",
+   "Bondes cheios, crianças a caminho da escola. Lá em cima, um avião solitário."
+  ],
+  [
+   "tense",
+   "Ninguém aqui sabe que o mundo está prestes a mudar para sempre."
+  ]
+ ]
 }

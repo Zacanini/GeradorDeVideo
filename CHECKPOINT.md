@@ -27,7 +27,12 @@
     apontam para ela. ADR 061.
   - 133 testes passando. Imagem dos 5 Palitos enviada ao usuário (`.tmp/universo/personas_v1.jpg`; página de teste em
     `.tmp/personas_inline.html`).
-- **Próximo passo exato:** mostrar ao usuário e, com o ok dele:
+- **Ajustes de 2026-11-24:**
+  - jaleco v2 do Cientista (abas abertas, gola, bolso e mangas; óculos na testa), aprovado pelo usuário;
+  - teste de vozes: `studio voices personas`, que fala a `amostra` de cada ficha (abertura da bomba atômica) com voz,
+    velocidade, clima e pausa da persona. Áudios em `projects/teste-vozes-personas/previews/vozes/`; cópias com imagem
+    em `.tmp/universo/voz_*.mp4`, enviadas ao usuário. **Aguardando o retorno dele sobre as vozes.**
+- **Próximo passo exato (antes do teste de vozes):** mostrar ao usuário e, com o ok dele:
   - teste de vozes das 5 personas (`studio voices`, curto);
   - primeiro vídeo-piloto com canal; sugestão: um vertical de Ciência com o Palito Cientista usando os cenários de
     física.

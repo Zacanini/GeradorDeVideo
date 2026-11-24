@@ -95,5 +95,15 @@
    "#curiosidades"
   ],
   "descricao": "O Palito Cientista testa {tema}. Fontes na descrição. #ciênciacompalito"
- }
+ },
+ "amostra": [
+  [
+   "curious",
+   "Hipótese do dia: um pedacinho de matéria menor que uma bola de tênis pode liberar energia para destruir uma cidade."
+  ],
+  [
+   "excited",
+   "Parece exagero? Então vamos abrir um átomo e ver o que tem lá dentro!"
+  ]
+ ]
 }

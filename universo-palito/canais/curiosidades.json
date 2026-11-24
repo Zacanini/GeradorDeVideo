@@ -74,5 +74,19 @@
    "#vocesabia"
   ],
   "descricao": "O Palito Investigador abre o caso: {tema}. #curiosidadescompalito"
- }
+ },
+ "amostra": [
+  [
+   "excited",
+   "Caso aberto: em Hiroshima, a um quilômetro e meio de onde a bomba explodiu, algumas árvores sobreviveram."
+  ],
+  [
+   "curious",
+   "E estão vivas até hoje. Como?!"
+  ],
+  [
+   "excited",
+   "Pista número um: as raízes."
+  ]
+ ]
 }

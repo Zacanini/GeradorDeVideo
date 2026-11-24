@@ -75,5 +75,19 @@
    "#inteligenciaartificial"
   ],
   "descricao": "O Palito Geek desmonta {tema}. #tecnologiacompalito"
- }
+ },
+ "amostra": [
+  [
+   "happy",
+   "Atualização disponível: mil novecentos e quarenta e dois."
+  ],
+  [
+   "excited",
+   "Um grupo secreto de cientistas recebe uma missão impossível: transformar uma equação num objeto."
+  ],
+  [
+   "happy",
+   "Na prática, isso exigiu fábricas do tamanho de cidades. Bora ver como."
+  ]
+ ]
 }

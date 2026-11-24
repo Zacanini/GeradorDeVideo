@@ -132,6 +132,9 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("slug")
     q.add_argument("--text", default=None)
     q.add_argument("--voices", default=None, help="lista motor:voz separada por vírgula (ex.: kokoro:pm_alex,kokoro:pf_dora)")
+    q = vsub.add_parser("personas", help="Universo Palito: a amostra de cada canal na voz, velocidade, clima e pausa da persona")
+    q.add_argument("--slug", default="teste-vozes-personas")
+    q.add_argument("--canais", default="", help="só estes canais (vírgula); vazio = todos")
 
     p = sub.add_parser("images", help="Imagens do Wikimedia Commons com licença livre registrada.")
     isub = p.add_subparsers(dest="images_cmd", required=True)
@@ -301,10 +304,13 @@ def main(argv: list[str] | None = None) -> int:
 
             _emit(storyboard(args.slug, chapter=args.chapter))
         elif args.command == "voices":
-            from studio.voices import DEFAULT_TEXT, voice_test
+            from studio.voices import DEFAULT_TEXT, persona_test, voice_test
 
-            _emit(voice_test(args.slug, text=args.text or DEFAULT_TEXT,
-                             voices=args.voices.split(",") if args.voices else None))
+            if args.voices_cmd == "personas":
+                _emit(persona_test(args.slug, [c for c in args.canais.split(",") if c] or None))
+            else:
+                _emit(voice_test(args.slug, text=args.text or DEFAULT_TEXT,
+                                 voices=args.voices.split(",") if args.voices else None))
         elif args.command == "geo":
             from studio import geo
 

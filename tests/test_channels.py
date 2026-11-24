@@ -62,3 +62,10 @@ def test_accessories_known_by_python_are_drawn_by_guide():
     js = (TEMPLATES / "shared" / "guide.js").read_text(encoding="utf-8")
     for a in channels.ACCESSORIES:
         assert f'"{a}"' in js, a
+
+
+def test_every_channel_has_a_voice_sample_with_known_moods():
+    moods = {"neutral", "happy", "excited", "curious", "tense", "serious", "sad"}
+    for k, c in channels.channels().items():
+        assert c.get("amostra"), k
+        assert all(m in moods and len(t) > 5 for m, t in c["amostra"]), k
