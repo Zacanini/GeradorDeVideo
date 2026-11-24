@@ -29,3 +29,16 @@ Registre em `plan/revisao-visual.md` a versão inspecionada, a cobertura da revi
 Quando a tarefa inclui lapidação, corrija no plano, reaproveite a mídia autorizada e reveja as batidas alteradas antes de entregar. Siga `AGENTS.md` para alterações, rede e renders. Quando a prévia já foi aprovada, registre novos achados e leve mudanças editoriais ao usuário antes de aplicá-las à versão aprovada.
 
 Exemplo. A urna de Marajó sustenta a frase sobre cerâmica. Se o mesmo quadro continuar durante a fala sobre plantar e pescar, dê a essas ações uma ilustração própria e reserve a urna para a batida sobre a cerâmica.
+
+## Armadilhas já vistas nos vídeos do Universo Palito (2026-11-24)
+- **Cenário de outra cultura não serve.** Um castelo medieval europeu para o palácio de um sultão em Zanzibar engana o
+  espectador. Prefira foto do lugar, um cenário neutro (campo de batalha, mapa) ou só texto.
+- **O cenário não pode afirmar o que a fala não diz.** "Água a 40 °C" com o rótulo "GASOSO" está errado. Confira os
+  rótulos automáticos dos cenários de ciência (estado, contas, unidades).
+- **Texto padrão de cenário escapa.** A placa da pirâmide mostrava "3.000 a.C.", que era texto de demonstração. Dê
+  `text` às ações que exibem texto.
+- **Gesto com símbolo cobre legenda e título.** Os gestos `shrug` (?), `think` (???) e `surprise` (!) soltam um símbolo
+  acima da cabeça. Perto de foto ou legenda, use `point` ou `wave`.
+- **Cena de foto fala devagar.** Com o Pensador, uma foto aguenta uma frase só. Divida a cena ou dê `say` à segunda
+  frase.
+

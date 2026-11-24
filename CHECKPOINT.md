@@ -52,6 +52,19 @@
   - Prévia v2 aprovada. **FINAL renderizado (2026-11-24):** `output/ciencia-pena-martelo.mp4` (1080×1920, 30 fps,
     53 s, QC ok), com `.srt`, créditos e folha de contato. Cópia leve `output/ciencia-pena-martelo_remoto.mp4`
     enviada. **O primeiro vídeo do Universo Palito está concluído.**
+- **Lote de 4 vídeos, um por persona (2026-11-24)** — prévias enviadas, **aguardando o retorno do usuário; finais
+  só com o ok dele.** Temas escolhidos por ele ("vai com as estrelas"):
+  - `historia-guerra-38-minutos` (Viajante, Zanzibar 1896, 64 s);
+  - `filosofia-navio-de-teseu` (Pensador, 71 s);
+  - `curiosidades-lago-natron` (Investigador, 51 s);
+  - `tecnologia-teclado-qwerty` (Geek, 50 s).
+
+  Todas passaram no storyboard, no sync sem alertas e no QC. Cópias em `previews/<slug>_previa_remota.mp4`.
+- **Correções no sistema durante o lote:**
+  - broll: continentes como lugares; impérios e reinos não são pessoas;
+  - balança, mapa do tesouro e contador do relógio cabem no vertical;
+  - margem do boneco no vertical em x 660..1260;
+  - lições em `revisao-visual` e `studio-ops`.
 - **Histórico (antes do teste de vozes):** mostrar ao usuário e, com o ok dele:
   - teste de vozes das 5 personas (`studio voices`, curto);
   - primeiro vídeo-piloto com canal; sugestão: um vertical de Ciência com o Palito Cientista usando os cenários de

@@ -500,6 +500,17 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
   `face_clear_of_text`. Se falhar, encurte o título/legenda ou ajuste o corte; não desligue o check.
 - Pedidos do usuário como "estilo karaoke", "sem recorte no rosto", "cor da marca X" viram esses campos.
 
+## Lições técnicas dos vídeos de 2026-11-24
+- **Palavra estrangeira:** o Kokoro pronuncia mal ("typewriter") e o Whisper não a acha para o `at`. Não fale a
+  palavra; mostre-a com `say`.
+- **Números falados viram algarismos na transcrição:** ancore `at` na palavra vizinha. Vale também para as letras
+  soltas ("Q, W, E").
+- **Relógio (`relogio`):** `girar` só mostra o contador com intervalo no `text` ("1800 → 1896").
+- **Mapa no vertical:** cada lugar citado na frase vira alfinete (`places` + `pins`). Senão o sync acusa "fala fora do
+  mapa". Continentes já são reconhecidos como lugar.
+- **Imagens do Commons:** `studio images get/fetch` pedem miniaturas em tamanho padrão (o original dá 429). Retratos
+  pequenos (menos de 500 px) chegam com 330 px e ficam borrados; prefira versões maiores.
+
 ## Regras de economia de tokens
 
 - Nunca leia `transcript.json`, `.wav`, `.mp4` ou logs inteiros. Use `transcript.txt`, `status` e o final dos logs.
