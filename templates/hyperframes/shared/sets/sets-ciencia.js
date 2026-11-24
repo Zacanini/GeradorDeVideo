@@ -234,7 +234,8 @@
       const nums = (e.text || "").match(/\d+/g);
       if (!nums || nums.length < 2) return;
       const a = +nums[0], b = +nums[1];
-      const box = k.svg(k.front, `<g><rect x="${C[0] - 190}" y="${C[1] + RR + 50}" width="380" height="110" rx="14" fill="#1e1b26" opacity="0.88"/><text class="cnt" x="${C[0]}" y="${C[1] + RR + 130}" font-size="84" text-anchor="middle" font-family="Georgia, serif" font-weight="700" fill="#ffe27a">${a}</text></g>`);
+      const BY = k.view.W < k.view.H ? C[1] + 70 : C[1] + RR + 50;   // vertical: dentro do mostrador (embaixo passa a legenda)
+      const box = k.svg(k.front, `<g><rect x="${C[0] - 190}" y="${BY}" width="380" height="110" rx="14" fill="#1e1b26" opacity="0.88"/><text class="cnt" x="${C[0]}" y="${BY + 80}" font-size="84" text-anchor="middle" font-family="Georgia, serif" font-weight="700" fill="#ffe27a">${a}</text></g>`);
       const tx = box.querySelector(".cnt");
       k.show(box, t, 0.3);
       k.frame((tt) => { const u = Math.max(0, Math.min(1, (tt - t) / 2.6)); tx.textContent = String(Math.round(a + (b - a) * (1 - Math.pow(1 - u, 2)))); });
@@ -291,7 +292,7 @@
     bg(k, "#f2e8d4", "#ddcdae", k.s.id + "-w");
     k.svg(k.back, [300, 700, 1500, 1800].map((x) => `<rect x="${x - 40}" y="120" width="80" height="740" fill="#e9dcc2" ${ink(3)}/><rect x="${x - 56}" y="100" width="112" height="30" fill="#e2d2b2" ${ink(3)}/>`).join("") + `<rect x="-300" y="60" width="2520" height="40" fill="#c9b48a" ${ink(3)}/>`);
     floor(k, 860, "#6b4a33", "#5a3c28");
-    const C = [1150, 330], L = 330;
+    const V = k.view.W < k.view.H, C = V ? [990, 330] : [1150, 330], L = V ? 270 : 330;   // vertical: faixa x 510..1410
     k.svg(k.mid, `<path d="M${C[0]},${C[1]} L${C[0]},820" ${ink(10)} stroke="#b08a3a"/><path d="M${C[0] - 120},860 Q${C[0]},780 ${C[0] + 120},860 Z" fill="#c9a24a" ${ink(4)}/><circle cx="${C[0]}" cy="${C[1] - 20}" r="22" fill="#e8c34a" ${ink(4)}/>`);
     const beam = k.svg(k.mid, `<g><path d="M${C[0] - L},${C[1]} L${C[0] + L},${C[1]}" ${ink(12)} stroke="#c9a24a"/><path d="M${C[0] - L},${C[1]} L${C[0] + L},${C[1]}" stroke="#e8c34a" stroke-width="6" stroke-linecap="round"/></g>`);
     const pan = (lbl) => k.svg(k.mid, `<g><path d="M-90,200 L0,0 L90,200" fill="none" stroke="#8a6a2a" stroke-width="4"/><path d="M-120,200 Q0,270 120,200 Z" fill="#e8c34a" ${ink(4)}/>${lbl ? `<rect x="-110" y="120" width="220" height="70" rx="10" fill="#fff" ${ink(3)}/>${D.text(0, 170, 46, lbl, { fill: "#1e1b26" })}` : ""}</g>`);

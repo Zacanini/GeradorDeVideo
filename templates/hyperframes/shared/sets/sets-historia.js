@@ -304,20 +304,20 @@
     k.sky(["#5a3a2a", "#4a2f22"], "#5a3826", 900);
     grad(k, k.back, k.s.id + "-w", "#6a4630", "#4a2f22");
     k.svg(k.back, Array.from({ length: 12 }, (_, i) => `<path d="M-200,${i * 80} L2120,${i * 80}" stroke="#5a3826" stroke-width="4" opacity="0.6"/>`).join(""));
-    const M = [620, 110, 1660, 780], id = k.s.id;
+    const M = [620, 110, 1660, 780], id = k.s.id, SX = k.view.W < k.view.H ? -140 : 0, CX = SX ? 1330 : 1520;
     k.svg(k.mid, `<path d="M${M[0]},${M[1] + 20} Q${M[0] + 40},${M[1] - 10} ${(M[0] + M[2]) / 2},${M[1] + 6} Q${M[2] - 40},${M[1] - 14} ${M[2]},${M[1] + 16} L${M[2] - 10},${M[3]} Q${(M[0] + M[2]) / 2},${M[3] + 20} ${M[0] + 6},${M[3] - 6} Z" fill="#ecd9a8" ${ink(5)}/>` +
       `<path d="${D.blob(880, 380, 170, 14, 41, 0.3)}" fill="#cfe0a0" ${ink(3)}/><path d="${D.blob(1380, 520, 150, 13, 42, 0.32)}" fill="#cfe0a0" ${ink(3)}/>` +
       [[820, 340], [900, 400], [960, 330]].map(([x, y]) => `<path d="M${x - 26},${y + 20} L${x},${y - 20} L${x + 26},${y + 20}" fill="#b8a070" ${ink(3)}/>`).join("") +
       [[1330, 500], [1400, 560]].map(([x, y]) => D.pine(x, y + 30, 0.35, "#5a8a4a")).join("") +
       `<path d="M1100,300 q30,-10 60,0 q30,10 60,0 M1080,640 q30,-10 60,0 q30,10 60,0" stroke="#6a8ab0" stroke-width="3" fill="none"/>` +
-      `<g transform="translate(1520,250)"><circle r="56" fill="none" ${ink(3)}/><path d="M0,-70 L12,0 L0,70 L-12,0Z" fill="#b8402f" ${ink(2)}/><path d="M-70,0 L0,12 L70,0 L0,-12Z" fill="#3a3440" ${ink(2)}/>${D.text(0, -78, 30, "N", { fill: "#1e1b26", font: "Georgia, serif" })}</g>` +
+      `<g transform="translate(${CX},250)"><circle r="56" fill="none" ${ink(3)}/><path d="M0,-70 L12,0 L0,70 L-12,0Z" fill="#b8402f" ${ink(2)}/><path d="M-70,0 L0,12 L70,0 L0,-12Z" fill="#3a3440" ${ink(2)}/>${D.text(0, -78, 30, "N", { fill: "#1e1b26", font: "Georgia, serif" })}</g>` +
       [[640, 120], [1640, 120], [640, 770], [1640, 770]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#c9a24a" ${ink(2)}/>`).join(""));
     const pathD = `M800,470 C900,560 1000,600 1100,560 S1260,420 1330,480 S1400,560 1420,560`;
-    const route = k.svg(k.mid, `<g><defs><mask id="${id}-rm" maskUnits="userSpaceOnUse"><path class="rv" d="${pathD}" stroke="#fff" stroke-width="20" fill="none"/></mask></defs><path d="${pathD}" stroke="#b8402f" stroke-width="7" stroke-dasharray="18 14" fill="none" stroke-linecap="round" mask="url(#${id}-rm)"/></g>`);
+    const route = k.svg(k.mid, `<g transform="translate(${SX},0)"><defs><mask id="${id}-rm" maskUnits="userSpaceOnUse"><path class="rv" d="${pathD}" stroke="#fff" stroke-width="20" fill="none"/></mask></defs><path d="${pathD}" stroke="#b8402f" stroke-width="7" stroke-dasharray="18 14" fill="none" stroke-linecap="round" mask="url(#${id}-rm)"/></g>`);
     const rv = route.querySelector(".rv");
     if (k.has("rota")) k.on("rota", (t) => k.draw(rv, t, 2, "power1.inOut")); else rv.style.opacity = 0;
     k.on("x", (t, e) => {
-      const g = k.svg(k.mid, `<g><path class="a" d="M1395,535 L1445,585" stroke="#c8202f" stroke-width="14" stroke-linecap="round"/><path class="b" d="M1445,535 L1395,585" stroke="#c8202f" stroke-width="14" stroke-linecap="round"/>${e.text ? D.text(1420, 650, 48, e.text, { fill: "#8a1a1a" }) : ""}</g>`);
+      const g = k.svg(k.mid, `<g transform="translate(${SX},0)"><path class="a" d="M1395,535 L1445,585" stroke="#c8202f" stroke-width="14" stroke-linecap="round"/><path class="b" d="M1445,535 L1395,585" stroke="#c8202f" stroke-width="14" stroke-linecap="round"/>${e.text ? D.text(1420, 650, 48, e.text, { fill: "#8a1a1a" }) : ""}</g>`);
       k.draw(g.querySelector(".a"), t, 0.2); k.draw(g.querySelector(".b"), t + 0.22, 0.2);
       if (e.text) k.show(g.querySelector("text"), t + 0.4);
     });

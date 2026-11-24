@@ -21,6 +21,8 @@ from studio.project import Project, write_json
 
 # exônimos PT -> nome no Natural Earth, ou "@lat,lon" para lugares antigos/pequenos que não estão lá
 EXONYMS = {
+    "africa": "@2,20", "europa": "@50,15", "asia": "@35,90", "oceania": "@-25,135", "antartida": "@-80,0",
+    "america do sul": "@-15,-60", "america do norte": "@45,-100", "america latina": "@-10,-65",
     "londres": "London", "roma": "Rome", "atenas": "Athens", "lisboa": "Lisbon", "madri": "Madrid", "moscou": "Moscow",
     "pequim": "Beijing", "toquio": "Tokyo", "cairo": "Cairo", "jerusalem": "Jerusalem", "constantinopla": "Istanbul",
     "istambul": "Istanbul", "bizancio": "Istanbul", "veneza": "Venice", "florenca": "Florence", "napoles": "Naples",
@@ -46,7 +48,7 @@ STOP = {"mas", "e", "o", "a", "os", "as", "em", "era", "ate", "no", "na", "de", 
         "atlantico", "pacifico", "independencia", "republica", "cortes"}
 PLACE_QUALIFIERS = {"antiga", "antigo", "medieval", "moderna", "moderno", "imperial", "central", "oriental",
                     "ocidental", "colonial", "classica", "classico"}
-THINGS = {"casa", "abadia", "igreja", "palacio", "torre", "universidade", "college", "catedral", "museu", "ponte",
+THINGS = {"imperio", "reino", "republica", "dinastia", "marinha", "exercito", "coroa", "sultanato", "casa", "abadia", "igreja", "palacio", "torre", "universidade", "college", "catedral", "museu", "ponte",
           "batalha", "guerra", "tratado", "revolucao", "trinity", "academia", "sociedade", "banco", "companhia"}
 YEAR = re.compile(r"\b(?:(\d{1,4})\s*(a\.?\s?C\.?|d\.?\s?C\.?)|(1\d{3}|20\d{2}))\b")
 CENTURY = re.compile(r"\bséculo\s+([IVXLC]+)\b", re.I)

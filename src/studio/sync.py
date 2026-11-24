@@ -233,8 +233,8 @@ def people_alerts(script, gazetteer: dict | None = None) -> list[dict]:
     first, covered = {}, set()
     for sc in p["scenes"]:
         for s in sc["sugestoes"]:
-            if s["tipo"] != "foto (shot)":
-                continue
+            if s["tipo"] != "foto (shot)" or not s["consulta"].endswith(" portrait painting"):
+                continue   # só pessoas (impérios, batalhas, igrejas... são coisas: sugestão no broll, não alerta)
             name = s["consulta"].rsplit(" portrait painting", 1)[0].rsplit(" engraving", 1)[0]
             first.setdefault(name, sc["scene"])
             if s["coberto"]:
