@@ -501,6 +501,10 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
 - Pedidos do usuário como "estilo karaoke", "sem recorte no rosto", "cor da marca X" viram esses campos.
 
 ## Lições técnicas dos vídeos de 2026-11-24
+- **Entonação (Kokoro não tem emoção):** `Script.intonation` (a ficha preenche com `voz.entonacao`) dá a cada frase
+  um tom em semitons pelo clima e pela pontuação (FFmpeg `rubberband`, formantes preservados). O clima `playful`
+  marca piadas. Com `intonation` 0 a voz é a de antes (cache igual).
+- **Legenda desvia dos textos do cenário** (contadores, placas em `#setfronts`), além do boneco e das chamadas.
 - **Palavra estrangeira:** o Kokoro pronuncia mal ("typewriter") e o Whisper não a acha para o `at`. Não fale a
   palavra; mostre-a com `say`.
 - **Números falados viram algarismos na transcrição:** ancore `at` na palavra vizinha. Vale também para as letras
