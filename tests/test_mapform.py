@@ -1,4 +1,8 @@
+import html
+import json
+import re
 import struct
+import subprocess
 
 import pytest
 
@@ -66,6 +70,61 @@ def test_frame_projection():
     assert fr.xy(0, 50) == (0, 0)
     x, y = fr.xy(10, 30)
     assert y == pytest.approx(2000) and x == pytest.approx(10 * fr.k * 100)
+
+
+def test_crop_native_uses_one_pixel_grid_across_the_equator(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+
+    monkeypatch.setattr(geo, "GEO_DIR", tmp_path)
+    monkeypatch.setattr(geo, "TILES", {"B1": (0, 1), "B2": (0, 0)})
+    monkeypatch.setattr(geo, "TILE_DEG", 1)
+    monkeypatch.setattr(geo, "PX_PER_DEG", 10)
+    for tile, color in (("B1", 40), ("B2", 120)):
+        assert cv2.imwrite(str(tmp_path / geo.tile_name(tile)), np.full((10, 10, 3), color, dtype=np.uint8))
+
+    result = geo._crop_native((0.2, -0.26, 0.8, 0.26))
+    assert result.shape == (6, 6, 3)
+    assert np.all(result[:3] == 40) and np.all(result[3:] == 120)
+
+    reduced = geo._crop_native((0.2, -0.4, 0.8, 0.4), reduction=2)
+    assert reduced.shape == (4, 3, 3)
+    assert np.all(reduced[:2] == 40) and np.all(reduced[2:] == 120)
+
+
+@pytest.mark.parametrize("token,count", [("troops", 5), ("fleet", 3), ("cavalry", 4)])
+def test_embedded_map_keeps_formation_visible_and_moving_without_finale(tmp_path, token, count):
+    from studio.finish import _chrome
+
+    comp = mapform.prepare_composition(mapform.TEMPLATE, tmp_path / "map")
+    mapform._write(comp, {
+        "duration": 5, "module": True, "vehicle": "none", "guide": False, "finale": [],
+        "map": {"w": 2500, "h": 4000, "low": 1, "kmpx": 1}, "outlines": {},
+        "scenes": [{"id": "route", "start": 0, "dur": 5, "pins": [], "look": [], "link": [],
+                    "route": [[650, 1250], [1850, 2700]], "route_t": [0.5, 4],
+                    "token": token, "token_count": count}],
+    })
+    index = comp / "index.html"
+    probe = """
+<script>
+const probes = [1.6, 2.5, 3.7].map((t) => {
+  window.__timelines.main.seek(t, false);
+  const tokens = [...document.querySelectorAll('.tok')];
+  return {x: tokens[0].getBoundingClientRect().x,
+          visible: tokens.filter((token) => +getComputedStyle(token).opacity > 0.9).length};
+});
+const result = document.createElement('pre');
+result.id = 'motion';
+result.textContent = JSON.stringify(probes);
+document.body.append(result);
+</script>
+"""
+    index.write_text(index.read_text(encoding="utf-8").replace("</body>", probe + "</body>"), encoding="utf-8")
+    output = subprocess.check_output([_chrome(), "--no-sandbox", "--disable-gpu", "--dump-dom",
+                                      "--window-size=1080,1920", index.as_uri()], text=True)
+    early, middle, late = json.loads(html.unescape(re.search(r'<pre id="motion">(.*?)</pre>', output)[1]))
+    assert early["visible"] >= 1 and late["visible"] == count
+    assert early["x"] < middle["x"] < late["x"]
 
 
 def test_read_shapes_minimal(tmp_path, monkeypatch):

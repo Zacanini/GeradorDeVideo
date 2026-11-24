@@ -162,7 +162,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--force", action="store_true")
-    p.add_argument("--preview", action="store_true", help="prévia rápida: draft a 15 fps em previews/<slug>_previa.mp4")
+    p.add_argument("--preview", action="store_true",
+                   help="prévia rápida de vertical/wide: draft a 15 fps em previews/<slug>_previa.mp4")
 
     p = sub.add_parser("compare", help="Vídeo antes/depois lado a lado de cada clip renderizado.")
     p.add_argument("slug")

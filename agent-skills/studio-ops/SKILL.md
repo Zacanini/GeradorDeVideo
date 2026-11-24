@@ -17,7 +17,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160] [--mode short-polish]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
 | `.\studio study <slug>` | Estuda o estilo de um vídeo de referência (baixe com `fetch --rights test-only`; transcreva antes para ter a fala): cortes/min, duração dos planos, paleta, ritmo da fala; grades de quadros em `previews/study_NN.png` | ~10 min para 20 min de vídeo (decodificação) |
 | `.\studio sets` / `sets gallery [--names a,b]` | Catálogo dos cenários desenhados (ações, pontos do boneco) / renderiza a galeria de conferência (`library/sets-gallery/galeria.mp4` + `galeria.png`) | instantâneo / ~10 min os 30 |
-| `.\studio sync <slug>` | Sincronia fala × visual: frase por frase o que entra na tela, alertas (frase sem visual, fala fora do mapa, palavra não achada) → `plan/sync.md`; também sai no storyboard | segundos |
+| `.\studio sync <slug>` | Sincronia fala × visual: frase por frase o que entra na tela, alertas de repetição, rotas e gatilhos → `plan/sync.md`; também sai no storyboard | segundos |
 | `.\studio broll <slug>` | Planejador de B-roll: lugares (com lat/lon, propõe mapa `geo`), datas, números e pessoas da narração → `plan/broll.json` + pendências por cena | segundos |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
@@ -32,6 +32,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
 | `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
 | `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |
+| `.\studio produce <slug> --preview` | Prévia vertical/wide em draft a 15 fps → `previews/<slug>_previa.mp4` e `qc_preview.json` | varia com o roteiro |
 | `.\studio geo pull [--tiles B1,C1]` | Mapa de satélite NASA (500 m/px, blocos de 90°) + Natural Earth em `/models/geo` | rede: ~400 MB (já baixado: globo inteiro) |
 | `.\studio compare <slug> [--clip id]` | Vídeo antes/depois lado a lado → `output/<clip>_antes_depois.mp4` | ~10 s por clip |
 | `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
@@ -73,6 +74,8 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 5. `.\studio compare <slug>` para mostrar o antes/depois ao usuário.
 
 ## Fluxo brief-to-video (vídeo do zero, Fase 3)
+
+Nos shorts sociais, use `agent-skills/engajamento-shorts/SKILL.md` para casar o gancho, a resolução e o pedido ao público. No vertical, um item de `say` com `style: "cta"` insere o cartão na palavra `at`, durante o vídeo ou no encerramento.
 
 1. `.\studio brief <slug> --title "..."` cria o projeto (sem vídeo de origem).
 2. Pesquise o tema e anote fontes rastreáveis (título, editora, URL, data de acesso). Fato sem fonte não entra.
@@ -127,8 +130,8 @@ O formato (`vertical` 9:16, `wide` 16:9, `map`) define só proporção, zonas se
 |---|---|---|---|---|
 | `geo` (mapa de satélite com câmera viva, rotas, tropas, clima, cartões) | todo lugar, viagem, guerra, fronteira | ✅ | ✅ | ✅ |
 | `set` (cenário desenhado onde o boneco ATUA: maçã que cai, canhão, quadro-negro...) | cenas encenadas, humor, explicação | ✅ | ✅ | — |
-| `image` com `shots` (foto na palavra) | pessoas, objetos, eventos | foto simples | ✅ | — |
-| `say` (texto grande na palavra; data sai da mão do boneco) | datas, revelações, nomes | — | ✅ | `date`/`tag` |
+| `image` com `shots` (foto na palavra) | pessoas, objetos, eventos | ✅ | ✅ | — |
+| `say` (texto grande na palavra; data sai da mão do boneco) | datas, revelações, nomes | ✅ | ✅ | `date`/`tag` |
 | `stat`, `bullets`, `compare`, `quote`, `title`, `kinetic` | números, listas, comparação | ✅ | ✅ | `counter` |
 | `timeline`, `chart`, `chapter` | cronologia, dados, capítulos | — | ✅ | — |
 | boneco (`guide`), fechamento sincronizado | o host | ✅ | ✅ | ✅ |
@@ -137,11 +140,11 @@ O formato (`vertical` 9:16, `wide` 16:9, `map`) define só proporção, zonas se
   - mesmo `geo` do formato map (`look`, `pins`, `route`, `token`, `card`, `card_at`, `weather`...);
   - os lugares vão em `places` do roteiro (lat/lon);
   - o recorte do mapa é automático pelos lugares citados (ou `geo.region`);
-  - é renderizada como clipe (com cache) e entra em fusão; os efeitos do mapa vão para o áudio do vídeo;
+  - o storyboard captura um quadro direto do mapa. Prévia e final usam o clipe animado em cache; os efeitos vão para o áudio do vídeo;
   - `"token": "guide"` faz o boneco andar pela rota.
   - Use uma a cada 1–2 min em vídeos com lugares; 6–12 s cada.
 - **Planejador de B-roll** (`.\studio broll <slug>`, rode depois do 1º rascunho do roteiro). Lê a narração e lista:
-  - lugares com coordenadas, propondo mapa (e rota quando eles se encadeiam entre cenas);
+    - lugares com coordenadas, propondo rotas quando a fala descreve um deslocamento com lugares na mesma cena;
   - datas, que viram `say date`;
   - números, que viram `say`/`stat`;
   - pessoas e coisas, com a consulta pronta para `images find`.
@@ -183,7 +186,7 @@ política, geografia, curiosidades, ciência e matemática; muda só o `look`.
   `{"shots": [{"file": ".../newton1689.jpg", "heading": "Isaac Newton"}, {"file": ".../orbita.png", "at": "Lua"},
   {"file": ".../prisma.jpg", "at": "luz"}]}`.
   - A 1ª foto abre a cena; as outras cortam ~0,25 s antes da palavra `at`, com whoosh.
-  - Cada foto pode ter `heading` (palavra-chave grande em serifa, só enquanto ela está na tela) e `points` (nomes).
+  - Cada foto pode ter `heading` (palavra-chave enquanto ela está na tela) e `points` (nomes). No vertical a sequência troca dentro do quadro de foto; `points` usa frações desse quadro.
   - Regra: NENHUM substantivo concreto falado (pessoa, lugar, objeto, evento) fica sem a imagem dele. Foto
     "genérica bonita" não serve; se não houver imagem do que é dito, use `say` (texto grande) em vez de foto aleatória.
 - `say` na cena: ênfase grande no centro, na palavra, com soco de câmera + clarão + impacto sonoro.
@@ -191,7 +194,7 @@ política, geografia, curiosidades, ciência e matemática; muda só o `look`.
   - `big` (frase de impacto, 2–5 palavras, `*palavra*` em dourado): o boneco aponta.
   - `name` (nome em versais).
   - Use 1 a cada 6–10 s; na abertura, 2–3 nos primeiros 15 s.
-- Ritmo: o storyboard do wide devolve `pacing` (`visuals_per_min`, que conta fotos + ênfases; alvo 15–20) e
+- Ritmo: o storyboard do vertical e do wide devolve `pacing` (`visuals_per_min`, que conta fotos + ênfases; alvo 15–20) e
   `long_holds` (foto parada > 6,5 s). Corrija antes de renderizar.
 
 **Abertura (os primeiros 20 s decidem o vídeo):**
@@ -219,8 +222,8 @@ Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado
 1. Imagens em lote, num container só:
    - `.\studio images find <slug> --queries projects/<slug>/plan/queries.json` (lista de consultas);
    - depois `.\studio images fetch <slug> --picks projects/<slug>/plan/picks.json` (`[{name, query, n}]`).
-2. `storyboard` → corrija `layout_problems` e `pacing`.
-3. `narrate` → `produce --preview` (draft, 15 fps: ~metade do tempo) → mostre a prévia ao usuário.
+2. `narrate` → `storyboard` → `sync`. Corrija `layout_problems`, `pacing`, `safe_zones` no vertical e os alertas de fala × visual.
+3. `produce --preview` (vertical/wide, draft a 15 fps) → confira o QC e mostre a prévia ao usuário.
 4. Só depois do ok: `produce` final.
 
 **Identidade visual (`"look"`):**
@@ -231,6 +234,8 @@ Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado
   - Sans pesada, marca-texto amarelo, fundo azul. Mesmo ritmo e mesma estrutura de roteiro.
 
 ## Sincronia fala × visual (a lapidação — faça SEMPRE)
+
+Use a skill local `revisao-visual` (`agent-skills/revisao-visual/SKILL.md`) para verificar o conteúdo dos quadros e sua correspondência com a fala.
 
 O espectador ouve uma frase e precisa VER aquela frase. Regra de ouro: **cada frase com ideia nova ganha um visual
 novo no instante da palavra-chave**. Um visual "genérico" segurando várias frases de assuntos diferentes é erro, e
@@ -256,6 +261,8 @@ Cambridge nada lembrava colégio.
    - **fala fora do mapa** → tire a frase da cena geo;
    - **palavra não encontrada** → use a palavra como o Whisper escreveu (veja `plan/sync.md`) ou uma vizinha;
    - **cena com muitas ideias** → divida a cena.
+   - **imagem sustentada** → confira o tempo contínuo do arquivo; recorte ou zoom conta como continuidade, inclusive na cena seguinte.
+   - **deslocamento sem rota**, **rota sem lugar citado**, **token incompatível** e **sentido da rota invertido** → confira partida, chegada e sentido. Represente o movimento falado com navio, tropas ou cavalaria quando a fonte sustentar.
 
 ### Qual ferramenta para cada tipo de frase (use sem medo; misture)
 | A frase fala de… | Use | Exemplo |
@@ -321,6 +328,7 @@ desenho em `sets-*.js`), todos em wide e vertical.
 | `quadro-negro` | matemática, explicação, escola | `escrever`, `formula`, `sublinhar`, `apagar` | quadro, frente, mesa |
 | `laboratorio` | química, ciência, invenção | `borbulhar`, `explodir`, `faisca`, `descoberta` | bancada, fundo |
 | `biblioteca` | história, filosofia, conhecimento | `abrir-livro`, `livro-cai`, `pilha` | mesa, estante |
+| `aldeia-rio` | ilustração de lavoura, pesca e moradia | `cultivar`, `pescar`, `habitar` | margem, lavoura, rio, aldeia |
 | `campo-batalha` | guerra, história militar, conflito | `disparar`, `avancar`, `bandeira` | trincheira, colina |
 | `navio-mar` | navegação, descobrimentos, viagem | `zarpar`, `tempestade`, `terra-a-vista` | cais, ponta |
 | `cidade-antiga` | Roma, Grécia, impérios | `ruir`, `fogo`, `multidao`, `faixa` | praca, escadaria |

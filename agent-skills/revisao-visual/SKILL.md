@@ -1,0 +1,23 @@
+---
+name: revisao-visual
+description: Revise a correspondência entre fala e imagem em vídeos do GeradorDeVideo. Use na lapidação ou antes de entregar uma prévia para detectar B-roll fora de contexto, repetição de assunto ou ausência de ação nos mapas.
+---
+
+# Revisão visual de vídeos
+
+Compare o que o espectador vê com a ideia que ele ouve. Use a capacidade visual do agente para abrir imagens e quadros do projeto. O `studio sync` fornece os tempos e os alertas estruturais. Use o relatório como índice para localizar as batidas.
+
+## Inspecione as batidas
+
+1. Use `plan/sync.md` para localizar frase e intervalo. Consulte `plan/script.json` para identificar a mídia, o recorte e o que deve aparecer na batida. Se ainda não houver narração, use o roteiro e os tempos estimados do storyboard.
+2. Abra `previews/storyboard.png` para localizar as cenas e inspecione a mídia ou o quadro em tamanho legível nos pontos que exigem confirmação. Em cenas com mais de uma ideia, veja os quadros de cada batida, inclusive antes e depois da troca. Com uma prévia disponível, confira nela os recortes, as sobreposições e os movimentos que o storyboard estático não mostra. Use os quadros de conferência existentes ou extraia o trecho necessário com o FFmpeg do Docker.
+3. Descreva o conteúdo visível e compare com o sujeito, a ação e o contexto da frase. Veja se a imagem é de fato do assunto ou se funciona como ilustração identificável pelo espectador. Consulte os créditos e as fontes do roteiro quando a identidade, o lugar ou a época não puderem ser confirmados pelo quadro.
+4. Em mapas de deslocamento, compare quadros de partida, percurso e chegada. Confira sentido, rótulos, legibilidade e se navio, tropas, cavalaria ou outro elemento visível fazem a ação narrada. Nas fotos, conte o assunto que o recorte realmente mostra. Ampliações da mesma imagem só acrescentam informação se revelarem um detalhe pertinente à fala.
+
+## Registre e corrija
+
+Registre em `plan/revisao-visual.md` a versão inspecionada, a cobertura da revisão e os trechos que pedem ação. Para cada problema, anote cena, tempo, frase ou ideia, o que aparece e a correção. Distinga **incompatível** de **não confirmado**. Se o agente não conseguir abrir a mídia, marque a batida como não verificada e indique o quadro que falta. Nome de arquivo ou descrição de metadados não confirmam o conteúdo visível.
+
+Quando a tarefa inclui lapidação, corrija no plano, reaproveite a mídia autorizada e reveja as batidas alteradas antes de entregar. Siga `AGENTS.md` para alterações, rede e renders. Quando a prévia já foi aprovada, registre novos achados e leve mudanças editoriais ao usuário antes de aplicá-las à versão aprovada.
+
+Exemplo. A urna de Marajó sustenta a frase sobre cerâmica. Se o mesmo quadro continuar durante a fala sobre plantar e pescar, dê a essas ações uma ilustração própria e reserve a urna para a batida sobre a cerâmica.

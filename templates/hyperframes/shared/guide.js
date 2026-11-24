@@ -461,7 +461,7 @@
       // fotos que entram na palavra: a cada duas, ele aponta para a nova foto (olha para a cena)
       (s.shots || []).forEach((sh, k) => {
         if (k % 2 === 1 && !(s.say || []).some((x) => Math.abs(x.t - sh.start) < 1.5) &&
-            !(s.beats || []).some((b) => Math.abs(b.t - O - sh.start) < 1.5)) B(sh.start + O + 0.2, "point", { target: () => [1150, 430], hold: 0.9 });
+            !(s.beats || []).some((b) => Math.abs(b.t - O - sh.start) < 1.5)) B(sh.start + O + 0.2, "point", { target: () => P.shot || [1150, 430], hold: 0.9 });
       });
       if ((s.beats || []).length) {           // o roteiro mandou: segue o roteiro
         s.beats.forEach((b) => {

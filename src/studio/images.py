@@ -171,7 +171,7 @@ def find(slug: str, queries: list[str], limit: int = 6, sheets: bool = False) ->
 
 
 def fetch(slug: str, picks: list[dict]) -> dict:
-    """Baixa várias de uma vez. pick = {name, title: "File:..."} ou {name, query, n (1 = 1º resultado)}."""
+    """Baixa várias de uma vez. Cada pick pode indicar uma largura menor em `width`."""
     done, failed = [], []
     for p in picks:
         try:
@@ -179,19 +179,21 @@ def fetch(slug: str, picks: list[dict]) -> dict:
             if not title:
                 res = search(slug, p["query"], limit=max(6, int(p.get("n", 1))), sheet=False)["results"]
                 title = res[int(p.get("n", 1)) - 1]["title"]
-            done.append(get(slug, title, p["name"])["file"])
+            done.append(get(slug, title, p["name"], width=p.get("width", WIDTH))["file"])
         except (StudioError, IndexError, KeyError) as exc:
             failed.append({"name": p.get("name"), "erro": str(exc)[:120]})
     return {"project": slug, "fetched": done, "failed": failed}
 
 
-def get(slug: str, title: str, name: str) -> dict:
+def get(slug: str, title: str, name: str, width: int = WIDTH) -> dict:
     project = Project(slug).require()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,50}", name):
         raise StudioError("--name: use minúsculas, números e hífens")
+    if type(width) is not int or not 1 <= width <= WIDTH:
+        raise StudioError(f"width: use uma largura inteira entre 1 e {WIDTH}")
     title = title if title.startswith("File:") else "File:" + title
     data = _api({"titles": title, "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
-                 "iiurlwidth": str(WIDTH), "iiextmetadatafilter": META, "iiextmetadatalanguage": "pt"})
+                 "iiurlwidth": str(width), "iiextmetadatafilter": META, "iiextmetadatalanguage": "pt"})
     pages = data.get("query", {}).get("pages", [])
     e = _entry(pages[0]) if pages else None
     if not e:

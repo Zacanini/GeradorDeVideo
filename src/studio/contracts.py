@@ -245,21 +245,21 @@ class GeoStep(_Model):
 
 
 class Shot(_Model):
-    """Uma foto de uma cena image (wide) que entra quando a palavra `at` é falada."""
+    """Uma foto de uma cena image (vertical/wide) que entra na palavra `at`."""
     file: str = Field(description="imagem licenciada (projects/<slug>/assets/media/...)")
     at: str = Field("", description="palavra da narração da cena em que esta foto entra (vazio = divide o tempo)")
     heading: str = Field("", description="palavra-chave grande sobre esta foto (1–3 palavras)")
     focus: tuple[float, float] | None = None
     motion: Literal["auto", "in", "out", "left", "right", "up", "down"] = "auto"
-    points: list[MapPoint] = Field([], description="rótulos de nome sobre esta foto (x/y em fração da tela)")
+    points: list[MapPoint] = Field([], description="rótulos de nome sobre esta foto (x/y em fração do quadro da foto)")
 
 
 class Say(_Model):
     """Texto grande de ênfase no centro da tela, no instante em que a palavra `at` é falada (zoom de impacto + som)."""
     at: str = Field(description="palavra da narração que dispara (ex.: '1642', 'caneca')")
     text: str = Field(description="o que aparece (curto: 1–5 palavras; *palavra* = destaque dourado)")
-    style: Literal["big", "date", "name"] = Field(
-        "big", description="big: frase de impacto | date: data/número enorme (sai da mão do boneco) | name: nome em versais")
+    style: Literal["big", "date", "name", "cta"] = Field(
+        "big", description="big: frase de impacto | date: data/número enorme | name: nome em versais | cta: chamada à ação")
     hold: float = Field(1.6, ge=0.5, le=6)
 
 
@@ -314,9 +314,9 @@ class Visual(_Model):
         "auto", description="image: movimento de câmera (Ken Burns); auto alterna entre cenas")
     focus: tuple[float, float] | None = Field(None, description="image: ponto de interesse (x, y em 0–1) para o zoom")
     layout: Literal["full", "card"] = Field("full", description="image no formato wide: tela cheia ou cartão + texto")
-    shots: list[Shot] = Field([], description="image full (wide): fotos da cena, cada uma entrando na palavra `at` "
+    shots: list[Shot] = Field([], description="image full (vertical/wide): fotos da cena, cada uma entrando na palavra `at` "
                                                "(substitui file/images/heading; a 1ª foto vale também como `file`)")
-    images: list[str] = Field([], description="image full (wide): fotos extras na mesma fala; a cena vira vários planos "
+    images: list[str] = Field([], description="image full (vertical/wide): fotos extras na mesma fala; a cena vira vários planos "
                                               "de ~3–4 s com fusão (ritmo de documentário)")
     backdrop: str | None = Field(None, description="wide, cenas de texto: foto de fundo escurecida (arquivo licenciado) "
                                                    "ou 'none'; vazio = automático (foto mais próxima do capítulo)")
@@ -428,6 +428,12 @@ class Script(_Model):
     true_peak_dbtp: float = -1.5
     scenes: list[Scene]
     sources: list[Source] = []
+
+    @model_validator(mode="after")
+    def _check_cta_format(self) -> "Script":
+        if self.format != "vertical" and any(say.style == "cta" for scene in self.scenes for say in scene.say):
+            raise ValueError("say com estilo 'cta' exige formato vertical")
+        return self
 
 
 # ── manifest.json ─────────────────────────────────────────────────────────────

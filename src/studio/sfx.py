@@ -94,6 +94,26 @@ def library(log: Path) -> dict[str, Path]:
     return out
 
 
+def speech_events(sc, t: dict, words: list[dict], guide: bool) -> list[tuple[int, str]]:
+    """Efeitos das trocas de foto e das ênfases na palavra falada."""
+    from studio.brief import say_times, shot_times
+
+    ev = []
+    v = sc.visual
+    end = t["start_ms"] + t["dur_ms"]
+    if v.kind == "image" and v.layout == "full" and v.shots:
+        ev.extend((round(a * 1000) - 150, "swish") for a, _ in shot_times(v, t, words)[1:] if a * 1000 < end)
+    for say, cue in zip(sc.say, say_times(sc, t, words)):
+        if say.style == "cta":
+            continue
+        ms = round(cue * 1000) + (300 if guide and say.style == "date" else 0)
+        if ms < end:
+            ev.append((ms, "swish" if say.style == "name" else "hit"))
+            if say.style == "date":
+                ev.append((ms, "boom"))
+    return ev
+
+
 def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, str]]:
     """(ms absoluto, efeito) a partir do roteiro e dos tempos reais da narração."""
     from studio.brief import item_cues
@@ -106,11 +126,7 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
             ev += [(max(0, t0 - 550), "riser"), (t0 + 450, "boom")]
         elif bleed:
             ev.append((max(0, t0 - (500 if k else 0)), "whoosh"))
-            if v.kind == "image" and v.shots:
-                from studio.brief import shot_times
-
-                ev += [(round(a * 1000) - 150, "swish") for a, _ in shot_times(v, t, words)[1:]]
-            else:
+            if not v.shots:
                 n = 1 + len(v.images) if v.kind == "image" else 1
                 ev += [(round(t0 + j * dur / n - 350), "swish") for j in range(1, n)]
         elif k:
@@ -121,14 +137,7 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
             ev += sfx_events(sc, t, words)
         if k == 0 and v.kind == "title":
             ev.append((t0 + 150, "boom"))
-        if sc.say:   # ênfases: impacto nas datas/frases, whoosh nos nomes
-            from studio.brief import say_times
-
-            late = 300 if getattr(script, "guide", False) else 0
-            for s, c in zip(sc.say, say_times(sc, t, words)):
-                ms = round(c * 1000)
-                ev += [(ms + late, "hit"), (ms + late, "boom")] if s.style == "date" else \
-                      [(ms, "hit")] if s.style == "big" else [(ms, "swish")]
+        ev += speech_events(sc, t, words, script.guide)
         if v.kind == "stat":   # com o boneco, o número voa da mão e pousa ~0,95 s depois: o impacto vai junto
             ev.append((t0 + (950 if getattr(script, "guide", False) and not sc.guide else 200), "hit"))
         seq = {"bullets": v.items, "timeline": v.items, "chart": v.items,

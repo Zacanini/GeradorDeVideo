@@ -47,3 +47,43 @@ def test_well_synced_scene_has_no_alerts_and_missing_word_is_reported():
         {"do": "cair", "at": "despencou"}]}}}])
     alerts = check(bad, [{"id": "maca", "start_ms": 0, "dur_ms": 4000}], words)["alerts"]
     assert any(a["tipo"] == "palavra não encontrada" and "despencou" in a["detalhe"] for a in alerts)
+
+
+def test_reframe_across_scene_boundaries_is_still_the_same_image():
+    s = _script([
+        {"id": "a", "narration": "Uma urna feita de cerâmica.", "visual": {"kind": "image", "file": "urna.jpg"}},
+        {"id": "b", "narration": "Povos viviam perto da água. Eles pescavam e também cultivavam a terra.", "visual": {
+            "kind": "image", "shots": [{"file": "urna.jpg"}, {"file": "urna.jpg", "at": "pescavam", "motion": "out"}]},
+         "guide": [{"act": "point", "at": "pescavam"}]},
+    ])
+    timeline = [{"id": "a", "start_ms": 0, "dur_ms": 3000}, {"id": "b", "start_ms": 3000, "dur_ms": 6000}]
+    words = _words(s.scenes[0].narration, step=600) + _words(s.scenes[1].narration, t0_ms=3000, step=500)
+    result = check(s, timeline, words)
+    assert any(a["tipo"] == "imagem sustentada" and "9.00s" in a["detalhe"] for a in result["alerts"])
+    assert any(a["tipo"] == "frase sem visual" for a in result["alerts"])
+    assert any("reenquadramento" in v for row in result["rows"] for v in row["visual"])
+
+
+def test_flags_missing_route_and_wrong_token_for_invasion():
+    text = "As tropas avançaram de Woolsthorpe até Cambridge."
+    timeline = [{"id": "a", "start_ms": 0, "dur_ms": 4200}]
+    data = {"id": "a", "narration": text, "visual": {"kind": "title", "heading": "O avanço"}}
+    assert any(a["tipo"] == "deslocamento sem rota" and "troops" in a["detalhe"]
+               for a in check(_script([data]), timeline, _words(text))["alerts"])
+    route = {"route": ["woolsthorpe", "cambridge"], "pins": ["woolsthorpe", "cambridge"]}
+    data["visual"] = {"kind": "geo", "geo": {**route, "token": "ship"}}
+    assert any(a["tipo"] == "token incompatível com a ação"
+               for a in check(_script([data]), timeline, _words(text))["alerts"])
+    data["visual"]["geo"]["token"] = "troops"
+    assert check(_script([data]), timeline, _words(text))["alerts"] == []
+    data["visual"]["geo"]["route"] = ["cambridge", "@52.5,-0.2", "woolsthorpe"]
+    assert any(a["tipo"] == "sentido da rota invertido"
+               for a in check(_script([data]), timeline, _words(text))["alerts"])
+
+
+def test_movement_token_uses_cavalry_and_ignores_metaphorical_advance():
+    from studio.broll import movement_token
+
+    assert movement_token("A cavalaria avançou até Lisboa.") == "cavalry"
+    assert movement_token("A frota saiu de Lisboa.") == "fleet"
+    assert movement_token("A riqueza da colônia avançou para Minas Gerais.") is None

@@ -1,4 +1,29 @@
-# Checkpoint — 2026-11-23 (2º /compact)
+# Checkpoint — 2026-11-23
+
+## Retomada atual — Engajamento e lote de história
+
+- `engajamento-shorts` disponível para Codex e Claude. A regra está em `AGENTS.md`; `say.style: "cta"` foi integrado ao vertical e ao schema. A suíte sem ingestão passou em 121 testes.
+- Cinco projetos verticais criados para episódios de aproximadamente 90 s. Temas: aquedutos romanos, Eratóstenes e as sombras, Gutenberg, Newton e as cores, Harrison e a longitude. Preparar os roteiros e as prévias com uma chamada principal por episódio.
+- Desenvolvimento de matemática, física e química será feito pelo usuário em uma sessão Claude em outro fork.
+
+## Produção concluída — Brasil em dois minutos
+
+- Novo projeto `projects/brasil-em-dois-minutos`, short vertical de história dos povos originários à Proclamação da República. Independência (1822) e República (1889) são marcos distintos no roteiro.
+- O usuário reprovou a repetição de imagens e a falta de mapas com rotas, navios e tropas na primeira prévia. O auditor novo localizou 13 alertas naquela versão, incluindo cerca de 13 s com a mesma urna, o avanço francês sem rota e a volta de Dom João sem mapa. Roteiro, tempos e relatório dessa revisão ficam em `plan/*previa-v1*` e `plan/sync.auditoria-v1.md`.
+- A revisão tem 24 cenas e 2min04s, na voz `pm_alex`. Reaproveita o acervo autorizado, separa as batidas de B-roll e inclui cena 2D de cultivo, pesca e aldeia. São oito entradas de mapa, sete com rota, incluindo Castelo Branco → Lisboa, Lisboa → Salvador, Salvador → Rio, Rio → Lisboa e Recôncavo → Salvador.
+- O `studio sync` marca repetição contínua mesmo com zoom, ausência de visual novo na fala e problemas de rota e token. A avaliação do assunto exato retratado numa foto continua parte da revisão editorial. O storyboard revisado passou com 31 frases sem alertas, 23,3 visuais/min e sem colisões detectadas. A suíte local passou em 120 testes, incluindo o movimento de frotas, tropas e cavalaria no Chromium. A integração de ingestão ficou fora da execução.
+- A cópia original `previews/brasil-em-dois-minutos_previa_remota.mp4` foi preservada. Esse formato (480×854, H.264/AAC leve) abriu no player da conversa pelo Remote no celular.
+- A prévia revisada foi exportada em `previews/brasil-em-dois-minutos_previa.mp4` com as oito checagens de `qc_preview.json` aprovadas. O storyboard agora inclui `safe_zones`. As legendas altas passaram a usar tamanho adaptativo.
+- Para o Remote, usar `previews/brasil-em-dois-minutos_previa_revisada_remota.mp4` (480×854, H.264/AAC, 5,0 MB, 2min04s). `previews/mapas_previa_revisada.png` mostra a movimentação conferida em quadros do MP4.
+- O usuário aprovou a prévia revisada. O render final offline de 1080×1920, 30 fps e 2min04s passou nas oito checagens de `qc.json`. O MP4, o SRT, os créditos e a folha de contato estão em `output/`. A cópia `output/brasil-em-dois-minutos_remoto.mp4` foi verificada em 480×854, H.264/AAC, 5,6 MB.
+- A skill `agent-skills/revisao-visual` foi sincronizada para Codex e Claude. A aplicação em uma amostra da prévia aprovada está em `plan/revisao-visual.md`. Produção local do vídeo concluída.
+
+## Etapa anterior — melhorias no vertical
+
+- Implementados `shots` e `say` com efeitos sincronizados no `explainer-v1`. `produce --preview` usa 15 fps e mantém saídas, QC e cache separados do final.
+- `storyboard` vertical informa `pacing`, `layout_problems` e, quando há narração, `sync`. O QC repete a checagem de layout.
+- Testes cobrem trocas de foto, ênfase, encaixe de uma cena `geo` no vertical com clipe simulado, colisão de legenda e independência da prévia. Nenhum vídeo foi gerado nesta etapa, conforme pedido.
+- Próximo passo: quando o usuário pedir a geração, usar um novo projeto `vertical` com `shots`, `say` e uma cena `geo` curta para validar o fluxo com mídia real. Rodar `narrate`, `storyboard` e `sync`, corrigir os alertas, renderizar a prévia e enviar a cópia leve para revisão. Newton fica como referência do trabalho anterior.
 
 ## Objetivo
 Estúdio local de vídeo (D:\GeradorDeVideo, CLI `.\studio`, Docker, PowerShell). Fase 3 (produção do zero).
@@ -72,10 +97,8 @@ interagindo com cenários. Melhor produto até agora, segundo o usuário: os sho
 ## Pendências conhecidas
 - No mapa do Newton, a câmera não aproximou (`span_km` 140 ignorado, mostra a Inglaterra toda), e o rótulo de Cambridge e o cartão do Trinity entram tarde.
 - O retrato do Halley ficou com zoom demais.
-- `say`/`shots` só existem no wide; o vertical ainda não tem.
-- Cena geo no vertical não foi testada.
+- Cena `geo` no vertical passou no teste de encaixe em HTML com clipe simulado. Falta conferir com mídia real na próxima produção.
 - Boneco pequeno no 16:9; o usuário quer o boneco como PRINCIPAL: andar mais pela tela e ter profundidade.
-- `layout_check` (sobreposição) existe só no map.
 - Legenda do wide sem `script_spelling`.
 
 ## Etapa atual / onde paramos (atualizado após o /compact)
@@ -104,7 +127,7 @@ Feito nesta etapa:
 - **Docs e testes:** skill (seção "Cenários desenhados — o diretor de cena" + tabela dos 30); ADR-051;
   `tests/test_sets.py`.
 
-## Próximo passo exato
+## Retomada registrada na etapa do Newton
 1. Galeria conferida: os 30 no wide e 8 no vertical (ponte, pirâmide, placas, luminária, tribuna, z-order
    do vertical corrigidos).
 2. Usuário decidiu: **só cartoon** (sem versão 3D).
@@ -159,7 +182,7 @@ Como rodar o catálogo: `docker compose run --rm -T --entrypoint hyperframes stu
 5. Adotar blocos de transição, texto e câmera nos templates (módulos do motor).
 6. Depois: matemática como módulo; dicionário de pronúncia; publicação.
 
-## Próximo passo exato depois do /compact
+## Retomada registrada antes dos cenários
 Esperar a resposta do usuário à lista de blocos. Se aprovar:
 1. testar 2 blocos (um shader, por exemplo `cinematic-zoom` ou `cosmic-orb`, e um CSS/SVG, por exemplo `whiteboard-ink`) com `hyperframes add` num diretório de trabalho em `/scratch`, renderizando sem GPU;
 2. em seguida, instalar o resto e iniciar a cena `set` (macieira + sistema solar).

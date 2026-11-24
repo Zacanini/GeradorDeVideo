@@ -345,7 +345,7 @@ def _frames(path: Path) -> int:
 def produce_wide(project: Project, script: Script, nar: dict, quality: str, workers: int, force: bool,
                  preview: bool = False) -> dict:
     """Render final, ou prévia rápida (`preview`: draft a 15 fps em previews/<slug>_previa.mp4, ~2x mais rápido)."""
-    from studio.brief import _brand, credits_text
+    from studio.brief import _brand, credits_text, script_media
     from studio.draft import _loudness, build_audio
     from studio.finish import WORKSPACE
 
@@ -353,8 +353,9 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
     narration = project.path("analysis", "narration.wav")
     template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
                                  for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
-    media = [sc.visual.file for sc in script.scenes if sc.visual.file] + ([script.music] if script.music else [])
-    media_hash = {rel: (sha256_file(WORKSPACE / rel) if (WORKSPACE / rel).exists() else "missing") for rel in media}
+    media = script_media(script)
+    media_hash = {rel: (sha256_file(WORKSPACE / rel) if (WORKSPACE / rel).is_file() else "missing")
+                  for path in media for rel in (path, path + ".license.json")}
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")), **media_hash}
     brand = _brand(script.brand)

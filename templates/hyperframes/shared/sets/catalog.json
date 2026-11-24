@@ -219,6 +219,17 @@
     },
     "textos": ""
   },
+  "aldeia-rio": {
+    "titulo": "Aldeia e rio", "temas": ["povos originários", "lavoura", "pesca"],
+    "palavras": ["aldeias", "indigenas", "cultivavam", "pescavam", "canoa"],
+    "spots": {"margem": [720, 1000, 2.0], "lavoura": [820, 975, 1.9], "rio": [1010, 984, 2.0], "aldeia": [1100, 970, 1.8]},
+    "start": "margem", "focus": [990, 775],
+    "acoes": {
+      "cultivar": {"d": "mostra o cultivo na margem", "spot": "lavoura", "r": "point", "som": "pop"},
+      "pescar": {"d": "uma canoa passa na água com remo e linha de pesca", "spot": "rio", "r": "point", "som": "whoosh"},
+      "habitar": {"d": "aparecem moradias no outro lado do rio", "spot": "aldeia", "r": "present", "som": "pop"}
+    }
+  },
   "estrada-tempo": {
     "titulo": "Estrada do tempo (linha do tempo em profundidade)", "temas": ["linha do tempo", "evolução", "jornada", "história"],
     "palavras": ["linha do tempo", "seculos", "decadas", "evolucao", "jornada", "caminho", "etapas", "depois", "anos depois", "trajetoria"],

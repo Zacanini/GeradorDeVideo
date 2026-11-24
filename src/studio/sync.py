@@ -10,6 +10,8 @@ Alertas:
 - `palavra não encontrada`: `at` que não aparece na fala (o evento caiu no tempo padrão, fora de sincronia);
 - `cena com muitas ideias`: cena longa (> 9 s) com 3+ frases e um visual só.
 
+Também verifica se um deslocamento tem rota e representação compatível, e mede o tempo de cada arquivo de
+imagem de ponta a ponta, inclusive quando atravessa cenas ou troca de enquadramento.
 Grava `plan/sync.md` (tabela para o agente e o usuário lerem) e devolve um resumo.
 """
 
@@ -20,6 +22,7 @@ import re
 from studio.project import Project
 
 SENT = re.compile(r"[^.!?…]+[.!?…]*")
+PHOTO_HOLD_MS = 6500
 
 
 def _sentences(text: str) -> list[str]:
@@ -50,7 +53,24 @@ def sentence_times(text: str, sw: list[dict], t: dict) -> list[tuple[str, float,
     return out
 
 
-def scene_events(script, sc, t: dict, words: list[dict]) -> tuple[list[tuple[float, str]], list[str]]:
+def photo_spans(visual, t: dict, words: list[dict]) -> list[tuple[str, int, int]]:
+    """(arquivo, início, fim) em ms, na mesma ordem de planos da composição."""
+    from studio.brief import shot_times
+
+    if visual.kind != "image":
+        return []
+    start, end = t["start_ms"], t["start_ms"] + t["dur_ms"]
+    if visual.shots and visual.layout == "full":
+        frames = [(shot.file, round(at * 1000)) for shot, (at, _) in zip(visual.shots, shot_times(visual, t, words))]
+        frames = [(file, at) for file, at in frames if at < end]
+    else:
+        files = [visual.file, *visual.images] if visual.layout == "full" else [visual.file]
+        frames = [(file, start + round(i * t["dur_ms"] / len(files))) for i, file in enumerate(files)]
+    ends = [at for _, at in frames[1:]] + [end]
+    return [(file, at, until) for (file, at), until in zip(frames, ends)]
+
+
+def scene_events(script, sc, t: dict, words: list[dict], previous_photo: str = "") -> tuple[list[tuple[float, str]], list[str]]:
     """Acontecimentos visuais da cena (s absolutos, descrição) e as palavras `at` que não foram achadas."""
     from studio.brief import item_cues, word_cue
 
@@ -65,10 +85,15 @@ def scene_events(script, sc, t: dict, words: list[dict]) -> tuple[list[tuple[flo
             missing.append(word)
         return c
 
-    for sh in v.shots[1:]:
-        c = cue(sh.at)
-        if c is not None:
-            ev.append((c - 0.25, f"foto `{sh.file.rsplit('/', 1)[-1]}`"))
+    if v.kind == "image":
+        ev.clear()
+        if v.layout == "full":
+            for sh in v.shots[1:]:
+                cue(sh.at)
+        for file, start, _ in photo_spans(v, t, words):
+            kind = "reenquadramento" if file == previous_photo else "foto"
+            ev.append((start / 1000, f"{kind} `{file.rsplit('/', 1)[-1]}`"))
+            previous_photo = file
     for s in sc.say:
         c = cue(s.at)
         if c is not None:
@@ -89,6 +114,7 @@ def scene_events(script, sc, t: dict, words: list[dict]) -> tuple[list[tuple[flo
                 ev.append((c, f"item “{it}”"))
     if v.kind == "geo" and v.geo:
         g = v.geo
+        cue(g.route_at)
         labels = {r: (script.places[r].label if r in script.places and script.places[r].label else r) for r in
                   [*g.pins, *g.route, *([g.card_at] if g.card_at else [])]}
         for r in g.pins:
@@ -105,27 +131,81 @@ def scene_events(script, sc, t: dict, words: list[dict]) -> tuple[list[tuple[flo
     return sorted(ev), missing
 
 
-def check(script, timeline: list[dict], words: list[dict]) -> dict:
+def _route_alert(script, sc, sentence: str, place_words: set[str]) -> tuple[str, str] | None:
+    from studio.brief import _norm
+    from studio.broll import _norm as normalize_text, movement_token, token_matches
+
+    mentioned = {_norm(w) for w in sentence.split()} & place_words
+    if not mentioned:
+        return None
+    token = movement_token(sentence)
+    if not token:
+        return None
+    geo = sc.visual.geo if sc.visual.kind == "geo" else None
+    if geo is None or len(geo.route) < 2:
+        return "deslocamento sem rota", f"“{sentence}” — mostre origem e destino no mapa; token sugerido: `{token}`"
+    route_names = {_norm(word) for ref in geo.route if ref in script.places
+                   for name in (ref, script.places[ref].label or ref) for word in name.split()}
+    if route_names and not mentioned & route_names:
+        return "rota sem lugar citado", f"“{sentence}” — inclua na rota um lugar falado nesta batida"
+    if not token_matches(token, geo.token or script.vehicle):
+        return "token incompatível com a ação", f"“{sentence}” — use `{token}` na rota"
+    start, end = geo.route[0], geo.route[-1]
+    if start in script.places and end in script.places:
+        first, last = (re.escape(normalize_text(script.places[ref].label or ref)) for ref in (start, end))
+        explicit_reverse = rf"\b(?:de|do|da) {last}\b.*\b(?:a|ao|ate|para|sobre) (?:o |a )?{first}\b"
+        if first != last and re.search(explicit_reverse, normalize_text(sentence)):
+            return "sentido da rota invertido", f"“{sentence}” — confira a ordem da partida e do destino"
+    return None
+
+
+def check(script, timeline: list[dict], words: list[dict], gazetteer: dict | None = None) -> dict:
     from studio.brief import _norm
 
     rows, alerts = [], []
+    previous_photo = ""
+    hold = None
     place_words = set()
     for k, p in script.places.items():
         for w in (k, p.label or ""):
             place_words |= {_norm(x) for x in w.split() if len(x) > 2}
+    route_words = place_words | {k for k in (gazetteer or {}) if " " not in k and len(k) > 4}
+
+    def check_hold(span):
+        if span and span[3] - span[2] > PHOTO_HOLD_MS:
+            scene_id, file, start, end = span
+            alerts.append({"cena": scene_id, "tipo": "imagem sustentada",
+                           "detalhe": f"`{file.rsplit('/', 1)[-1]}` por {(end - start) / 1000:.2f}s "
+                                      f"({start / 1000:.1f}–{end / 1000:.1f}s), incluindo reenquadramentos"})
+
     for sc, t in zip(script.scenes, timeline):
+        spans = photo_spans(sc.visual, t, words)
+        evs, missing = scene_events(script, sc, t, words, previous_photo)
+        previous_photo = spans[-1][0] if spans else ""
+        if not spans:
+            check_hold(hold)
+            hold = None
+        for file, start, end in spans:
+            if hold and file == hold[1] and start == hold[3]:
+                hold = (*hold[:3], end)
+            else:
+                check_hold(hold)
+                hold = (sc.id, file, start, end)
         if not sc.narration.strip():
             continue
         sw = _scene_words(words, t)
         sents = sentence_times(sc.narration, sw, t)
-        evs, missing = scene_events(script, sc, t, words)
         for w in missing:
             alerts.append({"cena": sc.id, "tipo": "palavra não encontrada", "detalhe": f"`at`: “{w}” não está na fala"})
         for s, a, b in sents:
             mine = [d for (c, d) in evs if a - 0.45 <= c <= b]
             rows.append({"cena": sc.id, "de": a, "ate": b, "frase": s, "visual": mine})
-            if b - a >= 2.8 and not mine:
+            meaningful = [d for d in mine if not d.startswith(("reenquadramento ", "boneco: "))]
+            if b - a >= 2.8 and not meaningful:
                 alerts.append({"cena": sc.id, "tipo": "frase sem visual", "detalhe": f"{a:.1f}–{b:.1f}s “{s[:70]}”"})
+            movement = _route_alert(script, sc, s, route_words)
+            if movement:
+                alerts.append({"cena": sc.id, "tipo": movement[0], "detalhe": movement[1]})
             if sc.visual.kind == "geo" and not ({_norm(x) for x in s.split()} & place_words):
                 alerts.append({"cena": sc.id, "tipo": "fala fora do mapa",
                                "detalhe": f"“{s[:70]}”: frase sem lugar; mostre-a com set/foto e deixe o mapa só para a viagem"})
@@ -133,6 +213,7 @@ def check(script, timeline: list[dict], words: list[dict]) -> dict:
         if dur > 9 and len(sents) >= 3 and len(evs) <= 1:
             alerts.append({"cena": sc.id, "tipo": "cena com muitas ideias",
                            "detalhe": f"{dur:.0f}s, {len(sents)} frases, 1 visual: divida a cena ou dê um visual por frase"})
+    check_hold(hold)
     return {"rows": rows, "alerts": alerts}
 
 
@@ -147,6 +228,7 @@ def report(rows: list[dict], alerts: list[dict]) -> str:
 
 def sync(slug: str) -> dict:
     from studio.brief import _narration, load_script
+    from studio.broll import _gazetteer
     from studio.project import StudioError
 
     project = Project(slug).require()
@@ -155,7 +237,7 @@ def sync(slug: str) -> dict:
     if not nar or [x["id"] for x in nar["scenes"]] != [x.id for x in script.scenes]:
         raise StudioError("rode `studio narrate` antes: a sincronia usa os tempos reais das palavras")
     timeline, words = nar["scenes"], nar["words"]
-    res = check(script, timeline, words)
+    res = check(script, timeline, words, _gazetteer())
     path = project.path("plan", "sync.md")
     path.write_text(report(res["rows"], res["alerts"]), encoding="utf-8")
     return {"project": slug, "report": "plan/sync.md", "frases": len(res["rows"]),

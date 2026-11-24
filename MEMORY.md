@@ -33,6 +33,7 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 ## Combinados (regras de convivência)
 - **Recursos externos só grátis e SEM cadastro** (2026-11-23). Antes de baixar, LISTE o que será baixado e para quê,
   e espere o ok; depois vendorize no repo. Nada de HeyGen, logins, APIs pagas.
+  - **Autorizado em 2026-11-23:** download das 11 imagens do Wikimedia Commons listadas em `projects/brasil-em-dois-minutos/plan/picks.json`, para o B-roll do short sobre a história do Brasil.
   - **Telemetria:** não rodar o "beacon" `hyperframes events` das skills HyperFrames.
 - **Direitos autorais:** o usuário decide sobre usar filmes, séries, lives, imagens e documentários de terceiros.
   - Não fazer ressalvas, não desaconselhar e não restringir fontes por licença.
@@ -74,7 +75,11 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - Mapa só enquanto se fala de lugar ou viagem (crítica do mapa do Newton: o boneco andava enquanto se falava da
     mãe e dos relógios, e Cambridge chegou sem nada de colégio).
   - Agentes devem usar as ferramentas sem medo e rodar `studio sync`.
+- **Lapidação do short do Brasil (2026-11-23):** o usuário quer que o sistema sinalize imagem repetida ou fora de assunto mesmo quando muda o zoom. Deslocamento pede mapa com partida, destino e elemento coerente na rota (navio, tropas ou cavalaria quando couber). Uma troca de enquadramento não conta como B-roll novo.
+  - Revisar também quadros do mapa embutido. A primeira execução da lapidação revelou que os ícones ficavam invisíveis sem um fechamento próprio no mapa. Foi corrigido e coberto por teste no Chromium para tropas, frota e cavalaria.
+- **Direção padrão dos vídeos do zero (2026-11-23):** combinar imagens e B-roll ligados à fala, ilustrações animadas em 2D, o boneco atuando e interagindo com a cena, e mapas com participação do boneco nas batidas de lugar ou deslocamento.
 - **Legenda nunca pode ficar coberta** por cenário, boneco ou elemento (2026-11-23).
+- **Engajamento em shorts (2026-11-23):** os vídeos para YouTube, Instagram e TikTok devem trazer chamadas naturais durante ou no fim. Alternar comentário, curtida e acompanhamento. Integrar a chamada à história e à narração com a skill `engajamento-shorts` e o cartão `cta` do vertical.
 - **Cenários desenhados (cena `set`):** só CARTOON (2026-11-23); ele dispensou a versão 3D. São 30 cenários com
   ações por palavra; o boneco atua dentro deles.
 
@@ -90,9 +95,13 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - fotos na palavra (`shots`) e ênfases (`say`);
   - 30 cenários `set`;
   - 39 blocos HyperFrames vendorizados.
+- **Vertical atualizado (2026-11-23):** `shots`, `say`, prévia separada a 15 fps, checagem de layout e legenda que desvia do boneco. Primeiro teste com mídia real entregue no projeto `brasil-em-dois-minutos`, em revisão.
+  - A prévia lapidada passou no QC e foi entregue para revisão em formato compatível com o Remote. O storyboard vertical passou a sinalizar violações das zonas seguras antes da exportação.
+  - O usuário aprovou a prévia revisada do Brasil e pediu uma skill local para comparar o conteúdo visível com a fala. `agent-skills/revisao-visual` orienta a inspeção pelo agente e complementa `studio sync`. A amostra neste projeto está em `plan/revisao-visual.md`. O vídeo final passou no QC e foi entregue com cópia leve para o Remote em `output/`.
 - **Em teste:** demo do Newton (`projects/newton`, wide cinema) com os cenários macieira, quadro-negro e detetive;
   prévia enviada em 2026-11-23, aguardando a opinião.
 - **Envio ao celular:** o usuário quer receber TUDO o que for gerado (vídeos e imagens de conferência) (2026-11-23).
+  - No short do Brasil, o link local não carregou no Remote. O usuário confirmou que o player embutido na conversa abriu a cópia MP4 de 5,3 MB (480×854, H.264/AAC). Usar esse caminho para revisão remota.
 - **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
   de transição e texto nos templates.
 

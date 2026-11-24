@@ -314,6 +314,29 @@
       needle.setAttribute("transform", `translate(${B0[0]},${B0[1] - 6}) scale(1,0.3) rotate(${a}) scale(1,3.33) translate(${-B0[0]},${-B0[1] + 6})`); });
   };
 
+  // ── aldeia no rio: ilustração, com lavoura, pesca e moradias aparecendo na fala ─────────────────────
+  R["aldeia-rio"] = (k) => {
+    k.sky(["#6e9b8f", "#f1d496"], "#65754a", 580);
+    k.svg(k.back, D.sun(1220, 410, 76, "#fff0bc", "#eab16a")
+      + D.hills(600, 135, 1920, "#52765a", 27, 6) + D.hills(670, 105, 1920, "#385b48", 51, 5));
+    k.svg(k.mid, `<path d="M-180,765 Q420,665 780,765 T2090,710 L2090,1200 H-180Z" fill="#397485" ${ink(5)}/>
+      <path d="M-150,925 Q390,825 690,955 T2060,925 L2060,1200 H-150Z" fill="#938752" ${ink(5)}/>`);
+    const rows = k.svg(k.mid, '<g opacity="0">' + [800, 850, 900].map((x) =>
+      `<path d="M${x - 70},955q18-44 110-44" fill="none" stroke="#5a492d" stroke-width="13" stroke-linecap="round"/>
+       <path d="M${x},925q1-35-28-48m28,48q9-32 32-42" fill="none" stroke="#abc661" stroke-width="11" stroke-linecap="round"/>`).join("") + '</g>');
+    const boat = k.svg(k.mid, `<g opacity="0"><path d="M920,819q91,24 178,-3q-40,56-137,35z" fill="#ab6b3c" ${ink(5)}/>
+      <path d="M1030,766l31,65" stroke="#ebc58b" stroke-width="10" stroke-linecap="round"/>
+      <path d="M1035,812q38,47 13,84" fill="none" stroke="#f5ecd2" stroke-width="3"/></g>`);
+    const huts = k.svg(k.mid, '<g opacity="0">' + [[1080, 700, 1], [1240, 670, 0.7]].map(([x, y, s]) =>
+      `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-81,0v-50q0-63 81-101q81,38 81,101v50z" fill="#bf9255" ${ink(5)}/>
+       <path d="M-82,-35q5-68 82-116q77,48 82,116z" fill="#e1b873" ${ink(5)}/>
+       <path d="M-25,0v-47q25-36 50,0v47z" fill="#503b2f"/></g>`).join("") + '</g>');
+    k.svg(k.front, D.tuft(540, 1048, 1.4, "#496748") + D.tuft(1295, 1080, 1.5, "#496748"));
+    k.on("cultivar", (t) => k.pop(rows, t, 0.52, 0.8));
+    k.on("pescar", (t) => k.tl.fromTo(boat, { opacity: 0, x: 90 }, { opacity: 1, x: -110, duration: 2, ease: "power2.out" }, t));
+    k.on("habitar", (t) => k.pop(huts, t, 0.55, 0.82));
+  };
+
   // ── estrada do tempo: placas com datas ao longo de uma estrada que vai ao horizonte ─────────────────────
   R["estrada-tempo"] = (k) => {
     k.sky(["#7fc0ef", "#fdf1d6"], "#7aa85a", 620);

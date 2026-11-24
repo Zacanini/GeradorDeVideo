@@ -42,10 +42,15 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
    por licença. A decisão é do usuário; só registre a origem (regra 6).
 10. **Boneco apresentador:** em TODO vídeo feito do zero (vertical, wide, map, stage). NUNCA em cortes de filme ou
     vídeo longo nem no short-polish; "versão com boneco" de um corte é um vídeo do zero à parte.
+    Nos vídeos do zero, dirija o boneco em interação com cenários e objetos, com imagens e B-roll ligados à fala,
+    animações 2D e mapas com participação do personagem quando a narração tratar de lugar ou deslocamento.
 11. Não renderizar vídeos sem pedido do usuário. Fluxo:
     - roteiro em batidas (uma ideia por frase, um visual por ideia);
-    - `narrate` → storyboard;
-    - `studio sync` sem alertas;
+    - para shorts sociais, use [engajamento-shorts](agent-skills/engajamento-shorts/SKILL.md) para planejar e revisar o gancho, a entrega da promessa e a chamada à ação;
+    - `narrate` → storyboard, com `layout_problems` vazio e `safe_zones.ok` no vertical;
+    - `studio broll` para planejar cobertura e `studio sync` sem alertas. Confira com o storyboard se o assunto das
+      imagens corresponde à fala. Reenquadramento ou gesto decorativo não substitui um visual de outra ideia;
+    - use [revisao-visual](agent-skills/revisao-visual/SKILL.md) para comparar os quadros com a fala na lapidação e revisar a prévia antes de entregá-la;
     - `produce --preview`;
     - final só com ok.
 

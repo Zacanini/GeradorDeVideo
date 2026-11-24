@@ -37,11 +37,13 @@ EXONYMS = {
     "woolsthorpe": "@52.809,-0.63", "alpes": "@46.0,8.0", "pireneus": "@42.7,0.5", "egito": "Egypt",
     "inglaterra": "@52.6,-1.5", "escocia": "@56.8,-4.2", "gales": "@52.3,-3.7", "irlanda": "Ireland",
     "mesopotamia": "@33.0,44.0", "anatolia": "@39.0,33.0", "siberia": "@60.0,100.0",
+    "marajo": "@-0.99,-49.1", "alagoas": "@-9.57,-36.78", "minas gerais": "@-18.52,-44.56",
 }
 STOP = {"mas", "e", "o", "a", "os", "as", "em", "era", "ate", "no", "na", "de", "do", "da", "com", "como", "quando",
         "se", "foi", "ele", "ela", "eles", "elas", "isso", "esse", "essa", "este", "esta", "um", "uma", "durante",
         "depois", "antes", "conta", "detalhe", "enquanto", "assim", "entao", "hoje", "ninguem", "nas", "nos",
-        "principia", "sol", "lua", "terra", "deus", "rei", "rainha", "imperio", "natal", "pascoa", "senhor"}
+        "principia", "sol", "lua", "terra", "deus", "rei", "rainha", "imperio", "natal", "pascoa", "senhor",
+        "atlantico", "pacifico", "independencia", "republica", "cortes"}
 THINGS = {"casa", "abadia", "igreja", "palacio", "torre", "universidade", "college", "catedral", "museu", "ponte",
           "batalha", "guerra", "tratado", "revolucao", "trinity", "academia", "sociedade", "banco", "companhia"}
 YEAR = re.compile(r"\b(?:(\d{1,4})\s*(a\.?\s?C\.?|d\.?\s?C\.?)|(1\d{3}|20\d{2}))\b")
@@ -49,6 +51,35 @@ CENTURY = re.compile(r"\bséculo\s+([IVXLC]+)\b", re.I)
 NUMBER = re.compile(r"\b(\d[\d.,]*\s*(?:mil|milhões|milhão|bilhões|%|por cento|km|quilômetros|anos|mortos|soldados)"
                     r"|(?:cem|duzentos|trezentos|quinhentos|mil|dois mil|um milhão)\s+(?:mil\s+)?"
                     r"(?:pessoas|mortos|soldados|homens|km|quilômetros|anos))\b", re.I)
+TRAVEL = re.compile(r"\b(?:volt(?:ou|aram)|retorn(?:ou|aram)|regress(?:ou|aram)|part(?:iu|iram)|sai(?:u|ram)|"
+                    r"cheg(?:ou|aram|ava[m]?)|(?:des)?embarc\w*|atravess\w*|cruz(?:ou|aram|ava[m]?)|"
+                    r"segui(?:u|ram)|foi para|foram para)\b")
+MILITARY = re.compile(r"\b(?:invadi\w*|invasao|ocup(?:ou|aram)|cerc(?:ou|aram)|expuls\w*|"
+                      r"(?:tropas?|exercito|soldados?|cavalaria|forcas?)\b.{0,70}\b(?:avanc\w*|march\w*|"
+                      r"recu\w*|atac\w*|entr\w*|sa[ií]\w*))\b")
+
+
+def movement_token(text: str) -> str | None:
+    """Sugere a animação para deslocamentos falados. A rota precisa de lugares e direção no roteiro."""
+    plain = _norm(text)
+    military = MILITARY.search(plain)
+    if not military and not TRAVEL.search(plain):
+        return None
+    if "cavalaria" in plain.split():
+        return "cavalry"
+    if re.search(r"\b(?:frota|esquadra|caravelas)\b", plain):
+        return "fleet"
+    if re.search(r"\b(?:navios?|embarc\w*|desembarc\w*)\b", plain):
+        return "ship"
+    if military:
+        return "troops"
+    return "ship" if re.search(r"\b(?:atlantico|oceano|mar)\b", plain) else "dot"
+
+
+def token_matches(suggested: str, actual: str) -> bool:
+    return (suggested == "dot" or suggested == actual or
+            ({suggested, actual} <= {"ship", "fleet"}) or
+            (suggested == "troops" and actual == "cavalry"))
 
 
 def _norm(s: str) -> str:
@@ -131,7 +162,10 @@ def _proper_names(text: str) -> list[str]:
 
 def plan(script, gz: dict | None = None) -> dict:
     gz = gz if gz is not None else _gazetteer()
-    scenes, places, chain = [], {}, []
+    aliases = {_norm(label): (p.label or key, p.lat, p.lon) for key, p in script.places.items()
+               for label in (key, p.label or key)}
+    gz = {**gz, **aliases}
+    scenes, places, trips = [], {}, []
     for sc in script.scenes:
         text = sc.narration
         if not text.strip():
@@ -174,16 +208,22 @@ def plan(script, gz: dict | None = None) -> dict:
                         "acoes": st["acoes"], "coberto": v.kind == "set"})
         if found_places:
             keys = [p["key"] for p in found_places]
-            if v.kind != "geo":
-                sug.append({"tipo": "mapa dinâmico (cena geo)", "lugares": keys,
-                            "geo": {"pins": keys, **({"route": keys} if len(keys) > 1 else {})},
-                            "coberto": False})
-            chain += [k for k in keys if not chain or chain[-1] != k]
+            token = movement_token(text)
+            current = v.geo if v.kind == "geo" else None
+            if token or not current:
+                geo = {"pins": keys}
+                if token and len(keys) > 1:
+                    geo["route"] = keys
+                if token:
+                    geo["token"] = token
+                covered_map = bool(current and (not token or (len(current.route) > 1 and
+                                   token_matches(token, current.token or script.vehicle))))
+                sug.append({"tipo": "mapa dinâmico (cena geo)", "lugares": keys, "geo": geo,
+                            "coberto": covered_map})
+                if token and not covered_map:
+                    trips.append({"scene": sc.id, "lugares": keys, "token": token,
+                                  "nota": "confirme origem, destino e sentido com as fontes antes de montar a rota"})
         scenes.append({"scene": sc.id, "sugestoes": sug})
-    trips = []
-    if len(chain) >= 2:
-        trips.append({"tipo": "rota entre cenas (cena geo)", "route": chain[:6],
-                      "nota": "os lugares aparecem em sequência no vídeo: uma cena geo curta com rota liga a história"})
     return {"places": places, "scenes": scenes, "viagem": trips}
 
 

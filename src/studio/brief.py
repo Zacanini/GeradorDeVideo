@@ -348,11 +348,12 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
         counters["chapter"] = counters.get("chapter", 0) + 1
         item["chapter_n"] = counters["chapter"]
     if v.kind in ("image", "map"):
-        if not v.file:
+        rel = v.shots[0].file if v.kind == "image" and v.layout == "full" and v.shots else v.file
+        if not rel:
             raise StudioError(f"cena {sc.id}: visual {v.kind} sem `file`")
-        item["image"] = _media(project, v.file, comp)
+        item["image"] = _media(project, rel, comp)
         if not v.credit:
-            item["credit"] = _auto_credit(v.file)
+            item["credit"] = _auto_credit(rel)
     if sc.say:
         item["say"] = [{"text": s.text, "style": s.style, "hold": s.hold, "t": round(c - t_shift, 4)}
                        for s, c in zip(sc.say, say_times(sc, t, words))]
@@ -478,7 +479,7 @@ def storyboard(slug: str, chapter: int | None = None) -> dict:
 
 def _storyboard(slug: str, chapter: int | None = None) -> dict:
     """Um quadro por cena (no ponto em que tudo já entrou), lado a lado em `previews/storyboard*.png`."""
-    from studio.finish import _chrome
+    from studio.finish import _chrome, probe_layout, safe_zone_report
 
     project = Project(slug).require()
     script = load_script(project)
@@ -502,17 +503,23 @@ def _storyboard(slug: str, chapter: int | None = None) -> dict:
     comp = prepare_composition(TEMPLATE, project.scratch("storyboard", "composition"))
     data = video_data(project, script, timeline, words, comp, _brand(script.brand))
     write_comp(comp, data)
-    from studio.mapform import embed_geo
+    from studio.longform import pacing
+    from studio.mapform import embed_geo, layout_check
 
+    log = project.log_path("storyboard")
     embed_geo(project, script, list(range(len(script.scenes))), timeline, words, comp, 0.0, (W, H), 6,
-              project.log_path("storyboard"), still=True)
+              log, still=True)
+    problems = layout_check(comp, log)
+    try:
+        safe_zones = safe_zone_report(probe_layout(comp, log))
+    except StudioError as exc:
+        safe_zones = {"ok": False, "error": str(exc)}
     index = comp / "index.html"
     index.write_text(index.read_text(encoding="utf-8").replace("</body>", SEEK_JS + "</body>"), encoding="utf-8")
     shots = []
     sdir = project.scratch("storyboard", "shots")
     shutil.rmtree(sdir, ignore_errors=True)
     sdir.mkdir(parents=True)
-    log = project.log_path("storyboard")
     for i, t in enumerate(timeline):
         at = (t["start_ms"] + max(t["dur_ms"] * 0.8, t["dur_ms"] - 450)) / 1000
         out = sdir / f"s{i:02d}.png"
@@ -541,11 +548,30 @@ def _storyboard(slug: str, chapter: int | None = None) -> dict:
     out = project.path("previews", "storyboard.png")
     run_ffmpeg([*args, "-filter_complex", ";".join(labels) + ";" + final, "-map", "[o]", "-frames:v", "1", str(out)], log)
     return {"project": slug, "storyboard": project.rel(out), "timing": "narração" if current else "estimado",
+            "layout_problems": problems, "safe_zones": safe_zones, "pacing": pacing(script, timeline, words=words),
             "duration_s": round((timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]) / 1000, 1),
             "scenes": [{"id": t["id"], "s": round(t["dur_ms"] / 1000, 1)} for t in timeline]}
 
 
 # ── produção ──────────────────────────────────────────────────────────────────
+def script_media(script: Script) -> list[str]:
+    """Arquivos de mídia usados pelas cenas e pela trilha, sem repetição."""
+    files = []
+    for sc in script.scenes:
+        visual = sc.visual
+        if visual.kind == "image" and visual.layout == "full" and visual.shots:
+            files.extend(shot.file for shot in visual.shots)
+        elif visual.file:
+            files.append(visual.file)
+            if visual.kind == "image" and visual.layout == "full":
+                files.extend(visual.images)
+        if visual.kind == "geo" and visual.geo.card:
+            files.append(visual.geo.card)
+    if script.music:
+        files.append(script.music)
+    return list(dict.fromkeys(files))
+
+
 def credits_text(script: Script) -> str:
     from studio.finish import WORKSPACE
 
@@ -557,8 +583,7 @@ def credits_text(script: Script) -> str:
             lines.append(f"- [{s.id}] {s.title}" + (f" — {s.publisher}" if s.publisher else "")
                          + (f" — {s.url}" if s.url else "") + (f" (acesso {s.accessed})" if s.accessed else ""))
         lines.append("")
-    media = list(dict.fromkeys([sc.visual.file for sc in script.scenes if sc.visual.file]
-                               + ([script.music] if script.music else [])))
+    media = script_media(script)
     if media:
         lines.append("Mídia:")
         for rel in media:
@@ -589,51 +614,66 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
         from studio.longform import produce_wide
 
         return produce_wide(project, script, nar, quality, workers, force, preview)
+    from studio.mapform import embed_geo, layout_check
+
+    step, fps = ("preview", 15) if preview else ("produce", FPS)
+    if preview:
+        quality = "draft"
+    folder = "previews" if preview else "output"
+    stem = f"{slug}_previa" if preview else slug
+    out = project.path(folder, f"{stem}.mp4")
+    qc_path = project.path("qc_preview.json" if preview else "qc.json")
     narration = project.path("analysis", "narration.wav")
     template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
                                  for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
     inputs = {project.rel(narration): file_hash(narration),
-              "plan/script.json": file_hash(project.path("plan", "script.json"))}
+              "plan/script.json": file_hash(project.path("plan", "script.json")),
+              "plan/narration.json": file_hash(project.path("plan", "narration.json"))}
     from studio.finish import WORKSPACE
-    for rel in [sc.visual.file for sc in script.scenes if sc.visual.file] + ([script.music] if script.music else []):
-        p = WORKSPACE / rel
-        inputs[rel] = sha256_file(p) if p.exists() else "missing"
+    for media in script_media(script):
+        for rel in (media, media + ".license.json"):
+            p = WORKSPACE / rel
+            inputs[rel] = sha256_file(p) if p.is_file() else "missing"
     from studio import sfx
 
-    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 1,
-              "brand": _brand(script.brand), "guide": script.guide,
-              "sfx": sha256_file(Path(sfx.__file__)) if script.guide and script.guide_sfx else None}
+    brand = _brand(script.brand)
+    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "fps": fps, "v": 2,
+              "brand": brand, "guide": script.guide,
+              "sfx": sha256_file(Path(sfx.__file__)) if script.sfx or (script.guide and script.guide_sfx) else None}
     tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": os.environ.get("HYPERFRAMES_VERSION", "?")}
     key = cache_key(inputs, params, tools)
-    out = project.path("output", f"{slug}.mp4")
-    if not force and step_is_fresh(project, "produce", key):
-        qc = json.loads(project.path("qc.json").read_text(encoding="utf-8"))
+    if not force and step_is_fresh(project, step, key):
+        qc = json.loads(qc_path.read_text(encoding="utf-8"))
         return {"project": slug, "cached": True, "output": project.rel(out), "qc_ok": qc["ok"]}
 
-    log = project.log_path("produce")
+    log = project.log_path(step)
     log.unlink(missing_ok=True)
-    with record_step(project, "produce", key, inputs, params, tools) as ctx:
+    with record_step(project, step, key, inputs, params, tools) as ctx:
         t0 = time.monotonic()
-        comp = prepare_composition(TEMPLATE, project.scratch("produce", "composition"))
+        work = project.scratch(step)
+        comp = prepare_composition(TEMPLATE, work / "composition")
         (comp / "assets").mkdir(exist_ok=True)
         mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
-        data = video_data(project, script, nar["scenes"], nar["words"], comp, _brand(script.brand))
+        data = video_data(project, script, nar["scenes"], nar["words"], comp, brand)
         write_comp(comp, data)
-        from studio.mapform import embed_geo
 
         _, geo_evs = embed_geo(project, script, list(range(len(script.scenes))), nar["scenes"], nar["words"], comp,
                                0.0, (W, H), workers, log)   # mapas dinâmicos como módulo
         mix.music_swell_at = data["finale"][0]["s"] if data["finale"] else None   # trilha sobe no fechamento
         voice, sfx_info = narration, None
-        if (script.guide and script.guide_sfx) or geo_evs:   # sons do boneco (do template) + efeitos dos mapas
+        if (script.guide and script.guide_sfx) or script.sfx:
             try:
                 gevs = sfx.guide_events(comp, log, (W, H)) if script.guide and script.guide_sfx else []
             except StudioError:
                 gevs = []
-            evs = sfx.merge(geo_evs if script.sfx else [], gevs, script.sfx_db, script.guide_sfx_db)
+            video_evs = []
+            if script.sfx:
+                video_evs = geo_evs + [event for sc, t in zip(script.scenes, nar["scenes"])
+                                       for event in sfx.speech_events(sc, t, nar["words"], script.guide)]
+            evs = sfx.merge(video_evs, gevs, script.sfx_db, script.guide_sfx_db)
             if evs:
-                voice = project.scratch("produce", "voice_sfx.wav")
+                voice = work / "voice_sfx.wav"
                 sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)
         audio_info = build_audio(mix, voice, 0, nar["duration_ms"], comp / "assets" / "audio.m4a", log)
         layout = {}
@@ -641,11 +681,12 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
             layout = safe_zone_report(probe_layout(comp, log))
         except StudioError as exc:
             layout = {"ok": False, "error": str(exc)}
-        tmp = project.scratch("produce", "render.mp4")
+        problems = layout_check(comp, log)
+        tmp = work / "render.mp4"
         tmp.unlink(missing_ok=True)
-        t_render = hyperframes_render(comp, tmp, log, quality, workers, fps=str(FPS))
+        t_render = hyperframes_render(comp, tmp, log, quality, workers, fps=str(fps))
         shutil.move(tmp, out)
-        credits = project.path("output", "creditos.txt")
+        credits = project.path(folder, "creditos_previa.txt" if preview else "creditos.txt")
         credits.write_text(credits_text(script), encoding="utf-8")
         from studio.captions import write_srt
 
@@ -663,20 +704,22 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
             "loudness_near_target": abs(loud["integrated_lufs"] - script.loudness_target_lufs) <= 1.5,
             "true_peak_ok": loud["true_peak_dbtp"] <= script.true_peak_dbtp + 0.5,
             "text_in_safe_zones": layout.get("ok", False),
+            "layout_ok": not problems,
             "facts_have_sources": not unsourced,
         }
         from studio.draft import _contact_sheet
 
-        contact = project.path("output", f"{slug}_contact.png")
-        _contact_sheet(out, contact, got_ms, log, project.scratch("produce"))
+        contact = project.path(folder, f"{stem}_contact.png")
+        _contact_sheet(out, contact, got_ms, log, work)
         qc = {"project": slug, "ok": all(checks.values()), "checks": checks, "duration_ms": got_ms,
-              "loudness": loud, "audio": audio_info, "sfx": sfx_info, "layout": layout, "unsourced_scenes": unsourced,
+              "loudness": loud, "audio": audio_info, "sfx": sfx_info, "layout": layout, "layout_problems": problems,
+              "unsourced_scenes": unsourced,
               "render_seconds": round(t_render, 1), "total_seconds": round(time.monotonic() - t0, 1),
               "contact_sheet": project.rel(contact), "credits": project.rel(credits),
               "size_mb": round(out.stat().st_size / 1024**2, 2)}
-        write_json(project.path("qc.json"), qc)
-        ctx["outputs"] = [project.rel(out), project.rel(credits), project.rel(contact)]
+        write_json(qc_path, qc)
+        ctx["outputs"] = [project.rel(p) for p in (out, out.with_suffix(".srt"), qc_path, credits, contact)]
         ctx["notes"] = f"dur={got_ms / 1000:.1f}s render={t_render:.0f}s qc={'OK' if qc['ok'] else 'FALHOU'}"
     return {"project": slug, "cached": False, "output": project.rel(out), "qc_ok": qc["ok"],
             "failed_checks": [k for k, ok in checks.items() if not ok], "notes": ctx["notes"],
-            "credits": project.rel(credits)}
+            "layout_problems": problems[:8], "credits": project.rel(credits)}

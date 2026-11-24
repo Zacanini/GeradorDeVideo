@@ -177,14 +177,20 @@ class Frame:
         return 111.32 / self.scale
 
 
-def _crop_native(bbox: tuple[float, float, float, float]):
-    """Recorte 500 m/px (equiretangular) juntando os blocos necessários."""
+def _crop_native(bbox: tuple[float, float, float, float], reduction: int = 1):
+    """Recorte equiretangular na resolução solicitada, juntando os blocos necessários."""
     import cv2
     import numpy as np
 
     w, s, e, n = bbox
-    W, H = round((e - w) * PX_PER_DEG), round((n - s) * PX_PER_DEG)
-    canvas = np.zeros((H, W, 3), np.uint8)
+    density = PX_PER_DEG / reduction
+    color_mode = {1: cv2.IMREAD_COLOR, 2: cv2.IMREAD_REDUCED_COLOR_2,
+                  4: cv2.IMREAD_REDUCED_COLOR_4, 8: cv2.IMREAD_REDUCED_COLOR_8}[reduction]
+    # Use a mesma grade de pixels para o recorte e os tiles. Arredondar
+    # distâncias com origens diferentes pode somar um pixel nas emendas.
+    left, right = round((w + 180) * density), round((e + 180) * density)
+    top, bottom = round((90 - n) * density), round((90 - s) * density)
+    canvas = np.zeros((bottom - top, right - left, 3), np.uint8)
     canvas[:] = OCEAN
     for t, (tw, tn) in TILES.items():
         te, ts = tw + TILE_DEG, tn - TILE_DEG
@@ -193,14 +199,11 @@ def _crop_native(bbox: tuple[float, float, float, float]):
         p = GEO_DIR / tile_name(t)
         if not p.exists():
             raise StudioError(f"bloco {t} da NASA ausente para esta região: rode `studio geo pull --tiles {t}`")
-        img = cv2.imread(str(p), cv2.IMREAD_COLOR)
-        x0, x1 = max(w, tw), min(e, te)
-        y0, y1 = min(n, tn), max(s, ts)
-        sx0, sx1 = round((x0 - tw) * PX_PER_DEG), round((x1 - tw) * PX_PER_DEG)
-        sy0, sy1 = round((tn - y0) * PX_PER_DEG), round((tn - y1) * PX_PER_DEG)
-        dx0, dy0 = round((x0 - w) * PX_PER_DEG), round((n - y0) * PX_PER_DEG)
-        part = img[sy0:sy1, sx0:sx1]
-        canvas[dy0:dy0 + part.shape[0], dx0:dx0 + part.shape[1]] = part
+        img = cv2.imread(str(p), color_mode)
+        tile_x, tile_y = round((tw + 180) * density), round((90 - tn) * density)
+        x0, x1 = max(left, tile_x), min(right, tile_x + img.shape[1])
+        y0, y1 = max(top, tile_y), min(bottom, tile_y + img.shape[0])
+        canvas[y0 - top:y1 - top, x0 - left:x1 - left] = img[y0 - tile_y:y1 - tile_y, x0 - tile_x:x1 - tile_x]
         del img
     return canvas
 
@@ -233,12 +236,11 @@ def basemap(bbox: tuple[float, float, float, float], out_dir: Path, max_side: in
     w, s, e, n = bbox
     if not (-180 <= w < e <= 180 and -85 <= s < n <= 85):
         raise StudioError(f"bbox inválido: {bbox} (oeste, sul, leste, norte)")
-    native = _crop_native(bbox)
     k = math.cos(math.radians((s + n) / 2))
-    scale = float(PX_PER_DEG)
-    width = (e - w) * k * scale
-    if max(width, native.shape[0]) > max_side:
-        scale *= max_side / max(width, native.shape[0])
+    scale = min(PX_PER_DEG, max_side / max((e - w) * k, n - s))
+    # Abre o JPEG na menor resolução que ainda preserva o detalhe do mapa de saída.
+    reduction = next(factor for factor in (8, 4, 2, 1) if PX_PER_DEG / factor >= scale)
+    native = _crop_native(bbox, reduction)
     frame = Frame(bbox, scale)
     img = cv2.resize(native, (frame.width, frame.height), interpolation=cv2.INTER_AREA)
     del native

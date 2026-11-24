@@ -97,6 +97,10 @@
                    line-height: 1.15; }
       .credit { position: absolute; right: 24px; top: 20px; font-size: 22px; font-weight: 600; opacity: 0.85;
                 background: rgba(0, 0, 0, 0.45); padding: 6px 12px; border-radius: 8px; }
+      .shot { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+      .plabel { position: absolute; max-width: 65%; transform: translate(-50%, -50%);
+                padding: 6px 14px; border-radius: 8px; background: var(--panel); color: var(--ink);
+                font-size: 30px; font-weight: 800; text-align: center; }
 
       .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 40px; }
       .col { background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(255, 255, 255, 0.10); border-radius: 28px;
@@ -107,12 +111,18 @@
       .col p { font-size: 38px; font-weight: 700; line-height: 1.2; margin-top: 20px; opacity: 0; }
 
       #caption {
-        position: absolute; top: 1310px; left: 80px; right: 150px; height: 190px; z-index: 5;
+        position: absolute; top: 1310px; left: 80px; right: 150px; height: 190px; z-index: 9;
         font-size: 76px; font-weight: 900; color: var(--ink); text-align: center; line-height: 1.05;
         -webkit-text-stroke: 3px rgba(0, 0, 0, 0.85); paint-order: stroke fill; text-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
       }
       .grp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
              flex-wrap: wrap; gap: 6px 22px; opacity: 0; }
+      .grp[data-place="left"] { left: -180px; right: 220px; }
+      .grp[data-place="right"] { left: 215px; }
+      .grp[data-place="left"], .grp[data-place="right"] { font-size: 0.84em; gap: 6px 14px; }
+      .grp[data-compact] { font-size: 0.8em; }
+      .grp[data-place="above"] { top: -240px; bottom: 240px; left: -180px; }
+      .grp[data-place="high"] { top: -390px; bottom: 390px; left: -180px; }
       .cw { display: inline-block; border-radius: 14px; }
       .style-karaoke #caption { font-size: 84px; text-transform: uppercase; }
       .style-karaoke .cw { padding: 2px 16px; }
@@ -128,6 +138,20 @@
       .gsym { font-family: var(--font), "Noto Color Emoji"; font-weight: 900; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,0.8); }
       /* cena geo (mapa dinâmico como módulo): clipe renderizado pelo motor do map-v1 */
       .geoclip { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+      #sayl, #ctal { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+      .sayflash, .saydim { position: absolute; inset: 0; opacity: 0; }
+      .saydim { background: radial-gradient(ellipse at 50% 40%, rgba(0,0,0,0.6), rgba(0,0,0,0.22)); }
+      .sayflash { background: #fff6e6; }
+      .say { position: absolute; top: 300px; height: 850px; left: 105px; right: 155px;
+             display: grid; place-items: center; text-align: center; opacity: 0; }
+      .say-in { font: 900 112px/1.02 var(--serif, var(--font)); color: var(--ink);
+                text-shadow: 0 4px 14px #000, 0 12px 36px rgba(0,0,0,0.65); }
+      .say.date .say-in { font-size: 182px; color: var(--accent); }
+      .say.name .say-in { font-size: 93px; text-transform: uppercase; }
+      .say.cta { top: 920px; left: 274px; right: 172px; height: 212px; }
+      .say.cta .say-in { padding: 18px 27px; border: 3px solid var(--accent); border-radius: 18px;
+                        background: rgba(22, 16, 12, 0.96); color: #fff; font-size: 57px; text-shadow: none; }
+      .say .hl { background: none; color: var(--accent); }
       body.has-guide #caption { left: 270px; right: 150px; }
       #finale { position: absolute; left: 70px; right: 70px; top: 560px; z-index: 6; text-align: center; color: #fff;
                 font-size: 84px; line-height: 1.08; font-weight: 900; text-transform: uppercase; pointer-events: none; }
@@ -154,6 +178,8 @@
 <!--__CLIPS__-->
       <div id="sets" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="19"></div>
       <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
+      <div id="sayl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="9"><div class="saydim"></div><div class="sayflash"></div></div>
+      <div id="ctal" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="10"></div>
       <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
       <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
       <div id="finale" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="6"></div>
@@ -220,8 +246,37 @@
         return Number(v).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
       }
 
+      function photo(card, shot, start, end, text, animated) {
+        const layer = mk("div", "shot", card);
+        const img = mk("img", "", layer); img.src = shot.image;
+        if (shot.focus) img.style.objectPosition = `${shot.focus[0] * 100}% ${shot.focus[1] * 100}%`;
+        if (shot.heading) words(mk("div", "cap", layer), shot.heading);
+        else if (text) mk("div", "cap", layer, text);
+        if (shot.credit) mk("div", "credit", layer, shot.credit);
+        (shot.points || []).forEach((p) => {
+          const label = mk("div", "plabel", layer, p.label);
+          label.style.left = `${p.x * 100}%`;
+          label.style.top = `${p.y * 100}%`;
+        });
+        if (animated) {
+          tl.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: Math.min(0.18, (end - start) / 2), immediateRender: false }, start);
+        } else {
+          tl.set(layer, { opacity: 1 }, start);
+        }
+        const motion = {
+          in: [{ scale: 1 }, { scale: 1.1 }], out: [{ scale: 1.13 }, { scale: 1 }],
+          left: [{ scale: 1.14, x: 27 }, { scale: 1.14, x: -27 }],
+          right: [{ scale: 1.14, x: -27 }, { scale: 1.14, x: 27 }],
+          up: [{ scale: 1.14, y: 35 }, { scale: 1.14, y: -35 }],
+          down: [{ scale: 1.14, y: -35 }, { scale: 1.14, y: 35 }],
+        };
+        const [from, to] = motion[shot.motion] || motion.in;
+        tl.fromTo(img, from, { ...to, duration: end - start, ease: "none" }, start);
+        return layer;
+      }
+
       V.scenes.forEach((s, idx) => {
-        const sc = mk("div", "scene " + s.kind, stage);
+        const sc = s.sceneEl = mk("div", "scene " + s.kind, stage);
         const t0 = s.start, t1 = s.start + s.dur;
         const cue = (i, n) => (s.cues && s.cues[i] != null ? s.cues[i] : t0 + 0.5 + i * Math.max(0.5, (s.dur * 0.7) / n));
 
@@ -282,11 +337,17 @@
           }
         } else if (s.kind === "image") {
           const card = s.cardEl = mk("div", "card", sc);
-          const img = mk("img", "", card); img.src = s.image;
-          if (s.text) mk("div", "cap", card, s.text);
-          if (s.credit) mk("div", "credit", card, s.credit);
-          tl.fromTo(card, { opacity: 0, y: 80, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }, t0 + 0.05);
-          tl.fromTo(img, { scale: 1.0 }, { scale: 1.1, duration: s.dur, ease: "none" }, t0);
+          if (idx > 0) tl.fromTo(card, { opacity: 0, y: 80, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }, t0 + 0.05);
+          const shots = s.shots || [{ image: s.image, start: t0, focus: s.focus, credit: s.credit, points: s.points }];
+          let previous = null;
+          shots.filter((shot) => shot.start < t1).forEach((shot, i, visibleShots) => {
+            const start = Math.max(t0, shot.start);
+            const next = i + 1 < visibleShots.length ? visibleShots[i + 1].start : t1;
+            const transition = i ? Math.min(0.18, (next - start) / 2) : 0;
+            const layer = photo(card, shot, start, next, i === 0 ? s.text : "", transition > 0);
+            if (previous) tl.set(previous, { opacity: 0 }, start + transition);
+            previous = layer;
+          });
         } else if (s.kind === "compare") {
           if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
           const cols = mk("div", "cols", sc);
@@ -303,7 +364,7 @@
 
         // entrada/saída da cena: desliza da direita, sai para a esquerda (sem buraco entre cenas)
         tl.set(sc, { opacity: 1 }, t0);
-        tl.fromTo(sc, { x: 90 }, { x: 0, duration: 0.5, ease: "power3.out" }, t0);
+        if (idx > 0 || s.kind !== "image") tl.fromTo(sc, { x: 90 }, { x: 0, duration: 0.5, ease: "power3.out" }, t0);
         if (idx < V.scenes.length - 1) {
           tl.to(sc, { opacity: 0, x: -90, duration: 0.3, ease: "power2.in" }, t1 - 0.3);
         } else {
@@ -318,12 +379,41 @@
         tl.to(v, { opacity: 0, duration: 0.3, ease: "power2.in" }, Math.max(a + 0.4, b - 0.3));
       });
 
+      // Ênfases da fala entram no palco e terminam dentro da cena.
+      const sayL = document.getElementById("sayl");
+      const ctaL = document.getElementById("ctal");
+      const sayDim = sayL.querySelector(".saydim"), sayFlash = sayL.querySelector(".sayflash");
+      V.scenes.forEach((s) => {
+        const cues = (s.say || []).map((say) => ({ say, start: say.t + (V.guide && say.style === "date" ? 0.3 : 0) }));
+        cues.sort((a, b) => a.start - b.start);
+        cues.forEach(({ say, start }, i) => {
+          const end = Math.min(start + say.hold + 0.22, s.start + s.dur, cues[i + 1]?.start ?? Infinity);
+          if (end <= start) return;
+          const isCta = say.style === "cta";
+          const el = say.el = mk("div", "say " + say.style, isCta ? ctaL : sayL);
+          words(mk("div", "say-in", el), say.text);
+          say.ta = start;
+          say.end = end;
+          const fade = Math.min(0.22, (end - start) / 3);
+          tl.fromTo(el, { opacity: 0, scale: say.style === "date" ? 0.65 : 1.1 },
+                    { opacity: 1, scale: 1, duration: Math.min(0.36, (end - start) / 2), ease: "back.out(1.5)", immediateRender: false }, start);
+          tl.to(el, { opacity: 0, duration: fade }, end - fade);
+          if (isCta) return;
+          tl.fromTo(stage, { scale: 1.035 }, { scale: 1, duration: Math.min(0.55, end - start), immediateRender: false }, start);
+          tl.fromTo(sayFlash, { opacity: 0.17 }, { opacity: 0, duration: Math.min(0.35, end - start), immediateRender: false }, start);
+          tl.fromTo(sayDim, { opacity: 0 }, { opacity: 1, duration: fade, immediateRender: false }, start);
+          tl.to(sayDim, { opacity: 0, duration: fade }, end - fade);
+        });
+      });
+
       // legenda (mesmo comportamento do short-v1)
       const box = document.getElementById("caption");
-      (V.groups || []).forEach((g) => {
+      const captionGroups = [];
+      (STYLE === "none" ? [] : V.groups || []).forEach((g) => {
         const el = mk("div", "grp", box);
         const spans = g.words.map((w) => mk("span", "cw", el, w.text));
         const gs = g.start_ms / 1000, ge = g.end_ms / 1000;
+        captionGroups.push({ el, spans, start: gs, end: ge });
         tl.set(el, { opacity: 1 }, gs);
         tl.fromTo(el, { scale: 0.92 }, { scale: 1, duration: 0.12, ease: "back.out(2)" }, gs);
         tl.set(el, { opacity: 0 }, ge);
@@ -344,7 +434,8 @@
       const fin = Guide.finale(document.getElementById("finale"), V.finale, { outro: V.outro });
       const capEl = document.getElementById("caption");
       const setsEl = document.getElementById("sets");
-      const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou; setsEl.style.opacity = 1 - 0.6 * ou; };
+      const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou;
+                                 sayL.style.opacity = 1 - ou; setsEl.style.opacity = 1 - 0.6 * ou; };
       let drawGuide = null;
 
       // ── apresentador ─────────────────────────────────────────────────────────────────────────────────
@@ -353,19 +444,108 @@
         const HOME = { x: 150, y: 1510, s: 1.95 };
         Sets.prepare(V, "vertical");
         const beats = Guide.direct(V, { home: HOME, fmt, start: true, placeScale: 0.5, finalPlace: { x: 540, y: 1500, s: 2.4 },
-                                        pointAt: { up: [300, 300], left: [0, 900], right: [760, 760] } });
+                                        pointAt: { up: [300, 300], left: [0, 900], right: [760, 760], shot: [675, 675] } });
         const guide = Guide(document.getElementById("guide"), { home: HOME, beats, fxLayer: document.getElementById("gfx"),
                                                                 rest: "talk", ...Guide.speech(V) });
         window.__guideSounds = () => guide.sounds(V.duration);
         drawGuide = (t) => guide.render(t);
       }
+      // Números escritos por extenso podem formar três linhas no mesmo bloco.
+      captionGroups.forEach(({ el, spans }) => {
+        const transform = el.style.transform;
+        el.style.transform = "none";
+        if (spans.some((span) => span.getBoundingClientRect().bottom > 1510)) el.dataset.compact = "";
+        el.style.transform = transform;
+      });
       // cenários desenhados (cena set): montados depois do diretor, com a câmera aplicada também ao boneco
       if (!V.guide) Sets.prepare(V, "vertical");
       const drawSets = Sets.mount(V, "vertical", { tl, layer: document.getElementById("sets"),
                                             front: document.getElementById("setfronts"), guideEl: document.getElementById("guide") });
+      const guideBody = document.querySelector("#guide > g");
+
+      // Escolhe um lugar por bloco, considerando o caminho inteiro do boneco durante a fala.
+      function placeCaption(t) {
+        const group = captionGroups.find((g) => g.start <= t && t < g.end);
+        if (!group || group.placed) return;
+        group.placed = true;
+        const poses = [0.06, 0.28, 0.5, 0.72, 0.94].map((part) => {
+          const sample = group.start + (group.end - group.start) * part;
+          drawSets(sample);
+          drawGuide(sample);
+          return guideBody.getBoundingClientRect();
+        });
+        drawSets(t);
+        drawGuide(t);
+        const transform = group.el.style.transform;
+        group.el.style.transform = "none";
+        const position = ["default", "left", "right", "above", "high"].find((place) => {
+          group.el.dataset.place = place;
+          return group.spans.every((span) => {
+            const rect = span.getBoundingClientRect();
+            return rect.left >= 78 && rect.right <= 938 && rect.bottom <= 1518 && poses.every((pose) =>
+              rect.right + 8 <= pose.left || rect.left - 8 >= pose.right ||
+              rect.bottom + 8 <= pose.top || rect.top - 8 >= pose.bottom);
+          });
+        });
+        group.el.dataset.place = position || "default";
+        group.el.style.transform = transform;
+      }
+
       const clock = { t: 0 };
       tl.fromTo(clock, { t: 0 }, { t: V.duration, duration: V.duration, ease: "none",
-                                   onUpdate: () => { drawSets(clock.t); drawFinale(clock.t); if (drawGuide) drawGuide(clock.t); } }, 0);
+                                   onUpdate: () => {
+                                     drawSets(clock.t);
+                                     drawFinale(clock.t);
+                                     if (drawGuide) { drawGuide(clock.t); placeCaption(clock.t); }
+                                   } }, 0);
+
+      window.__layoutTimes = (s) => {
+        const end = s.start + s.dur;
+        const times = [s.start + s.dur * 0.55, end - Math.min(0.3, s.dur / 4)];
+        (s.shots || []).forEach((shot) => times.push(shot.start + Math.min(0.4, shot.dur / 2)));
+        (s.say || []).filter((x) => x.el).forEach((x) => times.push(x.ta + Math.min(0.4, (x.end - x.ta) / 2)));
+        (s.set?.events || []).forEach((e) => times.push(e.t + 0.35));
+        captionGroups.forEach((g) => {
+          if (g.start < end && g.end > s.start) times.push((Math.max(g.start, s.start) + Math.min(g.end, end)) / 2);
+        });
+        return [...new Set(times.filter((t) => t >= s.start && t < end))].sort((a, b) => a - b);
+      };
+      window.__layout = (t, s) => {
+        tl.seek(t, false);
+        const boxes = [];
+        function add(name, el, textOnly = true) {
+          if (!el) return;
+          let opacity = 1;
+          for (let node = el; node; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            if (style.display === "none" || style.visibility === "hidden") return;
+            opacity *= Number(style.opacity);
+            if (opacity <= 0.5) return;
+          }
+          let rect = el.getBoundingClientRect();
+          if (textOnly && el.namespaceURI !== "http://www.w3.org/2000/svg") {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            rect = range.getBoundingClientRect();
+          }
+          if (rect.width > 2 && rect.height > 2) boxes.push({ name, b: [rect.left, rect.top, rect.right, rect.bottom] });
+        }
+        box.querySelectorAll(".cw").forEach((el) => add("legenda", el, false));
+        s.sceneEl.querySelectorAll(".h-xl .w, .h-l .w, .kin .w, .qtext .w, .kicker, .sub, .item > :last-child, .num, .label .w, .qauthor, .col h3, .col p")
+          .forEach((el) => add("texto da cena", el));
+        s.sceneEl.querySelectorAll(".cap, .plabel, .credit").forEach((el) => add("texto da foto", el));
+        (s.say || []).forEach((x) => add(x.style === "cta" ? "chamada à ação" : "ênfase", x.el?.querySelector(".say-in")));
+        document.querySelectorAll("#sets text, #setfronts text").forEach((el) => add("texto do cenário", el));
+        document.querySelectorAll("#finale .fw, #finale .fin-outro").forEach((el) => add("fechamento", el));
+        if (V.guide) add("boneco", document.querySelector("#guide > g"), false);
+        document.querySelectorAll("#gfx .gshow, #gfx .gprop, #gfx .gsym").forEach((el) => add("objeto do boneco", el));
+        return boxes;
+      };
+      window.__layoutAllowOverlap = (a, b) => {
+        const pair = [a, b];
+        return (pair.includes("boneco") && pair.includes("objeto do boneco")) ||
+               (pair.includes("ênfase") && ["texto da cena", "texto da foto", "texto do cenário"].some((name) => pair.includes(name)));
+      };
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;

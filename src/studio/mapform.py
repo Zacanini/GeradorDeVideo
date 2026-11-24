@@ -82,28 +82,28 @@ def fit_region(region: tuple[float, float, float, float], have_south: bool, sw: 
     return (w, round(s2, 3), e, round(n2, 3))
 
 
-def basemap(project: Project, script: Script, size: tuple[int, int] = (W, H)) -> tuple[Path, dict]:
+def basemap(project: Project, script: Script, size: tuple[int, int] = (W, H),
+            max_side: int = 14000) -> tuple[Path, dict]:
     """Mapa base da região, com cache pelo recorte + código do geo.py + blocos usados."""
     from studio import geo
 
     south = any((geo.GEO_DIR / geo.tile_name(t)).exists() for t in ("A2", "B2", "C2", "D2"))
     region = fit_region(tuple(script.region), south, *size)
-    key = sha256_json({"region": list(region), "geo": sha256_file(Path(geo.__file__)), "v": 1})[:16]
+    key = sha256_json({"region": list(region), "geo": sha256_file(Path(geo.__file__)), "max_side": max_side})[:16]
     out = Path("/scratch/projects") / project.slug / "basemap" / key
     meta_p = out / "frame.json"
     if meta_p.exists():
         return out, json.loads(meta_p.read_text(encoding="utf-8"))
-    shutil.rmtree(out.parent, ignore_errors=True)
-    meta = geo.basemap(region, out)
+    meta = geo.basemap(region, out, max_side)
     return out, meta
 
 
 def map_data(project: Project, script: Script, timeline: list[dict], words: list[dict], comp: Path,
-             size: tuple[int, int] = (W, H)) -> dict:
+             size: tuple[int, int] = (W, H), max_side: int = 14000) -> dict:
     from studio import geo
     from studio.brief import _auto_credit, _media, item_cues
 
-    bdir, meta = basemap(project, script, size)
+    bdir, meta = basemap(project, script, size, max_side)
     (comp / "assets").mkdir(exist_ok=True)
     for f in ("map_full.jpg", "map_low.jpg"):
         shutil.copy2(bdir / f, comp / "assets" / f)
@@ -328,10 +328,9 @@ def auto_region(script: Script, g) -> tuple[float, float, float, float]:
             round(min(180, max(lons) + pw), 3), round(min(80, max(lats) + ph), 3))
 
 
-def geo_clip(project: Project, script: Script, i: int, t: dict, words: list[dict], size: tuple[int, int],
-             quality: str, fps: int, workers: int, log: Path) -> tuple[Path, list[tuple[int, str]]]:
-    """Renderiza a cena geo `i` como clipe (tamanho da tela de quem embute) e devolve (arquivo, efeitos em ms
-    locais da cena). Mesmo motor do formato map; legenda, boneco e fechamento ficam com o vídeo hospedeiro."""
+def _geo_composition(project: Project, script: Script, i: int, t: dict, words: list[dict],
+                     size: tuple[int, int]) -> tuple[Script, Path, dict]:
+    """Prepara uma cena geo sem a legenda, o apresentador e o fechamento do vídeo hospedeiro."""
     sc = script.scenes[i]
     g = sc.visual.geo
     t0 = t["start_ms"]
@@ -341,13 +340,23 @@ def geo_clip(project: Project, script: Script, i: int, t: dict, words: list[dict
     lw = [{**w, "start_ms": w["start_ms"] - t0, "end_ms": w["end_ms"] - t0} for w in words
           if t0 <= w["start_ms"] < t0 + t["dur_ms"]]
     comp = prepare_composition(TEMPLATE, project.scratch("clips", sc.id))
-    data = map_data(project, sub, tl, lw, comp, size)
+    data = map_data(project, sub, tl, lw, comp, size, max_side=3 * max(size))
     data.update({"module": True, "canvas": list(size), "groups": [], "finale": [], "guide": False, "outro": "",
                  "mouth": [], "mouth_w": []})
+    return sub, comp, data
+
+
+def geo_clip(project: Project, script: Script, i: int, t: dict, words: list[dict], size: tuple[int, int],
+             quality: str, fps: int, workers: int, log: Path) -> tuple[Path, list[tuple[int, str]]]:
+    """Renderiza a cena geo como clipe e devolve o arquivo e os efeitos locais em ms."""
+    sub, comp, data = _geo_composition(project, script, i, t, words, size)
+    sc = script.scenes[i]
     template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
                                  for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
+    card = data["scenes"][0].get("card")
     key = sha256_json({"data": data, "t": template_hash, "q": quality, "fps": fps, "code": sha256_file(Path(__file__)),
-                       "map": sha256_file(comp / "assets" / "map_full.jpg")})[:16]
+                       "map": sha256_file(comp / "assets" / "map_full.jpg"),
+                       "card": sha256_file(comp / card) if card else None})[:16]
     out = project.scratch("clips") / f"{sc.id}_{key}.mp4"
     evs = sfx_events(sub, data)
     if not out.exists():
@@ -362,7 +371,26 @@ def geo_clip(project: Project, script: Script, i: int, t: dict, words: list[dict
     return out, evs
 
 
-CLIP_QUALITY, CLIP_FPS = "standard", 30   # clipes iguais em storyboard, prévia e final (um cache só)
+CLIP_QUALITY, CLIP_FPS = "standard", 30   # um cache para prévia e final
+
+
+def _geo_snapshot(project: Project, script: Script, i: int, t: dict, words: list[dict], size: tuple[int, int],
+                  out: Path) -> None:
+    from studio.brief import SEEK_JS
+    from studio.finish import _chrome
+
+    _, comp, data = _geo_composition(project, script, i, t, words, size)
+    _write(comp, data)
+    index = comp / "index.html"
+    index.write_text(index.read_text(encoding="utf-8").replace("</body>", SEEK_JS + "</body>"), encoding="utf-8")
+    scene = data["scenes"][0]
+    at = min(scene["dur"] - 0.15, max(scene["dur"] * 0.7, scene.get("card_cue", 0) + 0.35))
+    w, h = size
+    proc = subprocess.run([_chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+                           f"--window-size={w},{h}", "--virtual-time-budget=3000", f"--screenshot={out}",
+                           index.as_uri() + f"#t={max(0.0, at):.3f}"], capture_output=True, timeout=120)
+    if proc.returncode or not out.is_file():
+        raise StudioError(f"storyboard: não foi possível capturar o mapa da cena {scene['id']}")
 
 
 def embed_geo(project: Project, script: Script, indices: list[int], timeline: list[dict], words: list[dict],
@@ -376,18 +404,18 @@ def embed_geo(project: Project, script: Script, indices: list[int], timeline: li
     for n, i in enumerate(k for k in indices if script.scenes[k].visual.kind == "geo"):
         sc = script.scenes[i]
         t = by_id[sc.id]
-        clip, ev = geo_clip(project, script, i, t, words, size, CLIP_QUALITY, CLIP_FPS, workers, log)
-        names.append(clip.name)
-        evs += [(t["start_ms"] + ms, name) for ms, name in ev]
         start, dur = t["start_ms"] / 1000 - t_shift, t["dur_ms"] / 1000
-        if still:   # storyboard: quadro do meio do clipe (sem custo de vídeo no Chrome)
+        if still:
             png = comp / "assets" / "clips" / f"{sc.id}.png"
-            run_ffmpeg(["-ss", f"{dur * 0.6:.2f}", "-i", str(clip), "-frames:v", "1", str(png)], log)
-            tags.append(f'<img class="clip geoclip" src="assets/clips/{sc.id}.png" alt="" data-start="{start:.4f}" '
+            _geo_snapshot(project, script, i, t, words, size, png)
+            tags.append(f'<img id="geo-{sc.id}" class="clip geoclip" src="assets/clips/{sc.id}.png" alt="" data-start="{start:.4f}" '
                         f'data-duration="{dur:.4f}" data-track-index="{30 + n}" />')
         else:
+            clip, ev = geo_clip(project, script, i, t, words, size, CLIP_QUALITY, CLIP_FPS, workers, log)
+            names.append(clip.name)
+            evs += [(t["start_ms"] + ms, name) for ms, name in ev]
             shutil.copy2(clip, comp / "assets" / "clips" / f"{sc.id}.mp4")
-            tags.append(f'<video class="clip geoclip" src="assets/clips/{sc.id}.mp4" muted playsinline '
+            tags.append(f'<video id="geo-{sc.id}" class="clip geoclip" src="assets/clips/{sc.id}.mp4" muted playsinline '
                         f'data-start="{start:.4f}" data-duration="{dur:.4f}" data-track-index="{30 + n}"></video>')
     index = comp / "index.html"
     index.write_text(index.read_text(encoding="utf-8").replace("<!--__CLIPS__-->", "\n".join(tags)), encoding="utf-8")
@@ -400,13 +428,14 @@ LAYOUT_JS = r"""
   const V = window.__VIDEO__, probs = [], seen = {};
   const area = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
   const inter = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-  const skip = (a, b) => a.name === b.name || (a.marker && b.marker) || (a.marker && b.name === "rótulo " + a.marker) || (b.marker && a.name === "rótulo " + b.marker)
+  const skip = (a, b) => a.name === b.name || window.__layoutAllowOverlap?.(a.name, b.name)
+                         || (a.marker && b.marker) || (a.marker && b.name === "rótulo " + a.marker) || (b.marker && a.name === "rótulo " + b.marker)
                          || ((a.name === "fechamento" || b.name === "fechamento") && (a.name === "boneco" || b.name === "boneco"));
   V.scenes.forEach((s) => {
-    const ts = [s.start + s.dur * 0.55, s.start + s.dur - 0.3];
-    if (s.card) ts.push(s.card_cue + 0.6);
+    const ts = window.__layoutTimes ? window.__layoutTimes(s) : [s.start + s.dur * 0.55, s.start + s.dur - 0.3];
+    if (!window.__layoutTimes && s.card) ts.push(s.card_cue + 0.6);
     ts.forEach((t) => {
-      const bx = window.__layout(t);
+      const bx = window.__layout(t, s);
       bx.forEach((a, i) => {
         if (!a.marker && (a.b[0] < -2 || a.b[1] < -2 || a.b[2] > 1082 || a.b[3] > 1922)) {
           const k = s.id + "|fora|" + a.name; if (!seen[k]) { seen[k] = 1; probs.push({ cena: s.id, t: +t.toFixed(2), tipo: "fora do quadro", a: a.name, caixa: a.b }); }
@@ -446,7 +475,7 @@ def layout_check(comp: Path, log: Path) -> list[dict]:
     if not m:
         with log.open("a", encoding="utf-8") as fh:
             fh.write(proc.stderr[-3000:])
-        raise StudioError("checagem de layout do mapa falhou (ver log)")
+        raise StudioError("checagem de layout da composição falhou (ver log)")
     return json.loads(_html.unescape(m.group(1)))
 
 
