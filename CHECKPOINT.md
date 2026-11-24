@@ -2,6 +2,25 @@
 
 ## Retomada atual — Universo Palito, Fase 1 no `main`
 
+- **LOTE 2 EM ANDAMENTO (2026-11-24): 15 vídeos, 3 por Palito, temas APROVADOS pelo usuário.** Prévias primeiro; finais
+  só com o ok. Pedido do usuário: o mais engajado e sincronizado, com animações, imagens em boa definição e roteiro
+  caprichado.
+  - Curiosidades (FEITO, prévias enviadas): `curiosidades-krakatoa`, `curiosidades-danca-1518`,
+    `curiosidades-proibido-morrer`.
+  - Tecnologia (padrão de sempre): disquete como ícone de salvar; a mariposa de Grace Hopper (1947, com o mito de que a
+    palavra "bug" já existia); GPS e relatividade (~10 km/dia de erro sem a correção).
+  - Ciência = MATEMÁTICA (fórmula ou matemático): Monty Hall; por que 0,999… = 1; dobrar papel 42 vezes chega à Lua.
+  - Filosofia (a fundo num filósofo, CAPRICHADO em ilustrações, B-roll e imagens): Caverna de Platão; Marco Aurélio e
+    o estoicismo; Nietzsche e o eterno retorno.
+  - História (MAPA com animações, imagens pequenas no mapa para pessoas e lugares, jogada de câmera, efeitos sonoros,
+    trilha, boneco percorrendo o mapa em perspectiva): Alexandre, o Grande; Tordesilhas (por que o Brasil fala
+    português); Napoleão na Rússia. ANTES: implementar fotos nos lugares do mapa e câmera em perspectiva.
+  - Bug a corrigir no mapa: em latitude alta (Svalbard, 78°N) a cena geo sai preta (só aparece o rótulo). Em
+    Longyearbyen troquei por imagens.
+  - Ferramentas de sessão: `.tmp/pipe.sh <slug> check|narrate|board|preview`, `.tmp/montage.sh` (folha de imagens),
+    `.tmp/shot.py` (quadro do storyboard). Commons: se o DNS falhar no compose, use `STUDIO_NETWORK_MODE=bridge`.
+
+
 - **2026-11-24:** o trabalho pendente do Codex (série de história nas prévias v2, `geo.link_at`, contraste da
   biblioteca, canal romano) foi commitado em `42dd09a`. A branch `feat/ciencias` foi juntada ao `main` em `f91fcf4`.
   Conflitos resolvidos mantendo os dois lados:
