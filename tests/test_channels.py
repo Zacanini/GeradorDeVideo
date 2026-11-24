@@ -69,3 +69,12 @@ def test_every_channel_has_a_voice_sample_with_known_moods():
     for k, c in channels.channels().items():
         assert c.get("amostra"), k
         assert all(m in moods and len(t) > 5 for m, t in c["amostra"]), k
+
+
+def test_commons_download_uses_standard_thumbnail_widths():
+    from studio.images import STD_WIDTHS, std_width
+
+    assert std_width(1920, 1271) == 960        # menor que o pedido: nunca o original (429 do Commons)
+    assert std_width(1920, 3647) == 1920
+    assert std_width(1920, None) == 1920
+    assert all(std_width(1920, w) in STD_WIDTHS for w in (100, 500, 961, 1281))

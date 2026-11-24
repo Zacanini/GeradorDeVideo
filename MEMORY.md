@@ -79,6 +79,10 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - **Lapidação do short do Brasil (2026-11-23):** o usuário quer que o sistema sinalize imagem repetida ou fora de assunto mesmo quando muda o zoom. Deslocamento pede mapa com partida, destino e elemento coerente na rota (navio, tropas ou cavalaria quando couber). Uma troca de enquadramento não conta como B-roll novo.
   - Revisar também quadros do mapa embutido. A primeira execução da lapidação revelou que os ícones ficavam invisíveis sem um fechamento próprio no mapa. Foi corrigido e coberto por teste no Chromium para tropas, frota e cavalaria.
 - **Direção padrão dos vídeos do zero (2026-11-23):** combinar imagens e B-roll ligados à fala, ilustrações animadas em 2D, o boneco atuando e interagindo com a cena, e mapas com participação do boneco nas batidas de lugar ou deslocamento.
+- **Imagens para vídeos: sempre permitido baixar (2026-11-24),** de fontes grátis e sem cadastro (Wikimedia
+  Commons via `studio images`), sem pedir. Outros downloads continuam pedindo o ok.
+- **Pessoa citada mostra o rosto (2026-11-24):** o usuário cobrou retratos de quem é citado. O `studio sync` acusa
+  "pessoa sem rosto".
 - **Legenda nunca pode ficar coberta** por cenário, boneco ou elemento (2026-11-23).
 - **Engajamento em shorts (2026-11-23):** os vídeos para YouTube, Instagram e TikTok devem trazer chamadas naturais durante ou no fim. Alternar comentário, curtida e acompanhamento. Integrar a chamada à história e à narração com a skill `engajamento-shorts` e o cartão `cta` do vertical.
   - A primeira série de cinco shorts de história das invenções foi entregue em prévia para revisão. As chamadas alternam perguntas específicas, curtida e incentivo a seguir a série.

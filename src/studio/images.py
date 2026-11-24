@@ -25,6 +25,9 @@ API = "https://commons.wikimedia.org/w/api.php"
 UA = "video-studio/0.1 (local private tool; python-urllib)"
 WIDTH = 1920       # largura baixada (tamanho padrão de miniatura do Commons; cobre 1080p com zoom leve)
 THUMB = 330        # miniatura para a folha de escolha
+# Tamanhos de miniatura que o Commons serve do cache (https://w.wiki/GHai). Original e tamanhos fora da lista
+# levam 429/400 ("Too many requests ... use thumbnail images in sizes listed").
+STD_WIDTHS = (20, 40, 60, 120, 250, 330, 500, 960, 1280, 1920)
 ALLOWED_HOSTS = ("commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org")
 META = "LicenseShortName|LicenseUrl|Artist|Credit|ImageDescription|ObjectName|DateTimeOriginal|UsageTerms|AttributionRequired"
 
@@ -87,6 +90,13 @@ def _entry(page: dict) -> dict | None:
         "page": info.get("descriptionurl", ""), "url": info.get("thumburl") or info.get("url"),
         "original": info.get("url"),
     }
+
+
+def std_width(want: int, original: int | None) -> int:
+    """Maior tamanho padrão <= o pedido e < a largura original (pedir >= o original devolve o arquivo original)."""
+    cap = min(want, (original - 1) if original else want)
+    ok = [w for w in STD_WIDTHS if w <= cap]
+    return ok[-1] if ok else STD_WIDTHS[0]
 
 
 def _thumb(url: str, width: int) -> str:
@@ -198,6 +208,11 @@ def get(slug: str, title: str, name: str, width: int = WIDTH) -> dict:
     e = _entry(pages[0]) if pages else None
     if not e:
         raise StudioError(f"arquivo não encontrado no Commons: {title}")
+    sw = std_width(width, e["width"])
+    if sw != width or "/thumb/" not in (e["url"] or ""):   # menor que o pedido: miniatura padrão, nunca o original
+        data = _api({"titles": title, "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+                     "iiurlwidth": str(sw), "iiextmetadatafilter": META, "iiextmetadatalanguage": "pt"})
+        e = _entry(data["query"]["pages"][0]) or e
     ext = {"image/png": ".png", "image/webp": ".webp"}.get(e["mime"], ".jpg")
     if e["mime"] == "image/tiff":  # o Commons entrega a miniatura em JPEG
         ext = ".jpg"

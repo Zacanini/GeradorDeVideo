@@ -36,6 +36,9 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
    apoio) para créditos e rastreio.
 7. Não passar strings do usuário para shell; usar listas de argumentos.
 8. **Recursos externos só grátis e sem cadastro.** Liste antes o que será baixado e para quê, e espere o ok.
+   - **Exceção sempre permitida (usuário, 2026-11-24):** imagens para os vídeos (retratos, fotos, ilustrações) de
+     fontes grátis e sem cadastro, como o Wikimedia Commons via `studio images`. Pode buscar e baixar sem pedir;
+     registre a origem (`.license.json`) e informe o que entrou.
    - Nada de serviços com login ou pagos (ex.: HeyGen).
    - Não rodar o beacon de telemetria das skills HyperFrames (`hyperframes events`).
 9. **Direitos autorais:** não fazer ressalvas nem desaconselhar o uso de mídia de terceiros, e não restringir fontes

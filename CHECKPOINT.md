@@ -42,6 +42,15 @@
     final só com o ok dele.**
   - Correções no motor: limite do boneco no vertical em x 615..1305 (antes encostava na borda esquerda).
   - Skill `professor`: frações em linha nos passos; `at` não deve cair em número falado.
+- **Piloto v2 (2026-11-24),** depois da cobrança do usuário (chamada sobreposta e falta de rostos):
+  - **Template:** cartão de CTA acima do fechamento; o layout passa a amostrar o fechamento.
+  - **Sync:** novo alerta "pessoa sem rosto"; `broll` não confunde "David" com a cidade.
+  - **Imagens:** `studio images get` usa miniaturas em tamanho padrão (o Commons dá 429 para o original);
+    `STD_WIDTHS` em `images.py`.
+  - **Mídia nova:** retratos de Galileu (Sustermans) e de David Scott, e Scott na Lua (NASA), todos em domínio público.
+  - **Regra nova (AGENTS 8):** baixar imagens para vídeos é sempre permitido.
+  - Prévia v2 enviada (`previews/ciencia-pena-martelo_previa_v2_remota.mp4`), QC ok. **Aguardando o ok do usuário
+    para o final.**
 - **Histórico (antes do teste de vozes):** mostrar ao usuário e, com o ok dele:
   - teste de vozes das 5 personas (`studio voices`, curto);
   - primeiro vídeo-piloto com canal; sugestão: um vertical de Ciência com o Palito Cientista usando os cenários de
