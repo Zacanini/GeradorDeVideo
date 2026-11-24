@@ -213,23 +213,25 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 @media (max-width:760px){main{grid-template-columns:1fr;height:auto}#det{border-left:0;border-top:1px solid var(--line)}}
 </style></head><body>
 <header><h1>🎬 Galeria</h1><input id="q" placeholder="Buscar título ou pasta…">
-<span id="chips"></span><button onclick="carregar()">↻ Atualizar</button></header>
+<span id="tipos"></span><span id="chips"></span><button onclick="carregar()">↻ Atualizar</button></header>
 <main><section id="grade"></section><aside id="det"><p class="sub">Escolha um vídeo à esquerda.</p></aside></main>
 <div id="aviso"></div>
 <script>
 const CAN={outros:"Outros",ciencia:"Ciência",historia:"História",filosofia:"Filosofia",tecnologia:"Tecnologia",curiosidades:"Curiosidades"};
-let P=[],filtro="",sel=null;
+let P=[],filtro="",tipo="",sel=null;
 const url=p=>"/arquivo/"+encodeURIComponent(p.split(/[\\/]/).pop())+"?p="+encodeURIComponent(p);
 const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const data=t=>new Date(t*1000).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 function aviso(t){const a=document.getElementById("aviso");a.textContent=t;a.style.display="block";setTimeout(()=>a.style.display="none",1600)}
 async function copiar(t,msg){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.append(x);x.select();document.execCommand("copy");x.remove()}aviso(msg||"Copiado")}
 const post=(r,p)=>fetch(r,{method:"POST",body:JSON.stringify({p})});
-async function carregar(){P=await (await fetch("/api/projetos")).json();chips();grade();if(sel){const s=P.find(p=>p.slug===sel);if(s)detalhe(s)}}
+async function carregar(){P=await (await fetch("/api/projetos")).json();tipos();chips();grade();if(sel){const s=P.find(p=>p.slug===sel);if(s)detalhe(s)}}
+function tipos(){document.getElementById("tipos").innerHTML=[["","Prévias e finais"],["previa","Só prévias"],["final","Só finais"]]
+ .map(([k,n])=>`<span class="chip ${k===tipo?"on":""}" onclick="tipo='${k}';tipos();grade()">${n}</span>`).join(" ")+' <span class="sub">|</span> '}
 function chips(){const cs=[...new Set(P.map(p=>p.canal))];document.getElementById("chips").innerHTML=
  ["",...cs].map(c=>`<span class="chip ${c===filtro?"on":""}" onclick="filtro='${c}';chips();grade()">${c?(CAN[c]||c):"Todos"}</span>`).join(" ")}
 function grade(){const q=document.getElementById("q").value.toLowerCase();
- const l=P.filter(p=>(!filtro||p.canal===filtro)&&(!q||(p.titulo+" "+p.slug).toLowerCase().includes(q)));
+ const l=P.filter(p=>(!filtro||p.canal===filtro)&&(!tipo||(tipo==="final")===p.tem_final)&&(!q||(p.titulo+" "+p.slug).toLowerCase().includes(q)));
  document.getElementById("grade").innerHTML=l.map(p=>`<div class="c ${p.slug===sel?"sel":""}" onclick="escolher('${p.slug}')">
  ${p.thumb?`<img loading="lazy" src="${url(p.thumb)}">`:`<div class="sem">sem capa</div>`}
  <div class="t">${esc(p.titulo)}<div class="m">${p.tem_final?'<span class="tag f">FINAL</span>':'<span class="tag">PRÉVIA</span>'}
