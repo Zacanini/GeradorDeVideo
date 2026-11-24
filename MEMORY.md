@@ -105,6 +105,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - **Branch paralela `feat/ciencias` (2026-11-23):** worktree em `D:\GeradorDeVideo-ciencias`, onde o Claude desenvolve
   vídeos de matemática, física e química. O Codex segue no `main` com os vídeos. Não editar os arquivos da outra
   pasta; integrar por merge quando a branch estiver pronta.
+- **Ciências (2026-11-23):** o usuário aprovou matemática, física e química como cenários com o boneco atuando, e o
+  KaTeX para as fórmulas. Estão na branch `feat/ciencias`; a skill `professor` orienta os roteiros.
 - **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
   de transição e texto nos templates.
 

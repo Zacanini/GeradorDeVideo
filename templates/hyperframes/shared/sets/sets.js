@@ -181,6 +181,58 @@
       },
       show(node, t, dur = 0.4) { tl.fromTo(node, { opacity: 0 }, { opacity: 1, duration: dur, ease: "power1.out" }, t); },
       hide(node, t, dur = 0.4) { tl.to(node, { opacity: 0, duration: dur, ease: "power1.in" }, t); },
+      // ── ciências ──
+      // fórmula LaTeX (KaTeX) dentro do mundo, centrada em (x, y); `\cl{nome}{...}` marca um termo (destacar/riscar)
+      tex(layer, x, y, latex, o = {}) {
+        const w = o.w || 1400, h = o.h || 260;
+        const fo = el("foreignObject", { x: x - (o.align === "left" ? 0 : w / 2), y: y - h / 2, width: w, height: h }, layer);
+        const div = document.createElementNS("http://www.w3.org/1999/xhtml", "div");
+        div.setAttribute("class", "settex");
+        div.style.cssText = `width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:${o.align === "left" ? "flex-start" : "center"};` +
+                            `font-size:${o.size || 64}px;color:${o.color || "#f4f1e6"};line-height:1.2`;
+        const src = String(latex).replace(/\\cl\{([\w-]+)\}/g, "\\htmlClass{cl-$1}");
+        div.innerHTML = window.katex ? window.katex.renderToString(src, { throwOnError: false, trust: true, strict: "ignore", output: "html" }) : src;
+        fo.appendChild(div);
+        return fo;
+      },
+      // escreve a fórmula termo a termo (cada átomo do KaTeX sobe e aparece)
+      writeTex(fo, t, dur = 0.9) {
+        const parts = [...fo.querySelectorAll(".katex-html .base > *")].filter((e) => !e.classList.contains("strut"));
+        if (!parts.length) return k.show(fo, t, 0.3);
+        tl.set(fo, { opacity: 1 }, t);
+        tl.fromTo(parts, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(2)", stagger: Math.min(0.12, dur / parts.length) }, t);
+      },
+      // termo marcado com \cl{nome}: brilho com caixa / risco vermelho
+      glowTex(fo, name, t) {
+        const e = fo.querySelector(".cl-" + name);
+        if (!e) return;
+        tl.fromTo(e, { backgroundColor: "rgba(255,214,74,0)", boxShadow: "0 0 0 0px rgba(255,214,74,0)" },
+                  { backgroundColor: "rgba(255,214,74,0.28)", boxShadow: "0 0 0 6px rgba(255,214,74,0.9)", duration: 0.25 }, t);
+        tl.fromTo(e, { scale: 1 }, { scale: 1.15, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, t);
+      },
+      strikeTex(fo, name, t) {
+        const e = fo.querySelector(".cl-" + name);
+        if (!e) return;
+        e.style.backgroundImage = "linear-gradient(#ff4a3a, #ff4a3a)";
+        e.style.backgroundRepeat = "no-repeat";
+        e.style.backgroundPosition = "0 55%";
+        tl.fromTo(e, { backgroundSize: "0% 7px" }, { backgroundSize: "100% 7px", duration: 0.35, ease: "power2.out" }, t);
+        tl.to(e, { opacity: 0.45, duration: 0.3 }, t + 0.35);
+      },
+      // seta de vetor (atualizável por quadro): devolve {g, set(x1,y1,x2,y2)}
+      arrow(layer, color, label = "", w = 7) {
+        const g = el("g", {}, layer);
+        const p = el("path", { fill: "none", stroke: color, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+        const tx = label ? svg(g, D.text(0, 0, 36, label, { fill: color, font: "Georgia, serif", extra: 'stroke="#0d1220" stroke-width="6" font-style="italic"' })) : null;
+        return { g, set(x1, y1, x2, y2) {
+          const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1), hd = Math.min(26, L * 0.4);
+          p.setAttribute("d", L < 2 ? "" : `M${x1},${y1} L${x2},${y2} M${x2 - hd * Math.cos(a - 0.45)},${y2 - hd * Math.sin(a - 0.45)} L${x2},${y2} L${x2 - hd * Math.cos(a + 0.45)},${y2 - hd * Math.sin(a + 0.45)}`);
+          if (tx) tx.setAttribute("opacity", L < 2 ? 0 : 1);
+          if (tx) { tx.setAttribute("x", x2 + 26 * Math.cos(a) - 20 * Math.sin(a)); tx.setAttribute("y", y2 + 26 * Math.sin(a) + 20 * Math.cos(a) + 14); }
+        } };
+      },
+      // parâmetros do cenário (padrões do catálogo + roteiro)
+      P: s.set.params || {},
     };
     return { k, frames, shakes, flashes };
   }

@@ -1,5 +1,21 @@
 # Checkpoint — 2026-11-23
 
+## Branch `feat/ciencias` (worktree `D:\GeradorDeVideo-ciencias`) — matemática, física e química
+
+- Aprovado pelo usuário (2026-11-23): plano de ciências + download do KaTeX 0.16.22 (feito via npm, vendorizado).
+- 16 cenários `set` novos com `params` (validados), em wide e vertical:
+  - matemática: `formula` (passos LaTeX, destacar/riscar com `\cl`, resultado), `grafico`, `geometria`
+    (pitagoras/circulo/angulos);
+  - física: `queda-livre`, `lancamento`, `pendulo`, `plano-inclinado`, `colisao`, `ondas`, `circuito`, `optica`;
+  - química: `tabela-periodica`, `atomo-bohr`, `molecula`, `reacao`, `estados`.
+- Kit novo no motor: `k.tex`, `k.writeTex`, `k.glowTex`, `k.strikeTex`, `k.arrow`, `k.P` (params).
+- Skill `agent-skills/professor` (qual cena para cada frase de aula; fórmulas; pronúncia por extenso).
+- Galeria: `studio sets gallery --names "formula,geometria@circulo,..."`; roteiros de demonstração em `sets.DEMO`.
+- 127 testes passando.
+- Próximo: conferir a galeria corrigida (wide + vertical), commit na branch, mandar ao usuário. Depois, com ok,
+  um vídeo de demonstração de ciências e o merge no `main` (o Codex trabalha no `main`).
+
+
 ## Retomada atual — Engajamento e lote de história
 
 - `engajamento-shorts` disponível para Codex e Claude. A regra está em `AGENTS.md`; `say.style: "cta"` foi integrado ao vertical e ao schema. A suíte sem ingestão passou em 121 testes.

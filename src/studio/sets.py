@@ -47,6 +47,11 @@ def check(script) -> None:
         meta = cat.get(v.set.name)
         if not meta:
             raise StudioError(f"cena {sc.id}: cenário '{v.set.name}' não existe (veja `studio sets`)")
+        known = meta.get("params", {})
+        bad = sorted(set(v.set.params) - set(known))
+        if bad:
+            raise StudioError(f"cena {sc.id}: parâmetro(s) {', '.join(bad)} não existe(m) em {v.set.name} "
+                              f"({', '.join(known) or 'nenhum'})")
         if v.set.start and v.set.start not in meta["spots"]:
             raise StudioError(f"cena {sc.id}: ponto '{v.set.start}' não existe em {v.set.name} ({', '.join(meta['spots'])})")
         count: dict[str, int] = {}
@@ -90,7 +95,12 @@ def scene_set(sc, t: dict, words: list[dict], t_shift: float = 0.0) -> dict:
                     "spot": _spot_for(meta, e.do, e.spot, n), "react": a.get("r", ""), "delay": a.get("a", 0.2),
                     "hold": a.get("h", 1.2)})
     return {"name": v.name, "spots": meta["spots"], "start": v.start or meta["start"], "focus": meta["focus"],
-            "camera": v.camera, "texts": v.texts, "events": evs}
+            "camera": v.camera, "texts": v.texts, "events": evs, "params": params_of(meta, v.params)}
+
+
+def params_of(meta: dict, given: dict) -> dict:
+    """Parâmetros do cenário: padrão do catálogo ([padrão, descrição]) + o que o roteiro mandou."""
+    return {**{k: d[0] for k, d in meta.get("params", {}).items()}, **given}
 
 
 def sfx_events(sc, t: dict, words: list[dict]) -> list[tuple[int, str]]:
@@ -122,6 +132,7 @@ def listing() -> dict:
     for name, m in catalog().items():
         out[name] = {"titulo": m["titulo"], "temas": m["temas"], "spots": list(m["spots"]), "start": m["start"],
                      "acoes": {a: x["d"] + (f" [boneco: {x['spot']}]" if x.get("spot") else "") for a, x in m["acoes"].items()},
+                     **({"params": {k: f"{d[1]} (padrão: {d[0]})" for k, d in m["params"].items()}} if m.get("params") else {}),
                      **({"textos": m["textos"]} if m.get("textos") else {})}
     return out
 
@@ -131,6 +142,36 @@ DEMO_TEXT = {"destacar": "Saturno", "escrever": "F = m · a", "formula": "E = mc
              "hieroglifos": "3.000 a.C.", "contagem": "3 2 1", "subir": "+40%", "cair": "-89%", "bolha": "BOLHA",
              "votar": "312 x 201", "placa": "1687", "x": "Aqui!", "foto": "Suspeito", "revelar": "CULPADO",
              "girar": "1665 → 1687", "bandeira": "", "abrir-livro": "Principia"}
+
+
+# roteiros de demonstração dos cenários de ciências: "nome[@variante]" -> (params, [(ação, texto), ...])
+DEMO = {
+    "formula": ({"titulo": "Resolvendo uma equação", "passos": ["2x + \\cl{seis}{6} = 14", "2x = 14 - 6", "\\cl{dois}{2}x = 8",
+                                                                 "x = \\dfrac{8}{2} = 4"]},
+                [("destacar", "seis"), ("escrever", ""), ("escrever", ""), ("riscar", "dois"), ("escrever", ""), ("resultado", "")]),
+    "grafico": ({"funcoes": ["x^2", "2*x+1"], "x": [-3, 3], "y": [-2, 9], "titulo": "Parábola e reta", "area": [0, 2]},
+                [("desenhar", ""), ("ponto", ""), ("marcar", "2"), ("area", ""), ("desenhar", ""), ("tangente", "")]),
+    "geometria@pitagoras": ({"tipo": "pitagoras", "a": 3, "b": 4}, [("construir", ""), ("quadrados", ""), ("somar", "")]),
+    "geometria@circulo": ({"tipo": "circulo"}, [("construir", ""), ("diametro", ""), ("pi", "")]),
+    "geometria@angulos": ({"tipo": "angulos"}, [("construir", ""), ("angulos", "")]),
+    "queda-livre": ({"altura": 45}, [("vetor", ""), ("soltar", ""), ("tempo", ""), ("comparar", "")]),
+    "lancamento": ({"v0": 20, "angulo": 50}, [("vetores", ""), ("lancar", ""), ("altura", ""), ("alcance", "")]),
+    "pendulo": ({}, [("soltar", ""), ("energia", ""), ("periodo", ""), ("rastro", "")]),
+    "plano-inclinado": ({"angulo": 30, "atrito": 0.2}, [("forcas", ""), ("decompor", ""), ("deslizar", "")]),
+    "colisao": ({"tipo": "elastica"}, [("momento", ""), ("colidir", "")]),
+    "colisao@inelastica": ({"tipo": "inelastica"}, [("momento", ""), ("colidir", "")]),
+    "ondas": ({}, [("onda", ""), ("comprimento", ""), ("frequencia", ""), ("amplitude", "")]),
+    "circuito": ({"tensao": 12, "resistencia": 4}, [("medir", ""), ("ligar", ""), ("desligar", ""), ("ligar", "")]),
+    "optica@prisma": ({"tipo": "prisma"}, [("raio", ""), ("dispersar", "")]),
+    "optica@lente": ({"tipo": "lente"}, [("raio", ""), ("focar", "")]),
+    "optica@espelho": ({"tipo": "espelho"}, [("raio", ""), ("refletir", "")]),
+    "tabela-periodica": ({}, [("destacar", "Au"), ("grupo", "gases nobres"), ("destacar", "C")]),
+    "atomo-bohr": ({"elemento": "Na"}, [("camadas", ""), ("saltar", ""), ("ion", "")]),
+    "molecula": ({"formula": "C2H6O"}, [("montar", ""), ("ligacoes", ""), ("rotular", ""), ("girar", "")]),
+    "molecula@agua": ({"formula": "H2O"}, [("montar", ""), ("rotular", ""), ("girar", "")]),
+    "reacao": ({"equacao": "CH4 + 2 O2 -> CO2 + 2 H2O"}, [("equacao", ""), ("reagir", ""), ("balancear", "")]),
+    "estados": ({"substancia": "água"}, [("agitar", ""), ("aquecer", ""), ("aquecer", ""), ("resfriar", "")]),
+}
 
 
 def gallery(names: list[str] | None = None, step: float = 2.6, fps: int = 10, workers: int = 4,
@@ -146,27 +187,29 @@ def gallery(names: list[str] | None = None, step: float = 2.6, fps: int = 10, wo
 
     cat = catalog()
     names = names or list(cat)
-    bad = [n for n in names if n not in cat]
+    bad = [n for n in names if n.split("@")[0] not in cat]
     if bad:
         raise StudioError(f"cenários inexistentes: {', '.join(bad)}")
     scenes, t, shots = [], 0.0, []
-    for n in names:
+    for full in names:
+        n = full.split("@")[0]
         m = cat[n]
-        acts = list(m["acoes"])
-        evs, count = [], {}
+        demo = DEMO.get(full) or DEMO.get(n)
         reps = 3 if n == "estrada-tempo" else 1
-        for j, a in enumerate([x for x in acts for _ in range(reps)]):
+        plan = demo[1] if demo else [(x, None) for x in m["acoes"] for _ in range(reps)]
+        evs, count = [], {}
+        for j, (a, txt) in enumerate(plan):
             meta = m["acoes"][a]
             c = count.get(a, 0)
             count[a] = c + 1
-            evs.append({"do": a, "t": round(t + 1.4 + j * step, 3), "text": DEMO_TEXT.get(a, "") if a != "placa" else
-                        ["1665", "1687", "1727"][c % 3], "n": c, "spot": _spot_for(m, a, "", c),
+            evs.append({"do": a, "t": round(t + 1.4 + j * step, 3), "text": txt if txt is not None else
+                        DEMO_TEXT.get(a, "") if a != "placa" else ["1665", "1687", "1727"][c % 3], "n": c, "spot": _spot_for(m, a, "", c),
                         "react": meta.get("r", ""), "delay": meta.get("a", 0.2), "hold": meta.get("h", 1.2)})
         dur = round(1.4 + len(evs) * step + 1.0, 3)
         texts = {"quadro-negro": ["Leis do movimento"], "detetive": ["Testemunha", "Arma"], "balanca": ["Ouro", "Penas"]}.get(n, [])
         scenes.append({"id": f"g{len(scenes)}", "kind": "set", "start": round(t, 3), "dur": dur, "trans": "fade", "beats": [],
                        "set": {"name": n, "spots": m["spots"], "start": m["start"], "focus": m["focus"], "camera": "auto",
-                               "texts": texts, "events": evs}})
+                               "texts": texts, "events": evs, "params": params_of(m, demo[0] if demo else {})}})
         shots += [(n, evs[0]["t"] + 1.1), (n, evs[-1]["t"] + 1.3)]
         t = round(t + dur, 3)
     total = t

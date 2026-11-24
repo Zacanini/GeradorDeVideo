@@ -306,6 +306,14 @@ desenho em `sets-*.js`), todos em wide e vertical.
   - `set.texts`: textos fixos (linhas iniciais do quadro, cartões do detetive, rótulos da balança);
   - `set.start`: ponto inicial do boneco;
   - `set.camera`: `auto` | `static` | `push` | `pull` | `pan-left` | `pan-right`.
+  - `set.params`: ajustes do cenário (ciências: fórmulas em LaTeX, função do gráfico, ângulo, velocidade, equação
+    química...). `studio sets` lista os parâmetros de cada um.
+- **Ciências (matemática, física, química):** 16 cenários com simulação e fórmulas (KaTeX):
+  - `formula`, `grafico`, `geometria`;
+  - `queda-livre`, `lancamento`, `pendulo`, `plano-inclinado`, `colisao`, `ondas`, `circuito`, `optica`;
+  - `tabela-periodica`, `atomo-bohr`, `molecula`, `reacao`, `estados`.
+
+  Use a skill **`professor`** para roteirizar aulas e explicações (qual cena para cada frase, fórmulas, pronúncia).
 
   No `guide` da cena, `{"act": "...", "spot": "nome"}` faz o boneco andar até um ponto do cenário.
 - **Quando usar**: 1 cenário a cada ~30–45 s no wide, alternando com fotos (`shots`), mapas (`geo`) e `say`. Nos
