@@ -144,6 +144,16 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - **Próximos assuntos levantados:** matemática como módulo, dicionário de pronúncia, fluxo de publicação, adotar blocos
   de transição e texto nos templates.
 
+## Otimização do fluxo (decidido pelo usuário, 2026-11-24)
+- Gargalo medido: CPU do notebook (Ryzen 7 5700U, 15 W) e o Chrome do render sem GPU no Docker; mapa em
+  perspectiva leva ~55 min por vídeo de 76 s em qualidade final.
+- Fila de produção: SIM, mas sem subagentes (nem fork nem do zero), para economizar tokens. A fila só roda a
+  parte mecânica (voz, storyboard, render) em sequência enquanto o agente principal escreve o próximo roteiro.
+- Toda prévia (vertical, wide e map) em 15 fps e qualidade leve; qualidade final só depois do ok.
+- Whisper fica como está (é dos passos mais rápidos). Busca de imagens em lote: adiada.
+- Teste da Radeon no Docker (`/dev/dxg` + Mesa d3d12, já visíveis no container): fazer DEPOIS dos renders do
+  lote 2, comparando 10 s de mapa com e sem GPU.
+
 ## Dicas de ambiente que já custaram tempo
 - No Bash do Windows:
   - `MSYS_NO_PATHCONV=1` antes de `docker compose run` ou `./studio.cmd`;

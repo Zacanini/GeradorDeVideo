@@ -18,6 +18,9 @@
     usuário (prévias 14 e 15), checkpoint e commit. Se não houver output/<slug>.mp4, rodar de novo, um de cada vez.
   - DEPOIS DO LOTE: aguardar o ok do usuário nas 15 prévias; finais só com o ok (vertical: `studio produce <slug>`;
     map: o output já é final). Depois de cada final: `studio pacote <slug>` (capa + textos + caderno) e enviar.
+  - OTIMIZAÇÃO (pedido do usuário, depois dos 2 renders): (1) teste Radeon no Docker, 10 s de mapa com/sem GPU;
+    (2) fila de produção sem subagentes; (3) toda prévia em 15 fps leve (inclusive map, que hoje sai final).
+    Whisper fica; busca de imagens em lote fica para depois. Detalhes no MEMORY.md.
   - Regras de voz: curva de pergunta DESLIGADA (usuário reprovou v2 e v3); entonação por clima do Viajante/Pensador
     segue (aprovada). Não religar sem pedido.
   - Voz: a curva de pergunta foi REPROVADA ("gás hélio"); desligada (`prosody.CURVES = False`). Prévias refeitas.
