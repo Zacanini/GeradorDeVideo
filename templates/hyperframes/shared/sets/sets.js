@@ -223,12 +223,15 @@
       arrow(layer, color, label = "", w = 7) {
         const g = el("g", {}, layer);
         const p = el("path", { fill: "none", stroke: color, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
-        const tx = label ? svg(g, D.text(0, 0, 36, label, { fill: color, font: "Georgia, serif", extra: 'stroke="#0d1220" stroke-width="6" font-style="italic"' })) : null;
+        const tx = label ? svg(g, D.text(0, 0, 36, label, { fill: color, font: "Georgia, serif", extra: 'stroke="#ffffff" stroke-width="8" paint-order="stroke" stroke-linejoin="round" font-style="italic"' })) : null;
         return { g, set(x1, y1, x2, y2) {
           const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1), hd = Math.min(26, L * 0.4);
           p.setAttribute("d", L < 2 ? "" : `M${x1},${y1} L${x2},${y2} M${x2 - hd * Math.cos(a - 0.45)},${y2 - hd * Math.sin(a - 0.45)} L${x2},${y2} L${x2 - hd * Math.cos(a + 0.45)},${y2 - hd * Math.sin(a + 0.45)}`);
           if (tx) tx.setAttribute("opacity", L < 2 ? 0 : 1);
-          if (tx) { tx.setAttribute("x", x2 + 26 * Math.cos(a) - 20 * Math.sin(a)); tx.setAttribute("y", y2 + 26 * Math.sin(a) + 20 * Math.cos(a) + 14); }
+          if (tx) {   // além da ponta, afastado pela metade da largura/altura do texto na direção da seta
+            const c = Math.cos(a), sn = Math.sin(a), hw = label.length * 10 + 6, hh = 20;
+            tx.setAttribute("x", x2 + c * (18 + hw * Math.abs(c)) + sn * 4); tx.setAttribute("y", y2 + sn * (18 + hh * Math.abs(sn)) + 12);
+          }
         } };
       },
       // parâmetros do cenário (padrões do catálogo + roteiro)
@@ -296,7 +299,8 @@
       const gEl = o.guideEl;
       function camAt(e, t) {
         const u = ease(clamp((t - e.s.start) / Math.max(1, e.s.dur), 0, 1));
-        let z = 1 + (e.cam[0] - 1) * u, px = e.cam[1] * (u - 0.5), py = 0;
+        const dm = v.W < v.H ? 0.35 : 1;   // vertical: zoom e pan menores para não cortar as bordas
+        let z = 1 + (e.cam[0] - 1) * u * dm, px = e.cam[1] * (u - 0.5) * dm, py = 0;
         e.shakes.forEach((h) => { const d = t - h.t; if (d >= 0 && d < h.dur) { const f = h.amp * (1 - d / h.dur); px += f * Math.sin(d * 71); py += f * Math.cos(d * 53); } });
         return { z, px, py };
       }

@@ -208,7 +208,7 @@
   // ── estados da matéria: sólido (rede vibrando), líquido, gás; termômetro; aquecer e resfriar ──────────────────
   R.estados = (k) => {
     lab(k, "#eaf0f3", "#d6e2e8");
-    const P = k.P, BOX = [780, 260, 1240, 760], N = 36, ST = ["solido", "liquido", "gas"], NAMES = ["SÓLIDO", "LÍQUIDO", "GASOSO"];
+    const P = k.P, BOX = [740, 260, 1200, 760], N = 36, ST = ["solido", "liquido", "gas"], NAMES = ["SÓLIDO", "LÍQUIDO", "GASOSO"];
     const s0 = Math.max(0, ST.indexOf(P.inicio || "solido"));
     k.svg(k.mid, `<rect x="${BOX[0] - 14}" y="${BOX[1] - 14}" width="${BOX[2] - BOX[0] + 28}" height="${BOX[3] - BOX[1] + 28}" rx="16" fill="#ffffff" fill-opacity="0.55" stroke="#1e1b26" stroke-width="6"/>`);
     const ev = k.events.filter((e) => e.do === "aquecer" || e.do === "resfriar").sort((a, b) => a.t - b.t);
@@ -223,7 +223,7 @@
       if (s === 1) { const col = p.i % 9, row = Math.floor(p.i / 9); return [BOX[0] + 40 + col * 47 + 14 * amp * Math.sin(T * 2.4 + p.a * 9) + 10 * Math.sin(T * 0.7 + p.c * 6), BOX[3] - 30 - row * 40 + 8 * amp * Math.cos(T * 2 + p.b * 9)]; }
       return [BOX[0] + 20 + (W - 40) * tri(p.a * 2 + T * (0.35 + p.c * 0.5) * amp), BOX[1] + 20 + (H - 40) * tri(p.b * 2 + T * (0.3 + p.d * 0.5) * amp)];
     };
-    const th = k.svg(k.mid, `<g><rect x="1330" y="250" width="44" height="420" rx="22" fill="#fff" ${ink(4)}/><circle cx="1352" cy="700" r="46" fill="#e8402f" ${ink(4)}/><rect class="mer" x="1340" width="24" fill="#e8402f"/></g>`);
+    const th = k.svg(k.mid, `<g><rect x="1278" y="250" width="44" height="420" rx="22" fill="#fff" ${ink(4)}/><circle cx="1300" cy="700" r="46" fill="#e8402f" ${ink(4)}/><rect class="mer" x="1288" width="24" fill="#e8402f"/></g>`);
     const name = k.svg(k.mid, `<text x="${(BOX[0] + BOX[2]) / 2}" y="220" font-size="56" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" fill="#1e1b26"></text>`);
     const sub = k.svg(k.mid, D.text((BOX[0] + BOX[2]) / 2, 820, 40, String(P.substancia || "água"), { fill: "#3a3440", font: "Arial, sans-serif" }));
     k.frame((tt) => { const { s, prev, u } = stateAt(tt), e = u * u * (3 - 2 * u);

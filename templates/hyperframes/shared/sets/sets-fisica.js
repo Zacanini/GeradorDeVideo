@@ -100,13 +100,21 @@
     if (rt != null) { let d = ""; for (let i = 0; i <= 40; i++) { const a = -th0 + (2 * th0 * i) / 40; d += (i ? " L" : "M") + (PV[0] + Lpx * Math.sin(a)).toFixed(1) + "," + (PV[1] + Lpx * Math.cos(a)).toFixed(1); }
       trail.setAttribute("d", d); k.tl.to(trail, { opacity: 1, duration: 0.6 }, rt); }
     k.on("energia", (t) => {
+      if (k.view.W < k.view.H) {   // vertical: barras deitadas acima da trave, dentro de x 510..1410
+        const X0 = 1010, Y0 = -10, BW = 330;
+        const g = k.svg(k.mid, `<g><rect x="${X0 - 70}" y="${Y0 - 20}" width="${BW + 110}" height="140" rx="12" fill="#fff" ${ink(3)}/><rect class="ep" x="${X0}" y="${Y0}" height="42" fill="#d8402f"/><rect class="ec" x="${X0}" y="${Y0 + 58}" height="42" fill="#2f9a5a"/>${D.text(X0 - 36, Y0 + 32, 30, "Ep", { fill: "#d8402f", font: "Arial, sans-serif" })}${D.text(X0 - 36, Y0 + 90, 30, "Ec", { fill: "#2f9a5a", font: "Arial, sans-serif" })}</g>`);
+        k.show(g, t);
+        k.frame((tt) => { const a = ang(tt), ep = clamp((1 - Math.cos(a)) / Math.max(1e-6, 1 - Math.cos(th0)), 0, 1);
+          g.querySelector(".ep").setAttribute("width", ep * BW); g.querySelector(".ec").setAttribute("width", (1 - ep) * BW); });
+        return;
+      }
       const BX = 1380, BY = 760, BH = 380;
       const g = k.svg(k.mid, `<g><rect x="${BX - 70}" y="${BY - BH - 70}" width="220" height="${BH + 120}" rx="12" fill="#fff" ${ink(3)}/><rect class="ep" x="${BX - 50}" width="70" fill="#d8402f"/><rect class="ec" x="${BX + 40}" width="70" fill="#2f9a5a"/>${D.text(BX - 15, BY + 40, 30, "Ep", { fill: "#d8402f", font: "Arial, sans-serif" })}${D.text(BX + 75, BY + 40, 30, "Ec", { fill: "#2f9a5a", font: "Arial, sans-serif" })}</g>`);
       k.show(g, t);
       k.frame((tt) => { const a = ang(tt), ep = (1 - Math.cos(a)) / Math.max(1e-6, 1 - Math.cos(th0)), e1 = clamp(ep, 0, 1) * BH, e2 = (1 - clamp(ep, 0, 1)) * BH;
         const a1 = g.querySelector(".ep"), a2 = g.querySelector(".ec"); a1.setAttribute("y", BY - e1); a1.setAttribute("height", e1); a2.setAttribute("y", BY - e2); a2.setAttribute("height", e2); });
     });
-    k.on("periodo", (t) => { const fo = k.tex(k.mid, 760, 230, `T = 2\\pi\\sqrt{\\dfrac{L}{g}} \\approx ${fmt(T, 2)}\\,\\text{s}`, { w: 520, h: 160, size: 46, color: "#1e1b26" });
+    k.on("periodo", (t) => { const fo = k.tex(k.mid, 790, 230, `T = 2\\pi\\sqrt{\\dfrac{L}{g}} \\approx ${fmt(T, 2)}\\,\\text{s}`, { w: 520, h: 160, size: 46, color: "#1e1b26" });
       k.tl.set(fo, { opacity: 0 }, 0); k.writeTex(fo, t);
       const sw = k.svg(k.mid, `<g opacity="0"><circle cx="760" cy="400" r="54" fill="#fff" ${ink(4)}/><path class="hd" stroke="#d8402f" stroke-width="6" stroke-linecap="round"/></g>`);
       k.show(sw, t + 0.3); k.frame((tt) => { const a = ((tt - (go ?? t)) / Tv) * 2 * Math.PI; sw.querySelector(".hd").setAttribute("d", `M760,400 L${760 + 44 * Math.sin(a)},${400 - 44 * Math.cos(a)}`); });
@@ -120,7 +128,7 @@
     const B0 = [1360, 840], W = Math.min(700, 520 / Math.tan(th)), Hh = W * Math.tan(th), A0 = [B0[0] - W, B0[1]], TOPp = [A0[0], B0[1] - Hh];
     k.svg(k.mid, `<path d="M${TOPp[0]},${TOPp[1]} L${A0[0]},${A0[1]} L${B0[0]},${B0[1]} Z" fill="#c9965a" ${ink(5)}/><path d="M${B0[0] - 90},${B0[1]} A90,90 0 0 0 ${B0[0] - 90 * Math.cos(th)},${B0[1] - 90 * Math.sin(th)}" fill="none" ${ink(3)}/>` +
       D.text(B0[0] - 130, B0[1] - 18, 36, `${fmt((th * 180) / Math.PI, 0)}°`, { fill: "#1e1b26", font: "Arial, sans-serif" }));
-    const dir = [Math.cos(th), Math.sin(th)], nrm = [-Math.sin(th), -Math.cos(th)], Lr = Math.hypot(W, Hh), S = 80;
+    const dir = [Math.cos(th), Math.sin(th)], nrm = [Math.sin(th), -Math.cos(th)], Lr = Math.hypot(W, Hh), S = 80;
     const go = first(k, "deslizar"), VIS = a > 0 ? clamp(Math.sqrt((2 * 6) / a), 1.4, 3) : 1;
     const sAt = (tt) => (go == null || tt < go || a <= 0 ? 0.12 : 0.12 + 0.72 * Math.pow(clamp((tt - go) / VIS, 0, 1), 2));
     const block = k.svg(k.mid, `<g><rect x="${-S / 2}" y="${-S}" width="${S}" height="${S}" rx="6" fill="#2f6fd0" ${ink(4)}/>${D.text(0, -S / 2 + 12, 34, "m", { fill: "#fff", font: "Georgia, serif", extra: 'font-style="italic"' })}</g>`);
@@ -133,7 +141,8 @@
       block.setAttribute("transform", `translate(${x},${y}) rotate(${(th * 180) / Math.PI})`);
       const cx = x + nrm[0] * (S / 2), cy = y + nrm[1] * (S / 2), F = 170, on = tf != null && tt >= tf, dn = td != null && tt >= td;
       Pv.set(cx, cy, cx, cy + (on ? F : 0)); Nv.set(cx, cy, cx + nrm[0] * (on ? F * Math.cos(th) : 0), cy + nrm[1] * (on ? F * Math.cos(th) : 0));
-      Fv.set(cx, cy, cx - dir[0] * (on && mu > 0 ? F * mu * Math.cos(th) * 1.6 : 0), cy - dir[1] * (on && mu > 0 ? F * mu * Math.cos(th) * 1.6 : 0));
+      const fa = on && mu > 0 ? Math.max(95, F * mu * Math.cos(th) * 1.6) : 0;   // atrito: curto demais esconde o rótulo
+      Fv.set(cx, cy, cx - dir[0] * fa, cy - dir[1] * fa);
       Px.set(cx, cy, cx + dir[0] * (dn ? F * Math.sin(th) : 0), cy + dir[1] * (dn ? F * Math.sin(th) : 0));
       Py.set(cx, cy, cx - nrm[0] * (dn ? F * Math.cos(th) : 0), cy - nrm[1] * (dn ? F * Math.cos(th) : 0));
     });
@@ -146,24 +155,24 @@
     lab(k);
     const P = k.P, m1 = +P.m1 || 2, m2 = +P.m2 || 1, v1 = +P.v1 || 3, el2 = (P.tipo || "elastica") !== "inelastica";
     const u1 = el2 ? ((m1 - m2) / (m1 + m2)) * v1 : (m1 * v1) / (m1 + m2), u2 = el2 ? ((2 * m1) / (m1 + m2)) * v1 : u1;
-    const TY = 800, X1 = 800, X2 = 1130, W1 = 90 + 30 * Math.sqrt(m1), W2 = 90 + 30 * Math.sqrt(m2);
+    const TY = 800, X1 = 830, X2 = 1170, W1 = 120 + 40 * Math.sqrt(m1), W2 = 120 + 40 * Math.sqrt(m2);
     k.svg(k.mid, `<rect x="700" y="${TY}" width="680" height="18" fill="#6a6a74" ${ink(3)}/><rect x="700" y="${TY - 60}" width="16" height="78" fill="#3a3a42"/><rect x="1364" y="${TY - 60}" width="16" height="78" fill="#3a3a42"/>`);
-    const cart = (w, col, m) => k.svg(k.mid, `<g><rect x="${-w / 2}" y="-70" width="${w}" height="56" rx="10" fill="${col}" ${ink(4)}/><circle cx="${-w / 3}" cy="-10" r="14" fill="#2a2a30" ${ink(3)}/><circle cx="${w / 3}" cy="-10" r="14" fill="#2a2a30" ${ink(3)}/>${D.text(0, -32, 30, m + " kg", { fill: "#fff", font: "Arial, sans-serif" })}</g>`);
+    const cart = (w, col, m) => k.svg(k.mid, `<g><rect x="${-w / 2}" y="-108" width="${w}" height="84" rx="14" fill="${col}" ${ink(5)}/><rect x="${-w / 2 + 14}" y="-98" width="${w - 28}" height="16" rx="8" fill="#fff" opacity="0.25"/><circle cx="${-w / 3}" cy="-14" r="20" fill="#2a2a30" ${ink(3)}/><circle cx="${w / 3}" cy="-14" r="20" fill="#2a2a30" ${ink(3)}/><circle cx="${-w / 3}" cy="-14" r="6" fill="#bbb"/><circle cx="${w / 3}" cy="-14" r="6" fill="#bbb"/>${D.text(0, -52, 40, m + " kg", { fill: "#fff", font: "Arial, sans-serif" })}</g>`);
     const c1 = cart(W1, "#d8402f", fmt(m1, 1)), c2 = cart(W2, "#2f6fd0", fmt(m2, 1));
     const go = first(k, "colidir"), gap = X2 - W2 / 2 - (X1 + W1 / 2), Ti = 0.9, sp = gap / Ti / v1;   // px por (m/s · s)
     const xs = (tt) => { if (go == null || tt < go) return [X1, X2]; const d = tt - go;
       if (d < Ti) return [X1 + v1 * sp * d, X2]; const e = d - Ti, hit1 = X1 + gap;
-      return [clamp(hit1 + u1 * sp * e, 760, 1330), clamp(X2 + u2 * sp * e, 600, 1380 - W2 / 2)]; };
+      return [clamp(hit1 + u1 * sp * e, 716 + W1 / 2, 1364 - W1 / 2 - W2), clamp(X2 + u2 * sp * e, 600, 1364 - W2 / 2)]; };
     const p1 = k.arrow(k.mid, "#d8402f", ""), p2 = k.arrow(k.mid, "#2f6fd0", "");
-    const tm = first(k, "momento"), lb = k.svg(k.mid, `<text x="960" y="560" font-size="40" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" fill="#1e1b26" opacity="0"></text>`);
+    const tm = first(k, "momento"), lb = k.svg(k.mid, `<text x="960" y="470" font-size="40" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" fill="#1e1b26" opacity="0"></text>`);
     k.frame((tt) => { const [a, b] = xs(tt); c1.setAttribute("transform", `translate(${a},${TY})`); c2.setAttribute("transform", `translate(${b},${TY})`);
       const after = go != null && tt >= go + Ti, on = tm != null && tt >= tm, s = 32;
       const q1 = on ? (after ? m1 * u1 : go != null && tt >= go ? m1 * v1 : m1 * v1) : 0, q2 = on ? (after ? m2 * u2 : 0) : 0;
-      p1.set(a, TY - 110, a + q1 * s / Math.max(1, m1 * v1) * 4, TY - 110); p2.set(b, TY - 150, b + q2 * s / Math.max(1, m1 * v1) * 4, TY - 150);
+      p1.set(a, TY - 150, a + q1 * s / Math.max(1, m1 * v1) * 4, TY - 150); p2.set(b, TY - 195, Math.min(1395, b + q2 * s / Math.max(1, m1 * v1) * 4), TY - 195);
       if (on) { lb.setAttribute("opacity", 1); lb.textContent = after ? `p = ${fmt(m1 * u1)} + ${fmt(m2 * u2)} = ${fmt(m1 * u1 + m2 * u2)} kg·m/s` : `p = ${fmt(m1 * v1)} kg·m/s`; } else lb.setAttribute("opacity", 0); });
-    if (go != null) { const fl = k.svg(k.mid, `<g opacity="0">${D.rays(X1 + gap + W1 / 2, TY - 40, 20, 70, 9, "#ffd04a", 6)}</g>`);
+    if (go != null) { const fl = k.svg(k.mid, `<g opacity="0">${D.rays(X1 + gap + W1 / 2, TY - 60, 20, 70, 9, "#ffd04a", 6)}</g>`);
       k.tl.fromTo(fl, { opacity: 1 }, { opacity: 0, duration: 0.4, immediateRender: false }, go + Ti); k.tl.set(fl, { opacity: 0 }, 0); k.shake(go + Ti, 6, 0.3);
-      const vl = label(k, k.mid, 960, 660, `${el2 ? "elástica" : "inelástica"}: v₁' = ${fmt(u1)} m/s · v₂' = ${fmt(u2)} m/s`, "#1e1b26", 34); vl.style.opacity = 0; k.show(vl, go + Ti + 0.3); }
+      const vl = label(k, k.mid, 960, 545, `${el2 ? "elástica" : "inelástica"}: v₁' = ${fmt(u1)} m/s · v₂' = ${fmt(u2)} m/s`, "#1e1b26", 34); vl.style.opacity = 0; k.show(vl, go + Ti + 0.3); }
   };
 
   // ── ondas: corda presa na parede; nasce a onda, frequência dobra, amplitude cresce, λ marcado ────────────────

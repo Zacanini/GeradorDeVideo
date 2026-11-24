@@ -115,7 +115,10 @@
     const nice = (a, b) => { const r = b - a, st = r > 20 ? 5 : r > 10 ? 2 : 1; const o = []; for (let v = Math.ceil(a / st) * st; v <= b; v += st) if (v !== 0) o.push(v); return o; };
     nice(xr[0], xr[1]).forEach((v) => k.svg(ax, `<path d="M${sx(v)},${y0 - 8} L${sx(v)},${y0 + 8}" ${ink(3)}/>` + D.text(sx(v), y0 + 38, 28, String(v), { fill: "#3a3440", font: "Arial, sans-serif", weight: 400 })));
     nice(yr[0], yr[1]).forEach((v) => k.svg(ax, `<path d="M${x0 - 8},${sy(v)} L${x0 + 8},${sy(v)}" ${ink(3)}/>` + D.text(x0 - 16, sy(v) + 10, 28, String(v), { fill: "#3a3440", font: "Arial, sans-serif", weight: 400, anchor: "end" })));
-    if (P.titulo) k.svg(k.mid, D.text(960, 120, 46, P.titulo, { fill: "#1e1b26" }));
+    if (P.titulo) {   // plaquinha acima da folha (não encosta na borda)
+      const tw = Math.min(X1 - X0, 60 + String(P.titulo).length * 25);
+      k.svg(k.mid, `<rect x="${960 - tw / 2}" y="${Y0 - 112}" width="${tw}" height="64" rx="14" fill="#fff7d6" ${ink(4)}/>` + D.text(960, Y0 - 64, 42, P.titulo, { fill: "#1e1b26" }));
+    }
     const cols = ["#d8402f", "#2f6fd0", "#2f9a5a", "#9a4ac9"];
     const fns = (P.funcoes || ["x^2"]).map((f, i) => {
       const src = typeof f === "string" ? f : f.f, name = typeof f === "string" ? "" : f.nome || "";
@@ -140,7 +143,12 @@
       // rótulo perto da ponta direita visível
       let lx = xr[1], ly = f.fn(lx);
       for (let x = xr[1]; x > xr[0]; x -= (xr[1] - xr[0]) / 60) { const y = f.fn(x); if (Number.isFinite(y) && y <= yr[1] && y >= yr[0]) { lx = x; ly = y; break; } }
-      const lab = k.tex(k.mid, X0 + 230, Y0 + 50 + i * 66, (f.name ? f.name + " = " : "y = ") + texOfExpr(f.src), { w: 420, h: 80, size: 46, color: f.col, align: "left" });
+      // legenda num cartão, do lado do eixo y que tiver espaço (não se mistura com eixo e números)
+      const ltx = (f.name ? f.name + " = " : "y = ") + texOfExpr(f.src), lw = Math.min(440, 70 + ltx.replace(/\\[a-zA-Z]+/g, "·").replace(/[{}^ ]/g, "").length * 34);
+      const LX = x0 - X0 > lw + 60 ? X0 + 30 : x0 + 30, LY = Y0 + 50 + i * 70;
+      const card = k.svg(k.mid, `<rect x="${LX - 12}" y="${LY - 31}" width="${lw}" height="62" rx="10" fill="#fffdf6" stroke="${f.col}" stroke-width="3" opacity="0"/>`);
+      k.tl.to(card, { opacity: 0.95, duration: 0.2 }, at + 1.1);   // junto com o texto
+      const lab = k.tex(k.mid, LX, LY, ltx, { w: 420, h: 80, size: 46, color: f.col, align: "left" });
       k.tl.set(lab, { opacity: 0 }, 0); k.writeTex(lab, at + 1.1, 0.5);
     });
     k.on("ponto", (t, e) => {
