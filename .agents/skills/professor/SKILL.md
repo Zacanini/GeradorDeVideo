@@ -60,6 +60,11 @@ Combine: abra com a história (foto ou cenário), passe ao fenômeno (simulaçã
   `{"do": "destacar", "text": "seis"}`).
 - Um passo por linha, curto (cabe ~22 caracteres de fórmula por linha no vertical). A lousa mostra até 4 linhas e
   depois rola.
+- Em passos seguidos, prefira fração em linha (`2h \,/\, g`) a `\dfrac` dentro de `\sqrt`: frações altas encavalam a
+  linha de cima com a de baixo. Use `\dfrac` só num passo isolado.
+- **`at` em número falado:** o Whisper transcreve números como algarismos ("quarenta e cinco" vira "45", "mil
+  novecentos e setenta e um" vira "1971"). Ancore a ação na palavra vizinha ("metros", "segundos", "astronauta"),
+  e o `studio sync` avisa se não achar.
 - Funções do `grafico` (sem LaTeX): `x^2`, `2*x+1`, `sin(x)`, `cos(x)`, `sqrt(x)`, `exp(x)`, `ln(x)`, `abs(x)`, `pi`;
   multiplicação implícita vale (`2x`).
 

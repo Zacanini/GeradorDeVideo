@@ -32,7 +32,17 @@
   - teste de vozes: `studio voices personas`, que fala a `amostra` de cada ficha (abertura da bomba atômica) com voz,
     velocidade, clima e pausa da persona. Áudios em `projects/teste-vozes-personas/previews/vozes/`; cópias com imagem
     em `.tmp/universo/voz_*.mp4`, enviadas ao usuário. **Aguardando o retorno dele sobre as vozes.**
-- **Próximo passo exato (antes do teste de vozes):** mostrar ao usuário e, com o ok dele:
+- **Vozes aprovadas pelo usuário (2026-11-24).**
+- **Piloto de Ciência (2026-11-24):** projeto `ciencia-pena-martelo` ("Pena ou martelo: qual cai primeiro?"), vertical,
+  `channel: ciencia`.
+  - 10 cenas e 53 s: laboratório, estados (o ar), queda-livre (Pisa e vácuo), fórmula, planeta-terra (Lua) e CTA.
+  - Um bordão ("Hipótese do dia").
+  - Storyboard sem problemas de layout, `studio sync` sem alertas, QC da prévia ok.
+  - Cópia leve `previews/ciencia-pena-martelo_previa_remota.mp4` enviada. **Aguardando o retorno do usuário;
+    final só com o ok dele.**
+  - Correções no motor: limite do boneco no vertical em x 615..1305 (antes encostava na borda esquerda).
+  - Skill `professor`: frações em linha nos passos; `at` não deve cair em número falado.
+- **Histórico (antes do teste de vozes):** mostrar ao usuário e, com o ok dele:
   - teste de vozes das 5 personas (`studio voices`, curto);
   - primeiro vídeo-piloto com canal; sugestão: um vertical de Ciência com o Palito Cientista usando os cenários de
     física.
