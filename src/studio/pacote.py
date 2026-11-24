@@ -25,6 +25,7 @@ W, H = 1080, 1920
 FEED = (285, 1635)          # faixa 4:5 que o feed do Instagram mostra
 LIMITS = {"youtube_titulo": 100, "youtube_descricao": 5000, "instagram": 2200, "tiktok": 2200}
 ACT = {"ciencia": "present", "historia": "wave", "filosofia": "think", "tecnologia": "cheer", "curiosidades": "point"}
+EMOJI = {"ciencia": "🧪", "historia": "⏳", "filosofia": "🤔", "tecnologia": "💻", "curiosidades": "🔍"}
 CHANNEL_NAME = {"ciencia": "Ciência com Palito", "historia": "História com Palito", "filosofia": "Filosofia com Palito",
                 "tecnologia": "Tecnologia com Palito", "curiosidades": "Curiosidades com Palito"}
 
@@ -113,9 +114,12 @@ def texts(project: Project, script, ficha: dict) -> dict:
                     voz, "", " ".join(ig_tags)])
     ig = re.sub(r"\n{3,}", "\n\n", ig).strip()
 
-    tk_tags = _tags(canal_tags[:2], assunto[:2], ["#fyp"])
-    tk = "\n".join([script.hook or titulo, cta, "", "Créditos: " + "; ".join(midia_short) if midia_short else "",
-                    voz, " ".join(tk_tags)])
+    # TikTok: um canal só (Universo Palito) com os 5 Palitos; a legenda diz qual Palito apresenta
+    tk_tags = _tags(["#universopalito"], canal_tags[:1], assunto[:2], ["#fyp"])
+    nome = ficha.get("persona", "O Palito")
+    apresenta = f"{EMOJI.get(script.channel, '')} Com {nome[:1].lower() + nome[1:]}".strip()
+    tk = "\n".join([script.hook or titulo, apresenta, cta, "",
+                    "Créditos: " + "; ".join(midia_short) if midia_short else "", voz, " ".join(tk_tags)])
     tk = re.sub(r"\n{3,}", "\n\n", tk).strip()
 
     out = {"youtube": {"titulo": titulo, "descricao": yt, "hashtags": yt_tags},

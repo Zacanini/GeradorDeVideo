@@ -64,7 +64,8 @@ publicação. Não é um enfeite aplicado no fim.
    título repetidos do caderno, e `publicacao` vazia. O julgamento editorial continua seu.
 8. **Depois do final:** `.\studio pacote <slug>` gera `output/capa.jpg` (1080x1920, com o essencial no recorte 4:5
    do feed), `output/publicacao.md` com os textos de YouTube Shorts, Reels e TikTok (fontes, créditos e aviso de
-   voz sintética), e registra o episódio no caderno. Confira a capa antes de entregar. Nada é postado.
+   voz sintética), e registra o episódio no caderno. O TikTok é um canal só para os 5 (Universo Palito,
+   @umiverso_palito): a legenda diz qual Palito apresenta e leva `#universopalito`. Confira a capa antes de entregar. Nada é postado.
 9. **Siga o fluxo de sempre:** `studio-ops`, `engajamento-shorts`, `revisao-visual`, `professor` em ciências exatas.
    Some a conferência da persona abaixo.
 

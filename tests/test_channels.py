@@ -148,3 +148,11 @@ def test_marca_cores_e_poses():
     from studio import marca
     assert marca._shade("#000000", 0.5) == "#808080" and marca._shade("#ffffff", -0.5) == "#808080"
     assert set(marca.POSE) == set(CANAIS)
+
+
+def test_legenda_tiktok_do_canal_unico(tmp_path, monkeypatch):
+    from studio import pacote
+    s = _script(channel="curiosidades", hook="Existe um lago vermelho.")
+    t = pacote.texts(type("P", (), {"path": lambda self, *p: tmp_path.joinpath(*p)})(), s, channels.get("curiosidades"))
+    tk = t["tiktok"]["legenda"]
+    assert "🔍 Com o Palito Investigador" in tk and "#universopalito" in tk
