@@ -222,6 +222,7 @@ class GeoStep(_Model):
     route_at: str = Field("", description="palavra em que a viagem COMEÇA (vazio = automático: termina quando o destino "
                                           "é falado e começa ~2,5 s antes, ou no 1º lugar falado da rota)")
     link: list[str] = Field([], description="[a, b]: linha pontilhada reta entre dois lugares (distância/comparação)")
+    link_at: str = Field("", description="palavra da narração que inicia a linha de comparação")
     tag: str = Field("", description="etiqueta amarela no meio do link (ou da rota)")
     card: str | None = Field(None, description="imagem do cartão (arquivo com .license.json)")
     card_at: str | None = Field(None, description="lugar do cartão (vazio = último alfinete ou fim da rota)")
@@ -350,6 +351,8 @@ class Visual(_Model):
             raise ValueError("geo: informe `geo` (câmera, alfinetes, rota...)")
         if self.geo and len(self.geo.link) not in (0, 2):
             raise ValueError("geo.link: exatamente dois lugares")
+        if self.geo and self.geo.link_at and not self.geo.link:
+            raise ValueError("geo.link_at exige dois lugares em geo.link")
         if self.kind == "chapter" and not self.heading:
             raise ValueError("chapter: informe `heading` (título do capítulo)")
         return self

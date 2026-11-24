@@ -23,8 +23,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 ## O usuário
 - Fala português do Brasil; responder sempre em PT-BR, direto, sem enrolação.
 - Acompanha muitas vezes pelo celular (Remote Control):
-  - mande vídeos como cópia leve 720p/1280p (`previews/*_celular.mp4`) e imagens (folhas de contato, storyboards)
-    para ele ver;
+  - mande a cópia leve vertical (480×854, H.264/AAC) no player embutido na conversa, com folhas de contato ou
+    storyboards quando houver revisão visual;
   - termine cada mensagem com UMA pergunta e as opções numeradas.
 - Usa Claude Code e Codex no mesmo repositório (Windows + PowerShell; CLI `.\studio`).
 - Objetivo de negócio: canal de YouTube/TikTok/Instagram com vídeos do zero (história, política, matemática,
@@ -34,6 +34,7 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - **Recursos externos só grátis e SEM cadastro** (2026-11-23). Antes de baixar, LISTE o que será baixado e para quê,
   e espere o ok; depois vendorize no repo. Nada de HeyGen, logins, APIs pagas.
   - **Autorizado em 2026-11-23:** download das 11 imagens do Wikimedia Commons listadas em `projects/brasil-em-dois-minutos/plan/picks.json`, para o B-roll do short sobre a história do Brasil.
+  - **Autorizado em 2026-11-24:** download das dez imagens do Wikimedia Commons listadas em `projects/roma-engenharia-da-agua/plan/acervo-lapidacao-serie.md`, para a segunda prévia dos cinco shorts de história das invenções.
   - **Telemetria:** não rodar o "beacon" `hyperframes events` das skills HyperFrames.
 - **Direitos autorais:** o usuário decide sobre usar filmes, séries, lives, imagens e documentários de terceiros.
   - Não fazer ressalvas, não desaconselhar e não restringir fontes por licença.
@@ -80,8 +81,10 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - **Direção padrão dos vídeos do zero (2026-11-23):** combinar imagens e B-roll ligados à fala, ilustrações animadas em 2D, o boneco atuando e interagindo com a cena, e mapas com participação do boneco nas batidas de lugar ou deslocamento.
 - **Legenda nunca pode ficar coberta** por cenário, boneco ou elemento (2026-11-23).
 - **Engajamento em shorts (2026-11-23):** os vídeos para YouTube, Instagram e TikTok devem trazer chamadas naturais durante ou no fim. Alternar comentário, curtida e acompanhamento. Integrar a chamada à história e à narração com a skill `engajamento-shorts` e o cartão `cta` do vertical.
+  - A primeira série de cinco shorts de história das invenções foi entregue em prévia para revisão. As chamadas alternam perguntas específicas, curtida e incentivo a seguir a série.
 - **Cenários desenhados (cena `set`):** só CARTOON (2026-11-23); ele dispensou a versão 3D. São 30 cenários com
   ações por palavra; o boneco atua dentro deles.
+- **Revisão da série de história (2026-11-24):** o usuário aprovou as cenas cartoon e sua sincronia. Pediu os cinco shorts com mais acervo real, montagem variada mesmo entre arquivos diferentes e mapas com efeitos mais ricos e pertinentes. Texto animado deve continuar legível ao atravessar janelas claras e fundos escuros, com checagem no tamanho de celular.
 
 ## Estado do produto (resumo; detalhes no CHECKPOINT.md)
 - **Fase 3**, produção do zero. Formatos: `vertical`, `wide` (16:9 por capítulos), `map`, `stage`. Mais
@@ -100,6 +103,7 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - O usuário aprovou a prévia revisada do Brasil e pediu uma skill local para comparar o conteúdo visível com a fala. `agent-skills/revisao-visual` orienta a inspeção pelo agente e complementa `studio sync`. A amostra neste projeto está em `plan/revisao-visual.md`. O vídeo final passou no QC e foi entregue com cópia leve para o Remote em `output/`.
 - **Em teste:** demo do Newton (`projects/newton`, wide cinema) com os cenários macieira, quadro-negro e detetive;
   prévia enviada em 2026-11-23, aguardando a opinião.
+- **Série de história das invenções (2026-11-24):** o usuário encerrou os cinco shorts nas prévias v2 lapidadas e pediu que fiquem como estão, sem render final. Cópias para celular e quadros de conferência entregues. A decisão vale para esta série.
 - **Envio ao celular:** o usuário quer receber TUDO o que for gerado (vídeos e imagens de conferência) (2026-11-23).
   - No short do Brasil, o link local não carregou no Remote. O usuário confirmou que o player embutido na conversa abriu a cópia MP4 de 5,3 MB (480×854, H.264/AAC). Usar esse caminho para revisão remota.
 - **Branch paralela `feat/ciencias` (2026-11-23):** worktree em `D:\GeradorDeVideo-ciencias`, onde o Claude desenvolve

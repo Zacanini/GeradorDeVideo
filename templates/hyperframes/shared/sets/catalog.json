@@ -48,6 +48,13 @@
     },
     "textos": "rótulo do frasco brilhante (opcional)"
   },
+  "canal-romano": {
+    "titulo": "Canal de aqueduto", "temas": ["Roma", "engenharia", "gravidade"],
+    "palavras": ["aqueduto", "aquedutos", "canal", "gravidade", "inclinação"],
+    "spots": {"margem": [690, 975, 2.25]}, "start": "margem", "focus": [1040, 560],
+    "acoes": {"fluir": {"d": "a água preenche a canaleta inclinada e setas mostram o fluxo descendo", "r": "point", "a": 0.1, "som": "swish"}},
+    "textos": ""
+  },
   "biblioteca": {
     "titulo": "Biblioteca antiga", "temas": ["história", "filosofia", "conhecimento", "literatura", "estudo"],
     "palavras": ["universidade", "faculdade", "colegio", "college", "estudante", "livro", "livros", "biblioteca", "estudou", "estudar", "filosofo", "filosofia", "escreveu", "obra", "manuscrito", "conhecimento", "principia"],

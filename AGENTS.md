@@ -44,6 +44,8 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
     vídeo longo nem no short-polish; "versão com boneco" de um corte é um vídeo do zero à parte.
     Nos vídeos do zero, dirija o boneco em interação com cenários e objetos, com imagens e B-roll ligados à fala,
     animações 2D e mapas com participação do personagem quando a narração tratar de lugar ou deslocamento.
+    Em vídeos documentais, planeje imagens reais de lugares, objetos ou documentos nas batidas em que ajudam a contar a história. Alterne acervo, diagramas e cenários conforme a ideia da fala. Formas repetidas com outro rótulo ainda contam como repetição visual na revisão.
+    Texto, números e símbolos animados devem permanecer legíveis durante todo o percurso, inclusive sobre janelas, clarões e fundos escuros. Confira quadros durante a animação e em tamanho de celular; use preenchimento com contorno ou uma base de contraste quando o fundo variar.
 11. Não renderizar vídeos sem pedido do usuário. Fluxo:
     - roteiro em batidas (uma ideia por frase, um visual por ideia);
     - para shorts sociais, use [engajamento-shorts](agent-skills/engajamento-shorts/SKILL.md) para planejar e revisar o gancho, a entrega da promessa e a chamada à ação;

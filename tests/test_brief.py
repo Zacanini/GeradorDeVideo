@@ -151,6 +151,40 @@ document.body.append(pre);
     assert states == [[0, 1], [1, 0], [0, 0]]
 
 
+def test_library_glyphs_have_readable_fill_and_outline_while_moving(vertical_project):
+    script = _script(guide=False, scenes=[{
+        "id": "biblioteca", "narration": "O livro abriu.",
+        "visual": {"kind": "set", "set": {"name": "biblioteca", "camera": "static", "events": [
+            {"do": "abrir-livro", "offset_s": 0.4}
+        ]}},
+    }])
+    timeline = [{"id": "biblioteca", "start_ms": 0, "dur_ms": 4000}]
+    comp = brief.prepare_composition(brief.TEMPLATE, vertical_project.scratch("biblioteca"))
+    brief.write_comp(comp, brief.video_data(vertical_project, script, timeline, [], comp, {}))
+    index = comp / "index.html"
+    probe = """
+<script>
+const glyph = document.querySelector('.livro-glyph');
+const samples = [0.55, 1.25, 2.55].map((t) => {
+  window.__timelines.main.seek(t, false);
+  const style = getComputedStyle(glyph);
+  return [glyph.getBoundingClientRect().top, +style.opacity, style.fill, style.stroke, style.paintOrder];
+});
+const pre = document.createElement('pre');
+pre.id = 'glyph-probe';
+pre.textContent = JSON.stringify(samples);
+document.body.append(pre);
+</script>
+"""
+    index.write_text(index.read_text(encoding="utf-8").replace("</body>", probe + "</body>"), encoding="utf-8")
+    output = subprocess.check_output([finish._chrome(), "--no-sandbox", "--disable-gpu", "--dump-dom",
+                                      "--window-size=1080,1920", index.as_uri()], text=True)
+    early, moving, late = json.loads(html.unescape(re.search(r'<pre id="glyph-probe">(.*?)</pre>', output)[1]))
+    assert early[1] == 0 and moving[1] > 0 and late[1] == 1
+    assert late[0] < moving[0]
+    assert moving[2:] == late[2:] == ["rgb(52, 32, 24)", "rgb(255, 240, 201)", "stroke"]
+
+
 def test_vertical_preview_and_final_use_independent_outputs_and_cache(vertical_project, monkeypatch):
     project = vertical_project
     script = _script(guide=False, sfx=False, scenes=[

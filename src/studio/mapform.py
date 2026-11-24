@@ -101,7 +101,7 @@ def basemap(project: Project, script: Script, size: tuple[int, int] = (W, H),
 def map_data(project: Project, script: Script, timeline: list[dict], words: list[dict], comp: Path,
              size: tuple[int, int] = (W, H), max_side: int = 14000) -> dict:
     from studio import geo
-    from studio.brief import _auto_credit, _media, item_cues
+    from studio.brief import _auto_credit, _media, item_cues, word_cue
 
     bdir, meta = basemap(project, script, size, max_side)
     (comp / "assets").mkdir(exist_ok=True)
@@ -147,8 +147,6 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
                 c = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [script.places[ref].label])[0]
             return c
         if len(g.route) > 1:
-            from studio.brief import word_cue
-
             end = said(g.route[-1])
             start = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], g.route_at) if g.route_at and words else None
             if start is None:
@@ -158,6 +156,11 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
                 t0 = max(s0 + 0.25, start if start is not None else s0 + 0.25)
                 t1 = min(s0 + dur - 0.2, max(t0 + 1.2, (end + 0.35) if end is not None else t0 + 2.6))
                 item["route_t"] = [round(t0, 3), round(t1, 3)]
+        if g.link_at:
+            cue = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], g.link_at)
+            if cue is not None:
+                link_end = min(cue + 0.8, s0 + dur - 0.15)
+                item["link_t"] = [round(cue, 3), round(max(cue + 0.05, link_end), 3)]
         if sc.guide:
             from studio.stageform import resolve_beats
 

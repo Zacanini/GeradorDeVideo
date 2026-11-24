@@ -121,6 +121,9 @@ def scene_events(script, sc, t: dict, words: list[dict], previous_photo: str = "
             c = item_cues(words, a, b, [labels[r]])[0] if words else None
             if c is not None:
                 ev.append((c, f"mapa: alfinete {labels[r]}"))
+        if g.link:
+            link_cue = cue(g.link_at)
+            ev.append((link_cue if link_cue is not None else t0 + 0.5, "mapa: ligação entre os lugares"))
         if len(g.route) > 1:
             end = item_cues(words, a, b, [labels[g.route[-1]]])[0] if words else None
             ev.append(((end if end is not None else t0 + 0.25), f"mapa: rota até {labels[g.route[-1]]}"

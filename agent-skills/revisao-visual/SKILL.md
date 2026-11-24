@@ -14,6 +14,10 @@ Compare o que o espectador vê com a ideia que ele ouve. Use a capacidade visual
 3. Descreva o conteúdo visível e compare com o sujeito, a ação e o contexto da frase. Veja se a imagem é de fato do assunto ou se funciona como ilustração identificável pelo espectador. Consulte os créditos e as fontes do roteiro quando a identidade, o lugar ou a época não puderem ser confirmados pelo quadro.
 4. Em mapas de deslocamento, compare quadros de partida, percurso e chegada. Confira sentido, rótulos, legibilidade e se navio, tropas, cavalaria ou outro elemento visível fazem a ação narrada. Nas fotos, conte o assunto que o recorte realmente mostra. Ampliações da mesma imagem só acrescentam informação se revelarem um detalhe pertinente à fala.
 
+Compare também batidas vizinhas. Quando dois arquivos usam praticamente a mesma silhueta e composição, confira se o segundo mostra algo novo. Marque onde uma foto real de lugar, objeto ou documento acrescenta contexto. Diferencie visualmente foto atual, documento, réplica e reconstituição quando isso importar à fala.
+
+Revise texto e símbolos em movimento no início, no meio e no fim do efeito. Na biblioteca, abra um quadro em que as letras cruzam a janela clara. Verifique texto e contorno contra o fundo claro e a parede escura, no tamanho de celular. Use esse mesmo critério para números, fórmulas e objetos exibidos pelo boneco.
+
 ## Registre e corrija
 
 Registre em `plan/revisao-visual.md` a versão inspecionada, a cobertura da revisão e os trechos que pedem ação. Para cada problema, anote cena, tempo, frase ou ideia, o que aparece e a correção. Distinga **incompatível** de **não confirmado**. Se o agente não conseguir abrir a mídia, marque a batida como não verificada e indique o quadro que falta. Nome de arquivo ou descrição de metadados não confirmam o conteúdo visível.

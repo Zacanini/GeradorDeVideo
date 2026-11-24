@@ -15,6 +15,24 @@
     return c;
   };
 
+  R["canal-romano"] = (k) => {
+    k.sky(["#a7c7d8", "#f1d2a5"], "#716451", 835);
+    k.svg(k.back, D.hills(670, 220, 1920, "#9d9979", 29));
+    k.svg(k.mid, `<path d="M350 485 L1500 652 L1500 910 L350 910 Z" fill="#88664f" ${ink(5)}/>` +
+      `<path d="M350 485 L1500 652" stroke="#d6b79a" stroke-width="88" stroke-linecap="round"/>` +
+      `<path d="M350 485 L1500 652" stroke="#284b53" stroke-width="52" stroke-linecap="round"/>`);
+    const stream = k.svg(k.mid, `<path d="M350 485 L1500 652" fill="none" stroke="#6de2eb" stroke-width="30" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>`);
+    const arrows = Array.from({ length: 3 }, () => k.svg(k.mid, `<path d="M-25 -16 L0 0 L-25 16" fill="none" stroke="#f4ffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>`));
+    k.on("fluir", (t) => {
+      k.tl.to(stream, { attr: { "stroke-dashoffset": 0 }, duration: 1.25, ease: "none" }, t);
+      arrows.forEach((arrow, i) => {
+        const at = t + 0.55 + i * 0.27;
+        k.tl.fromTo(arrow, { x: 530, y: 511, opacity: 0 }, { x: 1310, y: 624, opacity: 1, duration: 1.8, ease: "none", immediateRender: false }, at);
+        k.tl.to(arrow, { opacity: 0, duration: 0.25 }, at + 1.8);
+      });
+    });
+  };
+
   // ── biblioteca: livro que abre e brilha, livro que despenca, pilha que cresce ───────────────────────────
   R.biblioteca = (k) => {
     k.sky(["#5a3a2a", "#4a2f22"], "#6b4530", 860);
@@ -53,7 +71,7 @@
       k.mid.insertBefore(glow, open);
       k.tl.to(glow, { opacity: 1, duration: 0.4 }, t + 0.2);
       const glyphs = ["A", "Ω", "π", "∑", "§", "α", "∞", "λ"];
-      glyphs.forEach((g, i) => { const n = k.svg(k.mid, D.text(0, 0, 54, g, { fill: "#ffe9a0", font: "Georgia, serif" }));
+      glyphs.forEach((g, i) => { const n = k.svg(k.mid, D.text(0, 0, 54, g, { cls: "livro-glyph", font: "Georgia, serif" }));
         k.tl.fromTo(n, { x: 960 + i * 18, y: 760, opacity: 0 }, { x: 760 + i * 70, y: 420 - (i % 3) * 60, opacity: 1, duration: 1.6, ease: "power2.out" }, t + 0.3 + i * 0.1);
         k.tl.to(n, { opacity: 0, duration: 0.6 }, t + 2.4 + i * 0.05); });
     });

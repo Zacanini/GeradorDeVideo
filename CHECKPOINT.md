@@ -1,10 +1,18 @@
-# Checkpoint — 2026-11-23
+# Checkpoint — 2026-11-24
 
-## Retomada atual — Engajamento e lote de história
+## Retomada atual — Série de história encerrada nas prévias v2
 
-- `engajamento-shorts` disponível para Codex e Claude. A regra está em `AGENTS.md`; `say.style: "cta"` foi integrado ao vertical e ao schema. A suíte sem ingestão passou em 121 testes.
-- Cinco projetos verticais criados para episódios de aproximadamente 90 s. Temas: aquedutos romanos, Eratóstenes e as sombras, Gutenberg, Newton e as cores, Harrison e a longitude. Preparar os roteiros e as prévias com uma chamada principal por episódio.
-- Desenvolvimento de matemática, física e química será feito pelo usuário em uma sessão Claude em outro fork.
+- **Decisão do usuário de 2026-11-24:** manter os cinco vídeos como entregues, nas prévias v2, sem ajustes nem render final. A série está encerrada e a próxima sessão pode seguir para o novo pedido.
+- `engajamento-shorts` disponível para Codex e Claude. A regra está em `AGENTS.md`; `say.style: "cta"` foi integrado ao vertical e ao schema.
+- Cinco roteiros verticais da série de história das invenções passaram no storyboard. Projetos: `roma-engenharia-da-agua`, `eratostenes-sombra-da-terra`, `gutenberg-letras-moveis`, `newton-segredo-da-luz`, `harrison-relogio-no-mar`.
+- As cinco prévias v1 passaram no `qc_preview.json` e estão preservadas em `previews/<slug>_previa_remota.mp4` (480×854, H.264/AAC). O usuário pediu nova lapidação das cinco. Roteiros v1 arquivados em `plan/script.previa-v1.json`.
+- Corrigido o contraste das letras da biblioteca. Quadro verificado em `newton-segredo-da-luz/previews/biblioteca-contraste.png`. Regras atualizadas em `AGENTS.md`, `revisao-visual`, `studio-ops` e `engajamento-shorts`.
+- Revisões incluem fluxo de água em Roma, comparação de cidades acionada pela fala em Eratóstenes, mapa de Mogúncia e rota do H4 pela Madeira. O usuário autorizou o lote de `roma-engenharia-da-agua/plan/acervo-lapidacao-serie.md`. As dez imagens foram importadas com créditos no host Windows porque o Docker não resolveu o DNS do Wikimedia Commons. Newton ganhou duas novas batidas de narração para a biblioteca e a folha de rosto de *Opticks*.
+- As cinco prévias v2 passaram na sincronia, no layout e nas oito checagens de `qc_preview.json`. Duração de 85,2 a 95,6 s. As cópias para o celular estão em `previews/<slug>_previa_lapidada_remota.mp4` (480×854, H.264/AAC, 3,6 a 4,1 MB). Os quadros de conferência foram extraídos dessas cópias em `previews/revisao-lapidacao-v2.png` e avaliados em `plan/revisao-visual.md`.
+- Roteiros usados: `projects/<slug>/plan/script.json`. Os MP4s de prévia em 1080×1920 estão em `projects/<slug>/previews/<slug>_previa.mp4`. A pasta de cada projeto também tem `plan/sync.md` e `previews/creditos_previa.txt`.
+- O encontro entre uma legenda e a chamada de Gutenberg levou ao ajuste de posicionamento no `explainer-v1`: a legenda mede o cartão além da trajetória do boneco.
+- **Código e documentação:** `geo.link_at` está no contrato, no mapa e no `studio sync`. A animação do canal romano e o contraste da biblioteca estão nos cenários compartilhados. O ADR 059 em `ARCHITECTURE.md` registra essas mudanças. As skills `revisao-visual`, `studio-ops` e `engajamento-shorts` foram atualizadas e sincronizadas. Na última execução da suíte local, passaram 123 testes, com a integração de ingestão fora da execução.
+- **Worktrees:** as alterações desta etapa estão no diretório de trabalho de `main` em `D:\GeradorDeVideo`, sem commit. Conteúdo e mídia de `projects/` ficam locais. O desenvolvimento de matemática, física e química tem worktree separado em `D:\GeradorDeVideo-ciencias`, na branch `feat/ciencias`. Para localizar as alterações desta etapa a partir de lá, consulte o workspace principal.
 
 ## Produção concluída — Brasil em dois minutos
 
@@ -23,7 +31,7 @@
 - Implementados `shots` e `say` com efeitos sincronizados no `explainer-v1`. `produce --preview` usa 15 fps e mantém saídas, QC e cache separados do final.
 - `storyboard` vertical informa `pacing`, `layout_problems` e, quando há narração, `sync`. O QC repete a checagem de layout.
 - Testes cobrem trocas de foto, ênfase, encaixe de uma cena `geo` no vertical com clipe simulado, colisão de legenda e independência da prévia. Nenhum vídeo foi gerado nesta etapa, conforme pedido.
-- Próximo passo: quando o usuário pedir a geração, usar um novo projeto `vertical` com `shots`, `say` e uma cena `geo` curta para validar o fluxo com mídia real. Rodar `narrate`, `storyboard` e `sync`, corrigir os alertas, renderizar a prévia e enviar a cópia leve para revisão. Newton fica como referência do trabalho anterior.
+- O fluxo vertical com acervo, `shots`, `say` e cenas `geo` foi validado depois no short do Brasil e na série de história.
 
 ## Objetivo
 Estúdio local de vídeo (D:\GeradorDeVideo, CLI `.\studio`, Docker, PowerShell). Fase 3 (produção do zero).
@@ -39,7 +47,7 @@ interagindo com cenários. Melhor produto até agora, segundo o usuário: os sho
   - não passar strings do usuário para o shell.
 - **Commits:** pequenos, em português, sem mídia, terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Comunicação:** PT-BR. O usuário acompanha pelo celular:
-  - enviar vídeos com SendUserFile em cópia 720p/1280p (`previews/*_celular.mp4`);
+  - para o Remote, apresentar no player embutido uma cópia vertical leve em MP4 (480×854, H.264/AAC);
   - terminar com uma pergunta e as opções.
 - **Boneco:** entra em todo vídeo do zero; nunca em cortes de filme ou vídeo longo nem no short-polish (memória `project-guide-presenter`).
 - **Recursos externos** (memória `feedback-free-no-signup`):
@@ -97,7 +105,6 @@ interagindo com cenários. Melhor produto até agora, segundo o usuário: os sho
 ## Pendências conhecidas
 - No mapa do Newton, a câmera não aproximou (`span_km` 140 ignorado, mostra a Inglaterra toda), e o rótulo de Cambridge e o cartão do Trinity entram tarde.
 - O retrato do Halley ficou com zoom demais.
-- Cena `geo` no vertical passou no teste de encaixe em HTML com clipe simulado. Falta conferir com mídia real na próxima produção.
 - Boneco pequeno no 16:9; o usuário quer o boneco como PRINCIPAL: andar mais pela tela e ter profundidade.
 - Legenda do wide sem `script_spelling`.
 

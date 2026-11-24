@@ -96,6 +96,12 @@
           "title": "Link",
           "type": "array"
         },
+        "link_at": {
+          "default": "",
+          "description": "palavra da narração que inicia a linha de comparação",
+          "title": "Link At",
+          "type": "string"
+        },
         "tag": {
           "default": "",
           "description": "etiqueta amarela no meio do link (ou da rota)",

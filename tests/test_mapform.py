@@ -34,6 +34,27 @@ def test_link_needs_two_places():
         _script(scenes=[{"id": "a", "narration": "x", "visual": {"kind": "geo", "geo": {"link": ["Roma"]}}}])
 
 
+def test_comparison_link_starts_at_spoken_word(tmp_path, monkeypatch):
+    script = _script(guide=False, scenes=[{"id": "a", "narration": "Roma e Cartago.", "visual": {"kind": "geo",
+        "geo": {"link": ["Roma", "Cartago"], "link_at": "Cartago"}}}])
+    region = (-7, 33, 20, 48)
+    frame = geo.Frame(region, 100)
+    for name in ("map_full.jpg", "map_low.jpg"):
+        (tmp_path / name).touch()
+    monkeypatch.setattr(mapform, "basemap", lambda *args: (tmp_path, {
+        "bbox": region, "width": frame.width, "height": frame.height, "scale": frame.scale,
+        "km_per_px": frame.km_per_px(), "low_scale": 1,
+    }))
+    from studio.project import Project
+
+    comp = tmp_path / "comp"
+    comp.mkdir()
+    timeline = [{"id": "a", "start_ms": 0, "dur_ms": 4500}]
+    words = [{"text": "Cartago.", "start_ms": 2050, "end_ms": 2400}]
+    item = mapform.map_data(Project("t"), script, timeline, words, comp)["scenes"][0]
+    assert item["link_t"] == [2.05, 2.85]
+
+
 def test_check_unknown_place_and_region():
     mapform.check(_script())
     bad = _script(scenes=[{"id": "a", "narration": "x", "visual": {"kind": "geo", "geo": {"pins": ["Atenas"]}}}])

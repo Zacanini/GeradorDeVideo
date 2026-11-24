@@ -462,6 +462,7 @@
       const drawSets = Sets.mount(V, "vertical", { tl, layer: document.getElementById("sets"),
                                             front: document.getElementById("setfronts"), guideEl: document.getElementById("guide") });
       const guideBody = document.querySelector("#guide > g");
+      const calls = V.scenes.flatMap((s) => (s.say || []).filter((x) => x.style === "cta" && x.el));
 
       // Escolhe um lugar por bloco, considerando o caminho inteiro do boneco durante a fala.
       function placeCaption(t) {
@@ -476,13 +477,15 @@
         });
         drawSets(t);
         drawGuide(t);
+        const obstacles = poses.concat(calls.filter((x) => x.ta < group.end && x.end > group.start)
+          .map((x) => x.el.querySelector(".say-in").getBoundingClientRect()));
         const transform = group.el.style.transform;
         group.el.style.transform = "none";
         const position = ["default", "left", "right", "above", "high"].find((place) => {
           group.el.dataset.place = place;
           return group.spans.every((span) => {
             const rect = span.getBoundingClientRect();
-            return rect.left >= 78 && rect.right <= 938 && rect.bottom <= 1518 && poses.every((pose) =>
+            return rect.left >= 78 && rect.right <= 938 && rect.bottom <= 1518 && obstacles.every((pose) =>
               rect.right + 8 <= pose.left || rect.left - 8 >= pose.right ||
               rect.bottom + 8 <= pose.top || rect.top - 8 >= pose.bottom);
           });

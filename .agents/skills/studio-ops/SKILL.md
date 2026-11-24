@@ -237,6 +237,8 @@ Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado
 
 Use a skill local `revisao-visual` (`agent-skills/revisao-visual/SKILL.md`) para verificar o conteúdo dos quadros e sua correspondência com a fala.
 
+Para documentais, distribua fotos de lugares, peças ou fontes históricas conforme a fala; use diagramas nas explicações e interações 2D nas ações. Confira a variedade também entre arquivos diferentes com a mesma forma. Nos mapas, faça rótulos, ligação, rota, câmera e efeitos aparecerem quando ajudam a entender a comparação ou deslocamento. Em efeitos com texto em movimento, confira o contraste no quadro em que atravessa o fundo mais claro e o mais escuro. Na biblioteca, a janela clara exige preenchimento escuro nas letras, com contorno claro para os trechos sobre a parede.
+
 O espectador ouve uma frase e precisa VER aquela frase. Regra de ouro: **cada frase com ideia nova ganha um visual
 novo no instante da palavra-chave**. Um visual "genérico" segurando várias frases de assuntos diferentes é erro, e
 foi a crítica do usuário: o boneco andava no mapa enquanto se falava da mãe e dos relógios, e quando chegou a

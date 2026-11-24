@@ -7,7 +7,7 @@
       map: {w, h, low, kmpx}, outlines: {chave: [caminhos SVG]},
       scenes: [{ id, start, dur, heading, note, date, look: [[x,y]], span | null, follow, clear,
                  pins: [{label, kind (city|battle|region|star), xy, lat, lon, side, cue}], route: [[x,y]],
-                 link: [[x,y],[x,y]], tag, card, card_at, card_cue, card_caption, counter, counter_sub,
+                 link: [[x,y],[x,y]], link_t: [início, fim], tag, card, card_at, card_cue, card_caption, counter, counter_sub,
                  outline, fill }] }
   Coordenadas em pixels do mapa base. Tudo é função do tempo (render(t)), sem estado: qualquer quadro é reprodutível.
   Câmera: voo com zoom-out no meio, leve rotação contínua, aproximação lenta nas cenas paradas e tremor nos impactos.
@@ -589,18 +589,21 @@
         S.forEach((s, j) => {
           const live = j === i || (j === i - 1 && t < s.end + 0.3);
           if (s.linkPath) {
-            const A = P(s.link[0]), B = P(s.link[1]), u = out3(win(t, s.start + 0.5, s.start + 1.3));
+            const [linkStart, linkEnd] = s.link_t || [s.start + 0.5, s.start + 1.3];
+            const A = P(s.link[0]), B = P(s.link[1]), u = out3(win(t, linkStart, linkEnd));
             const vis = live ? fadeWin(t, s.start, s.end + 0.3, 0.01, 0.3) : 0;
             s.linkPath.setAttribute("d", "M" + A.join(",") + "L" + [lerp(A[0], B[0], u), lerp(A[1], B[1], u)].join(","));
             s.linkPath.setAttribute("opacity", vis);
-            const m = ((t - s.start) % 1.6) / 1.6;
+            const pulse = Math.max(0, t - linkEnd);
+            const m = s.link_t && t < linkEnd ? u : (s.link_t ? pulse : t - s.start) % 1.6 / 1.6;
             s.linkDot.setAttribute("cx", lerp(A[0], B[0], m)); s.linkDot.setAttribute("cy", lerp(A[1], B[1], m));
-            s.linkDot.setAttribute("opacity", u >= 1 ? vis * Math.sin(Math.PI * m) : 0);
+            s.linkDot.setAttribute("opacity", s.link_t && u > 0 && u < 1 ? vis : u >= 1 ? vis * Math.sin(Math.PI * m) : 0);
           }
           if (s.tagEl) {
             const mid = s.link.length === 2 ? P([(s.link[0][0] + s.link[1][0]) / 2, (s.link[0][1] + s.link[1][1]) / 2])
                       : s.r ? P(s.r.pts[Math.floor(s.r.pts.length / 2)]) : [SW / 2, SH / 2];
-            const u = win(t, s.start + 1.1, s.start + 1.5);
+            const at = s.link_t ? s.link_t[1] : s.start + 1.1;
+            const u = win(t, at, at + 0.4);
             s.tagEl.style.opacity = live ? Math.min(u, 1 - win(t, s.end - 0.25, s.end)) : 0;
             if (!s.tw) { s.tw = s.tagEl.offsetWidth; s.th = s.tagEl.offsetHeight; }
             s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 30, SW - 30 - s.tw) + "px," + (mid[1] - s.th / 2) + "px) scale(" + (0.4 + 0.6 * back(u)) + ") rotate(" + (1 - u) * -8 + "deg)";
