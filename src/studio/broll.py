@@ -44,7 +44,7 @@ EXONYMS = {
 STOP = {"mas", "e", "o", "a", "os", "as", "em", "era", "ate", "no", "na", "de", "do", "da", "com", "como", "quando",
         "se", "foi", "ele", "ela", "eles", "elas", "isso", "esse", "essa", "este", "esta", "um", "uma", "durante",
         "depois", "antes", "conta", "detalhe", "enquanto", "assim", "entao", "hoje", "ninguem", "nas", "nos",
-        "principia", "sol", "lua", "terra", "deus", "rei", "rainha", "imperio", "natal", "pascoa", "senhor",
+        "principia", "para", "segundo", "sol", "lua", "terra", "deus", "rei", "rainha", "imperio", "natal", "pascoa", "senhor",
         "atlantico", "pacifico", "independencia", "republica", "cortes", "artico", "antartida", "antartico",
         "polo"}
 PLACE_QUALIFIERS = {"antiga", "antigo", "medieval", "moderna", "moderno", "imperial", "central", "oriental",

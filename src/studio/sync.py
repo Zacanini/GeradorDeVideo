@@ -239,6 +239,9 @@ def people_alerts(script, gazetteer: dict | None = None) -> list[dict]:
             first.setdefault(name, sc["scene"])
             if s["coberto"]:
                 covered.add(name)
+    # sobrenome já coberto pelo nome completo ("Nietzsche" depois de "Friedrich Nietzsche") não é outra pessoa
+    seen_words = {w for n in covered for w in n.lower().split()}
+    covered |= {n for n in first if all(w in seen_words for w in n.lower().split())}
     return [{"cena": sc, "tipo": "pessoa sem rosto",
              "detalhe": f"“{n}” é citado e não aparece: busque um retrato (`studio images search <slug> \"{n} portrait\"`) "
                         "e mostre com `shots` na fala do nome; sem imagem possível, ao menos `say` com o nome"}
