@@ -1,20 +1,142 @@
-# Checkpoint — 2026-11-23
+# Checkpoint — 2026-11-24
 
-## Branch `feat/ciencias` (worktree `D:\GeradorDeVideo-ciencias`) — matemática, física e química
+## Branch `feat/ciencias` — matemática, física e química (CHECKPOINT DO CLAUDE, 2026-11-24)
 
-- Aprovado pelo usuário (2026-11-23): plano de ciências + download do KaTeX 0.16.22 (feito via npm, vendorizado).
-- 16 cenários `set` novos com `params` (validados), em wide e vertical:
-  - matemática: `formula` (passos LaTeX, destacar/riscar com `\cl`, resultado), `grafico`, `geometria`
-    (pitagoras/circulo/angulos);
-  - física: `queda-livre`, `lancamento`, `pendulo`, `plano-inclinado`, `colisao`, `ondas`, `circuito`, `optica`;
-  - química: `tabela-periodica`, `atomo-bohr`, `molecula`, `reacao`, `estados`.
-- Kit novo no motor: `k.tex`, `k.writeTex`, `k.glowTex`, `k.strikeTex`, `k.arrow`, `k.P` (params).
-- Skill `agent-skills/professor` (qual cena para cada frase de aula; fórmulas; pronúncia por extenso).
-- Galeria: `studio sets gallery --names "formula,geometria@circulo,..."`; roteiros de demonstração em `sets.DEMO`.
-- 127 testes passando.
-- Próximo: conferir a galeria corrigida (wide + vertical), commit na branch, mandar ao usuário. Depois, com ok,
-  um vídeo de demonstração de ciências e o merge no `main` (o Codex trabalha no `main`).
+### Onde fica
+- Worktree `D:\GeradorDeVideo-ciencias`, branch `feat/ciencias`, criada a partir do `main` em `f862606`.
+- O Codex trabalha em paralelo no `D:\GeradorDeVideo` (`main`). Não editar os arquivos da outra pasta. O `main` tem
+  alterações sem commit do Codex (CHECKPOINT, MEMORY, explainer-v1): não tocar nem commitar por ele sem pedido.
+- `library/` (música, efeitos, vozes, broll) foi COPIADA para a worktree, porque é ignorada pelo git.
+  `projects/` está vazia na worktree.
+- Docker: o compose tem nome fixo `video-studio`, então as duas pastas compartilham os volumes `models` e `scratch`.
+  Rodar os comandos a partir da pasta da worktree:
+  - `cd /d/GeradorDeVideo-ciencias && MSYS_NO_PATHCONV=1 ./studio.cmd ...`;
+  - para ter rede, `STUDIO_NETWORK_MODE=bridge` (sem isso o npm deu EAI_AGAIN).
 
+### Objetivo
+Versão do estúdio que faz vídeos de matemática, física e química no estilo do projeto: boneco protagonista atuando
+dentro das cenas, cartoon 2D, sincronizado com a fala, em vertical e 16:9.
+
+### Plano (aprovado pelo usuário: "Aprovado, começar")
+1. **Feito:** baixar e vendorizar o KaTeX.
+2. **Feito:** `params` por cenário.
+3. **Feito:** matemática.
+4. **Feito:** física.
+5. **Feito:** química.
+6. **Feito:** galeria + correções.
+7. **Feito:** skill `professor`, docs, testes, commit.
+8. **PRÓXIMO, depende do usuário:** vídeo de demonstração com narração (sugestão: vertical de física, ~60 s).
+9. Depois: merge da `feat/ciencias` no `main` (combinar com o usuário; o Codex trabalha no `main`).
+
+### Concluído (commit `64c0d62` na branch)
+- **KaTeX 0.16.22** (npm, MIT): `katex.min.js`, `katex.min.css`, 20 fontes woff2 e LICENSE em
+  `templates/hyperframes/shared/vendor/katex/` (596 KB).
+- **Contrato e Python:**
+  - `SetScene.params: dict[str, Any]` em `contracts.py`;
+  - `sets.check` recusa parâmetro desconhecido;
+  - `sets.params_of` junta os padrões do catálogo (`"params": {chave: [padrão, descrição]}`) ao roteiro;
+  - `scene_set` envia `params` ao template;
+  - `listing()` mostra os params;
+  - `contracts/script.schema.json` regenerado (`studio schemas`).
+- **Catálogo** `templates/hyperframes/shared/sets/catalog.json`: +16 cenários, 47 no total (30 meus + 1 do Codex de
+  cultivo/aldeia + 16). Todos com `spots` (`frente` [600,1000,2.25]), ações, reação `r`, atraso `a` e som.
+- **Kit no motor** `sets.js`:
+  - `k.tex(layer, x, y, latex, {w,h,size,color,align})` (KaTeX em `foreignObject`; `\cl{nome}{...}` vira
+    `\htmlClass{cl-nome}`);
+  - `k.writeTex` (termo a termo), `k.glowTex`, `k.strikeTex`;
+  - `k.arrow(layer, cor, rótulo)` devolve `{g, set(x1,y1,x2,y2)}`; o rótulo some com a seta zerada;
+  - `k.P` = params.
+- **CSS** em `sets.css`: `.settex`, termos inline-block e `#caption` com z-index 9.
+- **`sets-matematica.js`:**
+  - leitor de expressões `Sets.parseExpr`, sem eval, com multiplicação implícita;
+  - `formula`: passos, destacar/riscar com `\cl`, resultado; até 4 linhas e depois rola; fonte 82;
+  - `grafico`: desenhar, ponto, marcar, area (integral numérica), tangente; rótulos das funções no canto
+    superior esquerdo;
+  - `geometria` com `tipo` pitagoras (construir/quadrados/somar), circulo (construir/diametro/pi: roda r = 100
+    rolando de x = 700) e angulos (construir/angulos: cunhas de r = 110 encaixam em 180°).
+- **`sets-fisica.js`:**
+  - `queda-livre`: soltar, vetor, tempo, comparar (pena/martelo só aparecem na ação);
+  - `lancamento`: lancar, vetores, altura, alcance;
+  - `pendulo`: soltar, energia, periodo, rastro;
+  - `plano-inclinado`: forcas, decompor, deslizar;
+  - `colisao`: colidir, momento; elástica/inelástica; trilho de x = 700 a 1380;
+  - `ondas`: onda, frequencia, amplitude, comprimento;
+  - `circuito`: ligar, desligar, medir;
+  - `optica`: prisma/lente/espelho, com raio, dispersar, focar e refletir.
+- **`sets-quimica.js`:**
+  - `tabela-periodica`: 118 elementos em PT, ações destacar (símbolo) e grupo (família); dados expostos em
+    `Sets.elements`;
+  - `atomo-bohr`: camadas, saltar, ion; títulos centralizados em x = 960;
+  - `molecula`: 12 moléculas em `Sets.molecules`; montar, ligacoes, girar, rotular;
+  - `reacao`: equacao, reagir, balancear; lê "CH4 + 2 O2 -> CO2 + 2 H2O";
+  - `estados`: aquecer, resfriar, agitar.
+- **Templates:** `documentary-v1` e `explainer-v1` carregam o KaTeX (css + js) e
+  `sets-matematica/fisica/quimica.js`.
+- **Galeria:** `sets.gallery` aceita `nome@variante` e usa `sets.DEMO` (params e plano de ações por cenário).
+  No vertical cria áudio mudo (o template exige `assets/audio.m4a`). Saídas em `library/sets-gallery/`.
+- **Skill nova** `agent-skills/professor/SKILL.md`, sincronizada (`scripts\sync-skills.cmd`):
+  - princípios: uma ideia por cena, mostrar antes de nomear, números reais;
+  - fala por extenso e símbolo só na tela;
+  - tabela frase → cena;
+  - regras de LaTeX no JSON (barra dobrada);
+  - funções aceitas no gráfico;
+  - exemplo e conferência.
+- **Docs:** `studio-ops` com `set.params` e o bloco "Ciências" apontando para a skill `professor`; ADR-053 e KaTeX nas
+  versões fixadas do ARCHITECTURE; linha no MEMORY da branch.
+- **Testes:** `tests/test_sets_ciencias.py` (catálogo, params, DEMO, validação, merge de padrões, suggest).
+  `test_sets.py` agora aceita de 40 a 80 cenários.
+
+### Validações feitas
+- `pytest`: 127 passando, na worktree.
+- Checagem de JS no Chrome sem tela, percorrendo 242 s da galeria de ciências: zero erros.
+- Galeria 16:9 dos 22 roteiros (16 cenários + variantes) renderizada e conferida quadro a quadro. Correções
+  aplicadas e re-renderizadas: formula, grafico, geometria ×3, queda-livre, lancamento, colisao.
+- Contas conferidas:
+  - colisão elástica m1 = 2, m2 = 1, v1 = 3 → v1' = 1, v2' = 4, p = 6;
+  - colisão inelástica → v' = 2;
+  - lançamento v0 = 20, θ = 50 → R = 40,2 m, H = 12 m;
+  - pêndulo L = 1 → T = 2,01 s;
+  - circuito 12 V / 4 Ω → 3 A;
+  - balanço do CH4: C 1, H 4, O 4.
+- Vertical conferido em 8: formula, grafico, lancamento, circuito, tabela, reacao, atomo, optica@prisma.
+- Enviados ao usuário, em `D:\GeradorDeVideo\.tmp\ciencias\`:
+  - folhas `sci_w2.png`, `sci_1.png`, `sci_2.png`, `sci_v2.png`;
+  - vídeos `ciencias_16x9_remoto.mp4` e `ciencias_vertical_remoto.mp4`.
+
+### Pendências e riscos conhecidos
+- Nenhum cenário de ciências foi usado ainda num vídeo com narração real: sincronia e `studio sync` não testados com
+  eles.
+- Não conferidos no vertical: pendulo, plano-inclinado, ondas, colisao, molecula, estados, optica@lente e
+  optica@espelho.
+- **Melhorias visuais possíveis:**
+  - rótulos de setas no plano inclinado ainda se aproximam do bloco;
+  - carrinhos da colisão pequenos;
+  - título do gráfico encosta na folha.
+- **Limites dos dados:** `molecula` só tem as 12 da lista; `atomo-bohr` vai até Z = 36; `reacao` não lê parênteses
+  (Ca(OH)2).
+- Os blocos HyperFrames vendorizados ainda carregam libs de CDN; não estão em uso nos templates.
+
+### Regras a preservar (ver AGENTS.md e MEMORY.md)
+- PT-BR. O usuário acompanha pelo celular:
+  - mandar TUDO o que for gerado (vídeos em cópia leve, imagens), com SendUserFile a partir de uma pasta dentro de
+    `D:\GeradorDeVideo` (ex.: `.tmp/ciencias/`);
+  - terminar com uma pergunta e as opções.
+- Só recursos grátis e sem cadastro; listar e esperar o ok antes de baixar. Não rodar `hyperframes events`.
+- Não renderizar vídeo sem pedido. Fluxo: roteiro em batidas → narrate → storyboard → `studio sync` sem alertas →
+  prévia → final com ok.
+- Só cartoon (sem 3D). Boneco em todo vídeo do zero; legenda nunca coberta.
+- Commits pequenos em PT, sem mídia, terminando com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Bash: patches em `.tmp/*.py` via ferramenta Write (heredoc com aspas quebra); `MSYS_NO_PATHCONV=1`;
+  `PYTHONIOENCODING=utf-8`.
+
+### Próximo passo exato depois do /compact
+Esperar a resposta do usuário à pergunta "Faço um vídeo de demonstração de ciências com narração (ex.: vertical de
+física ~60 s) ou quer ajustar algo antes?". Se ele aprovar:
+1. criar `projects/<slug>` na worktree (`studio brief`, formato vertical);
+2. roteiro em batidas com a skill `professor` (ex.: queda-livre → lancamento → formula), números por extenso na
+   fala;
+3. narrate → storyboard → `studio sync` (zerar alertas) → `produce --preview`;
+4. enviar a cópia leve ao celular.
 
 ## Retomada atual — Engajamento e lote de história
 
