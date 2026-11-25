@@ -161,6 +161,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - Toda prévia (vertical, wide e map) em 15 fps e qualidade leve; qualidade final só depois do ok. FEITO também no
   mapa (2026-11-24): o mapa agora precisa de render final à parte depois do ok.
 - Whisper fica como está (é dos passos mais rápidos). Busca de imagens em lote: adiada.
+- Modelo: o usuário prefere seguir no **Opus** (2026-11-24), mesmo com o Sonnet mais barato. Economizar tokens pelo
+  método (relatórios compactos, poucas imagens pequenas), não trocando de modelo.
 - Teste da Radeon no Docker (`/dev/dxg` + Mesa d3d12, já visíveis no container): fazer DEPOIS dos renders do
   lote 2, comparando 10 s de mapa com e sem GPU.
 
