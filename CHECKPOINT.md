@@ -2,13 +2,11 @@
 
 ## Retomada atual — Universo Palito, Fase 1 no `main`
 
-**LOTE 3 PRODUZIDO (madrugada de 2026-11-25, modo autônomo).** Resumo para o usuário:
-- **10 finais prontos e enviados** (vídeo, capa, `publicacao.md`, caderno, cópia leve): mola, cancelamento de ruído,
+**LOTE 3 CONCLUÍDO (2026-11-25): 15/15 finais.** Resumo para o usuário:
+- **10 aprovados pelo agente, finais prontos e enviados** (vídeo, capa, `publicacao.md`, caderno, cópia leve): mola, cancelamento de ruído,
   ovo no espelho, vombate, janela do avião, dilema do bonde, Diógenes e Alexandre, piscina de amido, zíper, Sísifo.
-- **5 PRECISAM DO USUÁRIO** (3 rodadas sem veredito limpo; só sobrou trecho parado de 5,3 a 6,3 s, meta 5 s):
-  aniversário e tela de toque (prévias enviadas); trégua de Natal, Mona Lisa e Titanic (finais renderizados e
-  enviados, ainda SEM pacote). Se ele aprovar como estão: verticais → `studio fila add <slug> --etapas
-  final,revisar,pacote,leve`; mapas → `studio pacote <slug>`.
+- **Os outros 5 foram APROVADOS pelo usuário em 2026-11-25 como estavam** (trecho parado de 5,3 a 6,3 s): aniversário,
+  tela de toque, trégua de Natal, Mona Lisa e Titanic. Finais, capas e textos prontos e enviados. **LOTE 3 COMPLETO: 15/15.**
 - Bug corrigido no motor: o selo do Universo Palito aparecia dentro dos mapas embutidos no vertical (`68d9c74`).
 - Lições na skill `qualidade-palito` (seção 4). Nada foi postado.
 - Tabela por vídeo logo abaixo; rodadas detalhadas em `projects/<slug>/plan/revisao-visual.md`.
@@ -43,9 +41,9 @@ Uma linha por rodada em `projects/<slug>/plan/revisao-visual.md`.
 |---|---|---:|---|
 | ciencia-mola-queda | FINAL pronto e enviado | 2 | 5,7 s parado na cena da bola |
 | tecnologia-cancelamento-ruido | FINAL pronto e enviado | 1 (+storyboard) | imagens sustentadas > 6,5 s no storyboard |
-| ciencia-aniversario | PRECISA DO USUÁRIO (prévia enviada) | 3 | CTA parado 6,4 → 6,4 → 5,6 s (meta 5 s); 'duzentas' em conferir_voz é falso alarme |
+| ciencia-aniversario | FINAL pronto e enviado (aprovado pelo usuário) | 3 | CTA parado 6,4 → 6,4 → 5,6 s (meta 5 s); 'duzentas' em conferir_voz é falso alarme |
 | curiosidades-ovo-espelho | FINAL pronto e enviado | 3 | CTA parado 6,6 s (2x); quadro de pistas vazio e repetido |
-| tecnologia-tela-toque | PRECISA DO USUÁRIO (prévia enviada) | 3 | CTA parado 5,7 s (2x); depois 5,4 s na cena do CERN |
+| tecnologia-tela-toque | FINAL pronto e enviado (aprovado pelo usuário) | 3 | CTA parado 5,7 s (2x); depois 5,4 s na cena do CERN |
 | curiosidades-vombate | FINAL pronto e enviado | 1 (+3 storyboard) | sobreposições de foto/boneco; selo do canal dentro do mapa embutido (bug corrigido) |
 | curiosidades-janela-aviao | FINAL pronto e enviado | 2 (+3 storyboard) | 5,3 s parado; quadro de pistas repetido 4x; giz cortado |
 | filosofia-dilema-bonde | FINAL pronto e enviado | 1 (+3 storyboard) | imagens sustentadas (Kant 10 s, carro 13 s); 106 s → dividido em cenas |
@@ -53,9 +51,9 @@ Uma linha por rodada em `projects/<slug>/plan/revisao-visual.md`.
 | ciencia-piscina-amido | FINAL pronto e enviado | 3 (+3 storyboard) | imagens sustentadas; 5,0 s parado (colete) |
 | tecnologia-ziper | FINAL pronto e enviado | 3 (+1 storyboard) | CTA parado 9 s → 6,2 s ('Download' em inglês não é reconhecido) |
 | filosofia-sisifo-camus | FINAL pronto e enviado | 2 (+2 storyboard) | imagens sustentadas (Camus 11 s); 5,5 s parado no mito; 'Corinto' sem rosto |
-| historia-tregua-natal | PRECISA DO USUÁRIO (final sem pacote, cópia enviada) | 3 (+2 storyboard) | alfinete fora de hora; fim parado 7,1 s; canção 6,0 s; memorial 5,6 s |
-| historia-mona-lisa | PRECISA DO USUÁRIO (final sem pacote, cópia enviada) | 3 (+3 storyboard) | rótulo x etiqueta; 5,3 s parado (trem; depois museu fechado) |
-| historia-titanic-carpathia | PRECISA DO USUÁRIO (final sem pacote, cópia enviada) | 3 (+3 storyboard) | mar aberto preto (corrigido com a costa); 6,3 s parado na cena do vapor |
+| historia-tregua-natal | FINAL pronto e enviado (aprovado pelo usuário) | 3 (+2 storyboard) | alfinete fora de hora; fim parado 7,1 s; canção 6,0 s; memorial 5,6 s |
+| historia-mona-lisa | FINAL pronto e enviado (aprovado pelo usuário) | 3 (+3 storyboard) | rótulo x etiqueta; 5,3 s parado (trem; depois museu fechado) |
+| historia-titanic-carpathia | FINAL pronto e enviado (aprovado pelo usuário) | 3 (+3 storyboard) | mar aberto preto (corrigido com a costa); 6,3 s parado na cena do vapor |
 
 Notas: Commons dá 429 com frequência (repetir o `fetch`); DNS do compose falha sem `STUDIO_NETWORK_MODE=bridge`.
 Ajudante novo: `.tmp/folha.sh <slug> <t...>` (quadros da prévia numa tira, rodar no container).
