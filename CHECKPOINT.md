@@ -6,7 +6,9 @@
   possíveis, quando ele pedir: teste da Radeon, lote 3 (já com a assinatura do fim, usando a fila).
   FEITOS em 2026-11-24: `studio fila` (add/run/status/cancel, portão no storyboard, eventos em
   `.data/fila/eventos.log`) e prévia leve do mapa (15 fps em previews/). A prévia leve do mapa ainda não passou
-  por um render real: confira no primeiro mapa do lote 3. Ele começou a publicar: veja `universo-palito/publicacoes.csv`.
+  por um render real: confira no primeiro mapa do lote 3.
+  Ajudantes locais (não versionados, em `.tmp/`): `shot.py <slug> <t...>` tira quadros do storyboard (rodar no
+  container); `montage.sh` monta folha de imagens. A fila substitui o antigo `.tmp/pipe.sh`. Ele começou a publicar: veja `universo-palito/publicacoes.csv`.
 - **LOTE 2 CONCLUÍDO (2026-11-24): 15 vídeos, 3 por Palito, temas APROVADOS pelo usuário.** Prévias primeiro; finais
   só com o ok. Pedido do usuário: o mais engajado e sincronizado, com animações, imagens em boa definição e roteiro
   caprichado.
