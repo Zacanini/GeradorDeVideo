@@ -23,5 +23,46 @@
   ],
   "cta": "Qual época você quer que eu visite agora? Comenta aqui embaixo!",
   "data": "2026-11-24"
+ },
+ {
+  "slug": "historia-alexandre-grande",
+  "titulo": "Alexandre, o Grande: o império em 11 anos",
+  "gancho": "Um rei de 22 anos atravessa o mar para conquistar o maior império do mundo.",
+  "piadas": [
+   "Mas no rio Hífase, depois de oito anos de marcha, os soldados se recusam a seguir. O homem que derrotou um império... perdeu para o cansaço da tropa."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Ele fundou mais de dez cidades com o próprio nome. A do Egito existe até hoje. Qual época eu visito agora? Comenta aqui!",
+  "data": "2026-11-24"
+ },
+ {
+  "slug": "historia-tordesilhas",
+  "titulo": "Por que o Brasil fala português?",
+  "gancho": "Por que o Brasil fala português, e quase todos os vizinhos falam espanhol?",
+  "piadas": [
+   "Então o Brasil fala português graças a uma linha... que ninguém respeitou. Qual época eu visito agora? Comenta aqui!"
+  ],
+  "bordoes": [],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Então o Brasil fala português graças a uma linha... que ninguém respeitou. Qual época eu visito agora? Comenta aqui!",
+  "data": "2026-11-24"
+ },
+ {
+  "slug": "historia-napoleao-russia",
+  "titulo": "Napoleão na Rússia: o exército que o inverno derrotou",
+  "gancho": "O maior exército da Europa marcha para a Rússia. Quase ninguém volta.",
+  "piadas": [
+   "Ele espera mais de um mês pela rendição do czar. Spoiler: ela nunca chegou."
+  ],
+  "bordoes": [],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Foi o começo do fim de Napoleão. Qual época eu visito agora? Comenta aqui!",
+  "data": "2026-11-24"
  }
 ]

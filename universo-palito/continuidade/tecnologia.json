@@ -20,5 +20,89 @@
   ],
   "cta": "Qual tecnologia você quer que eu desmonte agora? Comenta aí!",
   "data": "2026-11-24"
+ },
+ {
+  "slug": "tecnologia-disquete-salvar",
+  "titulo": "Por que o botão de salvar é um disquete?",
+  "gancho": "Você clica nele todo dia. Mas por que o botão de salvar é um disquete?",
+  "piadas": [
+   "Tem criança que acha que o disquete é uma impressão em três dê do ícone de salvar. Pera aí. Até que faz sentido."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "circuito",
+   "quadro-negro",
+   "laboratorio",
+   "fabrica",
+   "planeta-terra",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Disquete de 3,5 polegadas",
+   "Disquete de 8 polegadas",
+   "8, 5¼ e 3½ polegadas",
+   "O telefone do ícone 📞",
+   "Governo do Japão, Tóquio"
+  ],
+  "cta": "Qual outro ícone você acha que parou no tempo? Comenta aí!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-primeiro-bug",
+  "titulo": "O primeiro bug era uma mariposa de verdade",
+  "gancho": "O primeiro bug de computador registrado era um inseto de verdade.",
+  "piadas": [
+   "Então foi aí que nasceu a palavra bug? Pera aí. Não foi, não."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "biblioteca",
+   "quadro-negro",
+   "laboratorio",
+   "fabrica",
+   "mente",
+   "circuito",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "A mariposa",
+   "Grace Hopper",
+   "Thomas Edison, 1878"
+  ],
+  "cta": "Qual foi o bug mais estranho que já travou o seu celular? Comenta aí!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-gps-einstein",
+  "titulo": "Sem Einstein, o seu GPS erraria 10 km por dia",
+  "gancho": "O seu GPS só acerta o caminho porque Einstein estava certo.",
+  "piadas": [
+   "Você pediria o caminho da padaria e pararia em outro bairro. Pera aí. Talvez até em outra cidade."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "planeta-terra",
+   "quadro-negro",
+   "relogio",
+   "sistema-solar",
+   "formula",
+   "grafico",
+   "cidade-moderna",
+   "circuito"
+  ],
+  "imagens": [
+   "Albert Einstein",
+   "Satélite GPS",
+   "Relógio atômico",
+   "Einstein, 1904",
+   "O artigo de 1905",
+   "Lançamento de um satélite GPS"
+  ],
+  "cta": "Einstein no seu bolso. Que tecnologia eu desmonto agora? Comenta aí!",
+  "data": "2026-11-25"
  }
 ]

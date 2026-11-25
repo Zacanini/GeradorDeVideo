@@ -142,7 +142,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
     vídeo do Universo Palito!" antes da pergunta + selo visual do canal (os 5 Palitos) que entra nessa fala.
     O usuário escolheu fala + selo. Os 15 do lote 2 ficaram sem (já finais).
   - Registro do que foi publicado e onde: `universo-palito/publicacoes.csv` (marcado pelo usuário na galeria,
-    `.\galeria`); é a fonte para saber o que já saiu em cada rede.
+    `.\galeria`); é a fonte para saber o que já saiu em cada rede. Em 2026-11-24 ele já publicou 4 (YouTube e
+    TikTok): pena-martelo, marco-aurelio, alexandre-grande, tordesilhas.
     TikTok criado pelo usuário em 2026-11-24: "Universo Palito", @umiverso_palito, com o avatar dos 5 e a bio sugerida.
   - Fase 1 implementada no `main` (2026-11-24): `channel` no roteiro, fichas em `universo-palito/canais/`,
     `studio canais`, acessórios por persona no boneco e skill `universo-palito`. A worktree de ciências foi apagada.

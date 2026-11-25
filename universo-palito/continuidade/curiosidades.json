@@ -21,5 +21,79 @@
   ],
   "cta": "Qual mistério eu investigo agora? Manda o próximo caso nos comentários!",
   "data": "2026-11-24"
+ },
+ {
+  "slug": "curiosidades-krakatoa",
+  "titulo": "O som mais alto da história",
+  "gancho": "Um barulho foi ouvido a quase cinco mil quilômetros de distância.",
+  "piadas": [
+   "Suspeito número um: uma batalha naval! Pera aí. Não tinha navio nenhum por lá."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "detetive",
+   "navio-mar",
+   "planeta-terra",
+   "vulcao"
+  ],
+  "imagens": [
+   "Londres, novembro de 1883",
+   "O Grito (1893)",
+   "Costas atingidas pelo tsunami",
+   "A ilha antes e depois",
+   "Anak Krakatau visto do espaço"
+  ],
+  "cta": "E você: qual foi o barulho mais assustador que já ouviu? Conta nos comentários!",
+  "data": "2026-11-24"
+ },
+ {
+  "slug": "curiosidades-danca-1518",
+  "titulo": "A epidemia de dança de 1518",
+  "gancho": "Em 1518, uma mulher começou a dançar na rua e não parou mais.",
+  "piadas": [
+   "E a solução das autoridades? Mais dança! Contrataram músicos e montaram um palco. Pera aí. Isso só piorou tudo."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "relogio",
+   "palco",
+   "detetive",
+   "fazenda",
+   "mente"
+  ],
+  "imagens": [
+   "Estrasburgo, 1493",
+   "O decreto da cidade",
+   "Esporão do centeio"
+  ],
+  "cta": "Caso encerrado. E você: já viu uma mania se espalhar assim? Conta nos comentários!",
+  "data": "2026-11-24"
+ },
+ {
+  "slug": "curiosidades-proibido-morrer",
+  "titulo": "A cidade onde é proibido morrer",
+  "gancho": "Existe uma cidade onde é proibido morrer.",
+  "piadas": [
+   "Então morrer lá é crime? Alguém já foi preso por isso? Pera aí. Não existe lei proibindo morrer."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "estados",
+   "detetive"
+  ],
+  "imagens": [
+   "Svalbard · Ártico",
+   "Longyearbyen",
+   "A noite polar",
+   "O cemitério de Longyearbyen",
+   "Gripe espanhola, 1918",
+   "Aeroporto de Svalbard"
+  ],
+  "cta": "E você: moraria numa cidade assim? Conta nos comentários!",
+  "data": "2026-11-24"
  }
 ]

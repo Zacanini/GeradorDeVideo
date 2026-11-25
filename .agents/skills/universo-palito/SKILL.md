@@ -5,7 +5,9 @@ description: Dê a cada vídeo do zero a persona do canal do Universo Palito (Ci
 
 # Universo Palito: o canal manda no vídeo
 
-Todo vídeo do zero pertence a um canal. O mesmo boneco palito apresenta os cinco canais, cada um com uma persona:
+Todo vídeo do zero pertence a uma série (no roteiro, `"channel"`). O mesmo boneco palito apresenta as cinco séries,
+cada uma com uma persona. **Nas redes existe um canal só, "Universo Palito"** (YouTube, TikTok, Instagram), com os
+5 Palitos; cada série vira uma playlist no YouTube.
 
 | Canal | Persona |
 |---|---|
@@ -68,8 +70,8 @@ publicação. Não é um enfeite aplicado no fim.
    título repetidos do caderno, e `publicacao` vazia. O julgamento editorial continua seu.
 8. **Depois do final:** `.\studio pacote <slug>` gera `output/capa.jpg` (1080x1920, com o essencial no recorte 4:5
    do feed), `output/publicacao.md` com os textos de YouTube Shorts, Reels e TikTok (fontes, créditos e aviso de
-   voz sintética), e registra o episódio no caderno. O TikTok é um canal só para os 5 (Universo Palito,
-   @umiverso_palito): a legenda diz qual Palito apresenta e leva `#universopalito`. Confira a capa antes de entregar. Nada é postado.
+   voz sintética), e registra o episódio no caderno. Todas as redes são um canal só para os 5 (Universo Palito;
+   TikTok @umiverso_palito): a legenda diz qual Palito apresenta e todas levam `#universopalito`. Confira a capa antes de entregar. Nada é postado.
 9. **Siga o fluxo de sempre:** `studio-ops`, `engajamento-shorts`, `revisao-visual`, `professor` em ciências exatas.
    Some a conferência da persona abaixo.
 
@@ -93,6 +95,11 @@ publicação. Não é um enfeite aplicado no fim.
   - Investigador: pista → falsa pista → revelação.
 - **Defeito charmoso:** aparece de vez em quando, nunca em todo vídeo e nunca atrapalhando a informação.
 - **CTA:** no estilo do canal (ficha: `cta`), integrado à história, com a skill `engajamento-shorts`.
+- **Assinatura (obrigatória, usuário 2026-11-24):** a última cena diz **"Esse foi mais um vídeo do Universo Palito!"**
+  logo antes da pergunta final (ex.: "... Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora?
+  Comenta aqui!"). Na hora em que a voz diz "Universo Palito", entra sozinho no topo o selo do canal
+  (`shared/selo.js`: os 5 Palitos + UNIVERSO PALITO; o Palito do vídeo maior, acenando). Vale no vertical, wide e
+  mapa; o `studio canais check` acusa quando falta a frase.
 - **Precisão:** acima da piada. Nada inventado. Lenda é lenda, debate é debate, previsão é possibilidade.
 
 ## Conferência da persona (antes do storyboard e na revisão da prévia)
@@ -100,6 +107,7 @@ Leia o roteiro só pelo áudio, sem olhar as cenas, e responda:
 - [ ] Dá para saber qual Palito é sem ver o boneco? Vocabulário, ritmo, humor e estrutura batem com a bíblia?
 - [ ] O gancho está no estilo do canal?
 - [ ] Há no máximo um bordão? A chamada combina com o canal?
+- [ ] A última cena tem "Esse foi mais um vídeo do Universo Palito!" antes da pergunta?
 - [ ] Nenhum item de "O que nenhum Palito faz" nem dos limites do canal foi violado?
 - [ ] Cada pessoa citada aparece (retrato em `shots` na fala do nome)? `studio broll` foi rodado e o `studio sync`
   está sem "pessoa sem rosto"?

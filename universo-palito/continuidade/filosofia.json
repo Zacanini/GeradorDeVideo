@@ -21,5 +21,67 @@
   ],
   "cta": "De que lado você fica? Me conta nos comentários.",
   "data": "2026-11-24"
+ },
+ {
+  "slug": "filosofia-caverna-platao",
+  "titulo": "A Caverna de Platão: e se tudo for sombra?",
+  "gancho": "E se tudo o que você já viu na vida fosse só sombra?",
+  "piadas": [
+   "E hoje? A tela que você olha mostra o mundo, ou só a sombra dele? Pois é. Inclusive esta aqui."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "acampamento",
+   "palco",
+   "biblioteca"
+  ],
+  "imagens": [],
+  "cta": "Você sairia da caverna, mesmo doendo? Me conta nos comentários.",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "filosofia-marco-aurelio",
+  "titulo": "Marco Aurélio e o estoicismo: o que está no seu controle?",
+  "gancho": "O trânsito parou, o chefe gritou, choveu na folga. O que disso está nas suas mãos?",
+  "piadas": [
+   "A primeira reação é ficar com raiva. Até da chuva."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "cidade-moderna",
+   "tempestade",
+   "biblioteca",
+   "balanca",
+   "parlamento",
+   "mente"
+  ],
+  "imagens": [],
+  "cta": "E você: o que mais te tira do sério, e não depende de você? Me conta nos comentários.",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "filosofia-eterno-retorno",
+  "titulo": "Nietzsche e o eterno retorno: você viveria tudo de novo?",
+  "gancho": "E se você tivesse que viver esta vida de novo, igualzinha, infinitas vezes?",
+  "piadas": [],
+  "bordoes": [
+   "fechamento"
+  ],
+  "cenarios": [
+   "acampamento",
+   "relogio",
+   "balanca",
+   "mente",
+   "palco",
+   "tempestade",
+   "biblioteca"
+  ],
+  "imagens": [],
+  "cta": "Eu não tenho a resposta. Mas agora você tem uma pergunta melhor. Você viveria tudo de novo? Me conta nos comentários.",
+  "data": "2026-11-25"
  }
 ]
