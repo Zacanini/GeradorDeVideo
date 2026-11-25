@@ -161,7 +161,7 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - Toda prévia (vertical, wide e map) em 15 fps e qualidade leve; qualidade final só depois do ok. FEITO também no
   mapa (2026-11-24): o mapa agora precisa de render final à parte depois do ok.
 - Whisper fica como está (é dos passos mais rápidos). Busca de imagens em lote: adiada.
-- **Lote 3 (2026-11-24):** o usuário aprovou os 15 temas, três por Palito, e reservou a produção para o Claude. A lista numerada está no `CHECKPOINT.md`.
+- **Lote 3 CONCLUÍDO (2026-11-25):** 15 temas aprovados pelo usuário, produzidos no modo autônomo; 15/15 finais com capa e textos. O usuário aprovou como estavam 5 vídeos que sobraram com trecho parado de 5,3 a 6,3 s (meta 5 s) após 3 rodadas: folga pequena acima da meta é aceitável para ele. Nada postado; ele perguntou sobre postar no YouTube/TikTok (pendente).
 - **MODO AUTÔNOMO (2026-11-24):** o usuário aprova só os TEMAS. Prévia, revisão (`studio revisar` + skill
   `qualidade-palito`), correção (até 3 rodadas) e aprovação do final são do agente; publicar continua com ele.
 - **Padrão caprichado em TODO vídeo (2026-11-24):** o nível dos mais caprichados do lote 2 (dados, B-roll, animações,

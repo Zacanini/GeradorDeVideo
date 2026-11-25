@@ -95,5 +95,77 @@
   ],
   "cta": "E você: moraria numa cidade assim? Conta nos comentários!",
   "data": "2026-11-24"
+ },
+ {
+  "slug": "curiosidades-ovo-espelho",
+  "titulo": "Como o espelho sabe que tem um ovo atrás do papel?",
+  "gancho": "Encostei o papel no espelho e segurei o ovo na frente. Daqui, eu só vejo papel.",
+  "piadas": [
+   "Primeira hipótese: o espelho enxerga através do papel. Caso resolvido! ...Não, espera. Espelho não enxerga nada."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "detetive",
+   "optica",
+   "formula",
+   "palco"
+  ],
+  "imagens": [
+   "Justus von Liebig",
+   "Galeria dos Espelhos, Versalhes"
+  ],
+  "cta": "Testa aí com um espelho, uma folha e um ovo. Esse foi mais um vídeo do Universo Palito! Qual é o próximo caso? Manda nos comentários!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "curiosidades-vombate",
+  "titulo": "Quem deixou esses cubinhos no chão da Austrália?",
+  "gancho": "Seis cubinhos no chão. Anotei: alguém perdeu os dados. Aí chegou um vombate.",
+  "piadas": [
+   "Seis cubinhos no chão. Anotei: alguém perdeu os dados. Aí chegou um vombate. Pode riscar a minha primeira hipótese.",
+   "A explicação popular: o bumbum do vombate é quadrado. Errado! Ele é redondo, como o de todo mundo."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "acampamento",
+   "detetive",
+   "quadro-negro",
+   "palco"
+  ],
+  "imagens": [
+   "Cocô de vombate",
+   "Georgia Tech, EUA",
+   "Cuidado: vombates na pista",
+   "Marca de território"
+  ],
+  "cta": "Caso resolvido, e sem cheiro nenhum. Esse foi mais um vídeo do Universo Palito! Qual bicho esquisito eu investigo agora? Manda nos comentários!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "curiosidades-janela-aviao",
+  "titulo": "Quem fez um furinho na janela do avião?",
+  "gancho": "Assento da janela. A lupa achou um furinho perto da borda.",
+  "piadas": [
+   "Suspeito número um: um passageiro entediado com um alfinete. Em todas as janelas do avião? Descartado."
+  ],
+  "bordoes": [
+   "fechamento"
+  ],
+  "cenarios": [
+   "detetive",
+   "quadro-negro",
+   "balanca",
+   "palco"
+  ],
+  "imagens": [
+   "Sem embaçar",
+   "Janelas quase quadradas"
+  ],
+  "cta": "Caso encerrado. Mas tem outro mistério me esperando. Esse foi mais um vídeo do Universo Palito! Qual é o próximo caso? Manda nos comentários!",
+  "data": "2026-11-25"
  }
 ]

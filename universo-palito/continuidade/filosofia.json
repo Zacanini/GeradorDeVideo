@@ -83,5 +83,87 @@
   "imagens": [],
   "cta": "Eu não tenho a resposta. Mas agora você tem uma pergunta melhor. Você viveria tudo de novo? Me conta nos comentários.",
   "data": "2026-11-25"
+ },
+ {
+  "slug": "filosofia-dilema-bonde",
+  "titulo": "Você puxaria a alavanca?",
+  "gancho": "Tem cinco pessoas num trilho. Uma no outro. Minha mão já está na alavanca.",
+  "piadas": [
+   "Eu? Ainda estou com a mão na alavanca. Pensando. Esse foi mais um vídeo do Universo Palito! Você puxaria? E como explicaria a sua escolha? Me conta nos comentários."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "balanca",
+   "parlamento",
+   "mente",
+   "cidade-moderna",
+   "biblioteca"
+  ],
+  "imagens": [
+   "Casa de Philippa Foot, Oxford",
+   "Jeremy Bentham",
+   "Immanuel Kant",
+   "Carro sem motorista"
+  ],
+  "cta": "Eu? Ainda estou com a mão na alavanca. Pensando. Esse foi mais um vídeo do Universo Palito! Você puxaria? E como explicaria a sua escolha? Me conta nos comentários.",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "filosofia-diogenes-alexandre",
+  "titulo": "O homem que só queria que Alexandre saísse da frente",
+  "gancho": "Se o homem mais poderoso que você conhece oferecesse qualquer coisa, o que você pediria?",
+  "piadas": [
+   "Dizem que andava de dia com uma lamparina acesa, procurando um homem honesto. Pelo jeito... a busca demorou."
+  ],
+  "bordoes": [
+   "fechamento"
+  ],
+  "cenarios": [
+   "balanca",
+   "fazenda",
+   "biblioteca",
+   "relogio",
+   "acampamento"
+  ],
+  "imagens": [
+   "Alexandre e Diógenes, Caspar de Crayer",
+   "Alexandre, o Grande",
+   "Diógenes, Jean-Léon Gérôme",
+   "Diógenes e a lamparina, Pieter van Mol",
+   "Louis de Silvestre, c. 1750",
+   "Plutarco"
+  ],
+  "cta": "Eu não tenho a resposta. Mas agora você tem uma pergunta melhor. Esse foi mais um vídeo do Universo Palito! O que você pediria ao Alexandre? Me conta nos comentários.",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "filosofia-sisifo-camus",
+  "titulo": "Por que Camus imaginou Sísifo feliz?",
+  "gancho": "A pedra escapou lá do alto. Sísifo vai ter que empurrar tudo de novo.",
+  "piadas": [
+   "Lembra alguma segunda-feira sua? Pois é."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "plano-inclinado",
+   "balanca",
+   "cidade-moderna",
+   "mente",
+   "biblioteca",
+   "acampamento"
+  ],
+  "imagens": [
+   "Ânfora grega, século VI a.C.",
+   "Sísifo, Ticiano",
+   "Albert Camus",
+   "Medalhas do Nobel",
+   "Sísifo, Antonio Zanchi"
+  ],
+  "cta": "Pensa comigo: qual é a sua pedra? Esse foi mais um vídeo do Universo Palito! Você consegue imaginar Sísifo feliz? Me conta nos comentários.",
+  "data": "2026-11-25"
  }
 ]

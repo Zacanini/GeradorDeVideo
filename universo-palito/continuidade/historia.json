@@ -64,5 +64,47 @@
   "imagens": [],
   "cta": "Foi o começo do fim de Napoleão. Qual época eu visito agora? Comenta aqui!",
   "data": "2026-11-24"
+ },
+ {
+  "slug": "historia-tregua-natal",
+  "titulo": "O Natal em que inimigos saíram das trincheiras",
+  "gancho": "Frente Ocidental, dezembro de 1914. Da trincheira alemã vem uma canção de Natal.",
+  "piadas": [
+   "Há relatos até de partidas de futebol. Sem juiz, sem placar oficial... e ninguém lembra direito quem ganhou."
+  ],
+  "bordoes": [],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "historia-mona-lisa",
+  "titulo": "Por que fizeram fila para ver a parede vazia da Mona Lisa?",
+  "gancho": "Paris, 1911. Todo mundo no Louvre está olhando para uma parede vazia.",
+  "piadas": [
+   "Os jornais espalharam o rosto dela pelo mundo. Quando o museu reabriu, o povo fez fila para ver... quatro ganchos de ferro na parede.",
+   "Em Florença, ele tenta vender a pintura a um negociante de arte, que chama o diretor da Galeria Uffizi. Peruggia é preso no hotel. Que, aliás, hoje tem o nome do próprio quadro."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "historia-titanic-carpathia",
+  "titulo": "Quem ouviu o Titanic pedir socorro?",
+  "gancho": "Abril de 1912. A bordo do Carpathia, o capitão muda o rumo no meio da noite.",
+  "piadas": [
+   "E eu? Cheguei atrasado de novo. O herói da noite foi o Carpathia."
+  ],
+  "bordoes": [],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora? Comenta aqui!",
+  "data": "2026-11-25"
  }
 ]

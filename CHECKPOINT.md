@@ -1,4 +1,4 @@
-# Checkpoint — 2026-11-24
+# Checkpoint — 2026-11-25
 
 ## Retomada atual — Universo Palito, Fase 1 no `main`
 

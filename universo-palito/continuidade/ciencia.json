@@ -90,5 +90,82 @@
   ],
   "cta": "Quantas vezes você consegue dobrar uma folha? Testa aí e comenta!",
   "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-mola-queda",
+  "titulo": "Qual ponta da mola cai primeiro?",
+  "gancho": "Vou soltar a mola. Fica de olho na ponta de baixo.",
+  "piadas": [
+   "Aí eu pendurei uma bola de tênis lá embaixo. Ela também ficou parada no ar. Agora tenho uma bola levitando e nenhuma explicação para os vizinhos."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "queda-livre",
+   "relogio",
+   "balanca",
+   "ondas",
+   "laboratorio",
+   "palco"
+  ],
+  "imagens": [
+   "Derek Muller",
+   "Câmera de alta velocidade",
+   "O último vagão espera"
+  ],
+  "cta": "Agora me conta. Esse foi mais um vídeo do Universo Palito! Você achava que a ponta de baixo caía junto? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-piscina-amido",
+  "titulo": "A piscina que dá para atravessar correndo",
+  "gancho": "Primeiro passo, beleza. Segundo passo, beleza. Vou parar aqui no meio... Ih. Afundei.",
+  "piadas": [
+   "Primeiro passo, beleza. Segundo passo, beleza. Vou parar aqui no meio pra explicar como funciona... Ih. Afundei.",
+   "O ketchup faz o contrário: parado, é grosso. Chacoalhou, ele escorre.",
+   "E se você afundar, puxe a perna bem devagar.",
+   "Puxão forte só deixa tudo mais duro. Aprendi do jeito difícil."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "estados",
+   "balanca",
+   "colisao",
+   "laboratorio",
+   "quadro-negro",
+   "palco"
+  ],
+  "imagens": [
+   "Água + amido de milho",
+   "Ketchup: o contrário",
+   "Colete de proteção"
+  ],
+  "cta": "Não tente isso na piscina de casa, hein. Esse foi mais um vídeo do Universo Palito! Você correria ou pararia no meio? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-aniversario",
+  "titulo": "O paradoxo do aniversário",
+  "gancho": "Tem vinte e três Palitos nessa sala. Aposto um bolo que dois fazem aniversário juntos.",
+  "piadas": [
+   "Comecei perguntando: alguém faz aniversário no mesmo dia que eu? Ninguém. Lá se foi o meu bolo."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "palco",
+   "formula",
+   "balanca",
+   "estrada-tempo"
+  ],
+  "imagens": [
+   "Copa do Mundo 2014",
+   "23 jogadores por seleção"
+  ],
+  "cta": "Testa aí na sua turma ou no trabalho. Esse foi mais um vídeo do Universo Palito! Deu aniversário repetido aí? Comenta aqui!",
+  "data": "2026-11-25"
  }
 ]

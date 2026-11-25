@@ -104,5 +104,83 @@
   ],
   "cta": "Einstein no seu bolso. Que tecnologia eu desmonto agora? Comenta aí!",
   "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-cancelamento-ruido",
+  "titulo": "Seu fone faz barulho para você ouvir silêncio",
+  "gancho": "Liguei o cancelamento de ruído e o ronco do ônibus quase sumiu. Mas meu fone fez mais som.",
+  "piadas": [
+   "Aí alguém bateu palma no corredor, e eu ouvi tudo. Pois é."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "circuito",
+   "grafico",
+   "formula",
+   "ondas",
+   "balanca",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Microfone minúsculo",
+   "Voyager, 1986",
+   "Volta ao mundo sem pousar"
+  ],
+  "cta": "Só não usa isso como protetor em show ou obra, combinado? Esse foi mais um vídeo do Universo Palito! Qual tecnologia você quer que eu desmonte? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-ziper",
+  "titulo": "O que tem dentro de um zíper emperrado?",
+  "gancho": "Prendi o forro da mochila no zíper. Puxei com mais força. Agora tenho uma missão lá dentro.",
+  "piadas": [
+   "Prendi o forro da mochila no zíper. Puxei com mais força. Agora tenho uma mochila fechada e uma missão lá dentro.",
+   "E o nome zíper veio de uma bota de borracha, em mil novecentos e vinte e três. Vem do barulhinho que ele faz."
+  ],
+  "bordoes": [
+   "fechamento"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "fabrica",
+   "balanca",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "O cursor",
+   "Gancho + buraco",
+   "Patente do zíper, 1917"
+  ],
+  "cta": "Missão cumprida, mochila aberta. Download concluído! Te vejo na próxima versão! Esse foi mais um vídeo do Universo Palito! Qual tecnologia eu desmonto agora? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-tela-toque",
+  "titulo": "Como o celular sabe onde seu dedo encostou?",
+  "gancho": "Meu dedo abre o aplicativo. A tampa da caneta, no mesmo lugar, não abre nada.",
+  "piadas": [
+   "Por isso a luva grossa não funciona. Na Coreia do Sul, em dois mil e dez, teve gente usando salsicha para mexer no celular no frio. E funciona!"
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "circuito",
+   "laboratorio",
+   "balanca",
+   "relogio",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Celular por dentro",
+   "Controle de tráfego aéreo",
+   "Bent Stumpe",
+   "Tela de toque do CERN"
+  ],
+  "cta": "Testa aí com a tampa de uma caneta. Esse foi mais um vídeo do Universo Palito! Qual tecnologia eu desmonto agora? Comenta aqui!",
+  "data": "2026-11-25"
  }
 ]
