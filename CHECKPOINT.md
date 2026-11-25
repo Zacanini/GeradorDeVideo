@@ -2,8 +2,131 @@
 
 ## Retomada atual — Universo Palito, Fase 1 no `main`
 
-- **EM PAUSA (2026-11-24, pedido do usuário: "por enquanto não vamos fazer nada").** Nada rodando. Próximos passos
-  possíveis, quando ele pedir: teste da Radeon, lote 3 (já com a assinatura do fim, usando a fila).
+**Lote 3 — 15 de 15 temas aprovados pelo usuário em 2026-11-24.** A produção fica com o Claude. O lote está na etapa de pauta. Ao retomar, o Claude pode partir diretamente destes temas, na numeração da conversa.
+
+| Nº | Palito | Tema e gancho aprovado |
+|---:|---|---|
+| 1 | Cientista | Mola em queda. Qual ponta começa a cair primeiro? |
+| 2 | Cientista | Paradoxo do aniversário. O Cientista aposta um bolo que duas pessoas numa turma de 23 fazem aniversário no mesmo dia. |
+| 3 | Cientista | Piscina de água e amido. O que acontece quando o Palito para de correr? |
+| 4 | Viajante do Tempo | Trégua de Natal de 1914. Uma canção atravessa as trincheiras da Frente Ocidental. |
+| 5 | Viajante do Tempo | Roubo da Mona Lisa em 1911. Por que fizeram fila no Louvre para ver uma parede vazia? |
+| 6 | Viajante do Tempo | Resgate do Titanic. Acompanhar o Carpathia do pedido de socorro até o primeiro bote. |
+| 7 | Pensador | Dilema do bonde de Philippa Foot. Você puxaria a alavanca e como explicaria sua escolha? |
+| 8 | Pensador | Diógenes e Alexandre. Por que, segundo o relato antigo, o filósofo só queria que o rei saísse da frente do sol? |
+| 9 | Pensador | Sísifo e Albert Camus. A pedra rola de volta, e o Pensador acompanha Sísifo na descida. |
+| 10 | Geek | Cancelamento de ruído. Como o fone usa som para reduzir o ronco do ônibus? |
+| 11 | Geek | Tela sensível ao toque. Por que o celular responde ao dedo e ignora a tampa de uma caneta? |
+| 12 | Geek | Zíper emperrado. O Geek encolhe e entra no cursor para descobrir onde o forro da mochila prendeu. |
+| 13 | Investigador | Ovo escondido no espelho. Como o reflexo aparece de lado se há uma folha de papel entre o ovo e o vidro? |
+| 14 | Investigador | Cocô cúbico do vombate. Onde se formam os cantos dos cubinhos? |
+| 15 | Investigador | Furinho da janela do avião. Qual camada tem o furo e para que ele serve? |
+
+### Detalhes iniciais dos 15 temas do lote 3
+
+#### 🧪 O Palito Cientista
+
+**1. Quando você solta uma mola, qual ponta cai primeiro?**
+
+> “Vou soltar a mola. Fica de olho na ponta de baixo. Um, dois… soltei. Pera. Por que ela ainda tá lá?”
+
+O Cientista volta o vídeo em câmera lenta e marca a altura das duas pontas. Dá para ver o instante em que a de cima já caiu e a de baixo ainda está parada. [Veritasium · 36,6 milhões](https://www.youtube.com/watch?v=k5s1cMNTmGs)
+
+**2. Eu apostaria um bolo que duas pessoas dessa sala fazem aniversário juntas**
+
+> “Tem vinte e três Palitos nessa sala. Eu só ganho o bolo se dois fizerem aniversário no mesmo dia. Quem aceita a aposta?”
+
+Ele começa comparando todo mundo com o próprio aniversário. A virada vem quando dois convidados lá no fundo descobrem que nasceram em 8 de maio. A aposta valia para qualquer dupla. [Ciência Todo Dia · 2,1 milhões](https://www.youtube.com/watch?v=8Bro3EKbS3g)
+
+**3. A piscina que dá para atravessar correndo. E se eu parar?**
+
+> “Primeiro passo, beleza. Segundo passo, beleza. Vou parar aqui no meio pra explicar como funcio… Ih. Afundei.”
+
+Com uma perna presa na mistura de água e amido, o Cientista compara a pancada rápida do pé com a pressão lenta de quem fica parado. [Dylan Ayres · 45,9 milhões](https://www.youtube.com/watch?v=KV8MtCA7FoQ)
+
+#### ⏳ O Palito Viajante do Tempo
+
+**4. O Natal em que soldados inimigos saíram das trincheiras**
+
+> “Frente Ocidental, dezembro de 1914. Da trincheira alemã vem uma canção de Natal. Do lado britânico, alguém responde. Quem vai se levantar primeiro?”
+
+O Viajante atravessa no mapa a curta distância entre as duas linhas e acompanha um dos encontros daquela trégua. [Zack D. Films · 9,7 milhões](https://www.youtube.com/watch?v=u0SlTUkF8bs)
+
+**5. Por que as pessoas fizeram fila para ver a Mona Lisa depois que ela sumiu?**
+
+> “Paris, 1911. Consegui entrar no Louvre. Tem gente se espremendo na minha frente. Dei a volta pra ver o quadro… e estão todos olhando pra uma parede vazia.”
+
+O Viajante segue o caminho da pintura de Paris a Florença enquanto as manchetes espalham seu rosto pelo mundo. [Zack D. Films · 18,1 milhões](https://www.youtube.com/watch?v=R5t0dOzYjzo)
+
+**6. Quem ouviu o Titanic pedir socorro?**
+
+> “Atlântico Norte, abril de 1912. A gente está a bordo do Carpathia. O operador de rádio recebe a posição do Titanic. O capitão muda o rumo.”
+
+O mapa acompanha o navio de resgate durante a madrugada até o momento em que a tripulação avista o primeiro bote. É uma entrada diferente para quem já conhece o iceberg. [Vídeo sobre o iceberg · 44,6 milhões](https://www.youtube.com/watch?v=0x_DLYgs-PU) · [Relato do capitão do Carpathia](https://www.encyclopedia-titanica.org/captains-official-reports.html)
+
+#### 💭 O Palito Pensador
+
+**7. Você puxaria a alavanca? E conseguiria explicar por quê?**
+
+> “Tem cinco pessoas num trilho. Uma no outro. Minha mão já está na alavanca. Antes de puxar… o que eu diria à pessoa que está sozinha?”
+
+O Pensador encena o dilema de Philippa Foot com um trenzinho de mesa. A pergunta que rende conversa vem depois do voto de cada um: qual foi o motivo da escolha? [Dilema do bonde em vídeo curto · 32,3 milhões](https://www.youtube.com/watch?v=-N_RZJUAQY4)
+
+**8. O homem que só queria que Alexandre saísse da frente**
+
+> “Se o homem mais poderoso que você conhece oferecesse qualquer coisa, o que você pediria? Na história contada sobre Diógenes, bastava Alexandre dar um passo pro lado.”
+
+A sombra do rei cobre o filósofo inteiro. Quando o sol volta, fica a pergunta sobre qual dos dois dependia mais do que o outro podia oferecer. [Short brasileiro sobre Diógenes e Alexandre · 1 milhão](https://www.youtube.com/watch?v=gzafyFEKUyY)
+
+**9. A pedra caiu de novo. Por que Camus imaginou Sísifo feliz?**
+
+> “A pedra escapou lá do alto. Sísifo vai ter que empurrar tudo de novo. Mas olha aquele pedacinho da história em que ele desce o morro de mãos vazias.”
+
+O Pensador deixa a pedra rolar para fora da tela e acompanha Sísifo na descida. É nesse intervalo que entra a leitura de Albert Camus sobre o que ainda cabe ao personagem escolher. [Meme no TikTok](https://www.tiktok.com/@onkelyt/video/7250366791237553414) · [Registro de 2,1 milhões em três semanas](https://knowyourmeme.com/memes/one-must-imagine-sisyphus-happy)
+
+#### 🎧 O Palito Geek
+
+**10. Seu fone faz barulho para você ouvir silêncio**
+
+> “O motor do ônibus tá roncando. Liguei o cancelamento e o ronco quase sumiu. O mais esquisito? Meu fone acabou de fazer mais som.”
+
+O Geek amplia as duas ondas junto ao ouvido. Depois alguém bate palma no corredor, e dá para ouvir por que o fone lida melhor com o ronco constante. [Zack D. Films · 7 milhões](https://www.youtube.com/watch?v=b41hUGwlqMM)
+
+**11. Como o celular sabe onde seu dedo encostou?**
+
+> “Meu dedo abre o aplicativo. A tampa de uma caneta, apertando o mesmo lugar, não abre nada. O que essa tela sentiu no meu dedo?”
+
+O Geek mergulha sob o vidro e acende os pontos da grade que detectam a mudança elétrica causada pelo toque. [Zack D. Films · 14 milhões](https://www.youtube.com/watch?v=7wT2IXU1nVs)
+
+**12. O que tem dentro de um zíper emperrado?**
+
+> “Prendi o forro da mochila no zíper. Puxei com mais força. Agora tenho uma mochila fechada e uma missão lá dentro.”
+
+O Geek encolhe, entra no cursor e mostra os dois caminhos por onde chegam os dentes. O público vê exatamente onde o tecido pegou. [Zack D. Films · 12,1 milhões](https://www.youtube.com/watch?v=Sz5Erz3MAME)
+
+#### 🔎 O Palito Investigador
+
+**13. Como o espelho sabe que tem um ovo atrás do papel?**
+
+> “Encostei o papel no espelho. Segurei o ovo aqui na frente. Daqui eu só vejo papel. Dá um passo pro lado comigo… Quem contou pro espelho que tinha um ovo?”
+
+O Investigador congela a imagem e pede um palpite. Depois segue com a lupa o caminho da luz até a parte descoberta do vidro. [TikTok que iniciou a brincadeira · mais de 21 milhões em um mês](https://knowyourmeme.com/memes/how-does-the-mirror-know-theres-an-object-there)
+
+**14. Quem deixou esses cubinhos no chão da Austrália?**
+
+> “Seis cubinhos no chão. Anotei ‘alguém perdeu os dados’. Aí chegou um vombate. Pode riscar a minha primeira hipótese.”
+
+Depois de revelar que os cubos são cocô, sobra um mistério melhor ainda: onde aparecem os cantos? A investigação segue para dentro do intestino do bicho. [Veritasium · 1,2 milhão](https://www.youtube.com/watch?v=iRach9lpIlg)
+
+**15. Quem fez um furinho na janela do avião?**
+
+> “Assento da janela. A lupa achou um furinho perto da borda. Olhei a janela da frente… outro, no mesmo lugar. Tá. Isso alguém fez de propósito.”
+
+O Investigador separa as camadas da janela em cena até descobrir qual delas tem o furo e o que ele faz com a pressão entre os painéis. [Zack D. Films · 27,9 milhões](https://www.youtube.com/watch?v=a7_aQ8KqbVQ)
+
+### Contexto técnico da etapa anterior
+
+- Teste da Radeon pendente. Para o lote 3, usar a fila e a assinatura de encerramento.
   FEITOS em 2026-11-24: `studio fila` (add/run/status/cancel, portão no storyboard, eventos em
   `.data/fila/eventos.log`) e prévia leve do mapa (15 fps em previews/). A prévia leve do mapa ainda não passou
   por um render real: confira no primeiro mapa do lote 3.
