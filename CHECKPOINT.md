@@ -22,6 +22,21 @@
 | 14 | Investigador | Cocô cúbico do vombate. Onde se formam os cantos dos cubinhos? |
 | 15 | Investigador | Furinho da janela do avião. Qual camada tem o furo e para que ele serve? |
 
+### Produção do lote 3 (modo autônomo, madrugada de 2026-11-25)
+
+Slugs: `ciencia-mola-queda`, `ciencia-aniversario`, `ciencia-piscina-amido`, `curiosidades-ovo-espelho`,
+`curiosidades-vombate`, `curiosidades-janela-aviao`, `tecnologia-cancelamento-ruido`, `tecnologia-tela-toque`,
+`tecnologia-ziper`, `filosofia-dilema-bonde`, `filosofia-diogenes-alexandre`, `filosofia-sisifo-camus`,
+`historia-tregua-natal`, `historia-mona-lisa`, `historia-titanic-carpathia` (mapas: direto ao final).
+Uma linha por rodada em `projects/<slug>/plan/revisao-visual.md`.
+
+| Vídeo | Estado | Rodadas | O que o revisor pegou |
+|---|---|---:|---|
+| ciencia-mola-queda | FINAL pronto e enviado | 2 | 5,7 s parado na cena da bola |
+
+Notas: Commons dá 429 com frequência (repetir o `fetch`); DNS do compose falha sem `STUDIO_NETWORK_MODE=bridge`.
+Ajudante novo: `.tmp/folha.sh <slug> <t...>` (quadros da prévia numa tira, rodar no container).
+
 ### Detalhes iniciais dos 15 temas do lote 3
 
 #### 🧪 O Palito Cientista
