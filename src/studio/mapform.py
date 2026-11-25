@@ -209,10 +209,37 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
             "words": [[round(w["start_ms"] / 1000, 3), round(w["end_ms"] / 1000, 3)] for w in words],
             "style": script.caption_style, "groups": groups, "outro": script.outro,
             "finale": finale_words(script, timeline, shown),
+            "selo": selo_data(script, timeline, shown),
             **speech_data(project, script, timeline, words),
             "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"]},
             "outlines": outlines, "scenes": scenes, "credit": geo.CREDIT,
             "media_credits": sorted({c for c in credits if c})}
+
+
+SELO_ORDEM = ["ciencia", "historia", "filosofia", "tecnologia", "curiosidades"]
+
+
+def selo_data(script: Script, timeline: list[dict], shown: list[dict]) -> dict | None:
+    """Selo do Universo Palito no fim (shared/selo.js): só em vídeo com canal. Entra quando a fala diz
+    "Universo Palito" na última cena; sem a frase, nos 3 s finais."""
+    if not script.channel:
+        return None
+    from studio.channels import get
+
+    last = timeline[-1]
+    a, b = last["start_ms"], last["start_ms"] + last["dur_ms"]
+    t0 = max(a, b - 3000)
+    ws = [w for w in shown if a <= w["start_ms"] < b]
+    for i, w in enumerate(ws[:-1]):
+        if re.sub(r"\W", "", w["text"]).lower() == "universo" and re.sub(r"\W", "", ws[i + 1]["text"]).lower().startswith("palito"):
+            t0 = w["start_ms"]
+            break
+    pers = []
+    for k in SELO_ORDEM:
+        bo = get(k).get("boneco", {})
+        pers.append({"canal": k, "acessorios": bo.get("acessorios", []), "cor": bo.get("cor", "#2f6fd0"),
+                     "energia": float(bo.get("energia", 1.0))})
+    return {"t0": round(t0 / 1000, 3), "personas": pers, "canal": script.channel}
 
 
 def finale_words(script: Script, timeline: list[dict], shown: list[dict], max_words: int = 12) -> list[dict]:

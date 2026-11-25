@@ -18,8 +18,8 @@
   - FINAIS DO LOTE 2 PRONTOS (2026-11-24): os 15 com output/<slug>.mp4, capa, publicacao.md (canal único,
     #universopalito), caderno e cópia leve output/<slug>_remoto.mp4; todos enviados. Nada postado: o usuário marca
     o que publicar na galeria (universo-palito/publicacoes.csv).
-  - PENDENTE com o usuário: encerramento com a marca ("Esse foi mais um vídeo do Universo Palito" + selo visual)
-    para os PRÓXIMOS vídeos; proposta feita, aguardando escolha (fala + selo, ou só a fala).
+  - FEITO: assinatura do fim (fala "Esse foi mais um vídeo do Universo Palito!" + selo `shared/selo.js`) para os
+    próximos vídeos; `canais check` cobra a frase.
   - OTIMIZAÇÃO (pedido do usuário, depois dos 2 renders): (1) teste Radeon no Docker, 10 s de mapa com/sem GPU;
     (2) fila de produção sem subagentes; (3) toda prévia em 15 fps leve (inclusive map, que hoje sai final).
     Whisper fica; busca de imagens em lote fica para depois. Detalhes no MEMORY.md.

@@ -18,6 +18,7 @@
     <script src="vendor/gsap.min.js"></script>
     <script src="video-data.js"></script>
     <script src="shared/guide.js"></script>
+    <script src="shared/selo.js"></script>
     <link rel="stylesheet" href="shared/vendor/katex/katex.min.css" />
     <script src="shared/vendor/katex/katex.min.js"></script>
     <link rel="stylesheet" href="shared/sets/sets.css" />
@@ -442,7 +443,13 @@
       const finEl = document.getElementById("finale"), ctaLayer = document.getElementById("ctal");
       const finStart = V.finale && V.finale.length ? V.finale[0].s : null;
       let finTop = null;
-      const CTA_MIN_TOP = 200;   // abaixo da faixa de interface do topo das plataformas
+      // selo do Universo Palito no topo do fechamento (shared/selo.js); a chamada fica abaixo dele
+      const rootEl = document.getElementById("root");
+      const wideFmt = (+rootEl.dataset.width || 1080) > (+rootEl.dataset.height || 1920);
+      const selo = Selo(rootEl, V.selo, { top: wideFmt ? 60 : 230 });
+      const seloClock = { t: 0 };
+      tl.fromTo(seloClock, { t: 0 }, { t: V.duration, duration: V.duration, ease: "none", onUpdate: () => selo.render(seloClock.t) }, 0);
+      const CTA_MIN_TOP = V.selo && !wideFmt ? 450 : 200;   // abaixo da faixa de interface do topo (e do selo)
       const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou;
                                  sayL.style.opacity = 1 - ou; setsEl.style.opacity = 1 - 0.6 * ou;
         // fechamento × chamada: a última frase cresce no centro e o boneco sobe por baixo dela; o cartão vai para
@@ -581,6 +588,7 @@
         (s.say || []).forEach((x) => add(x.style === "cta" ? "chamada à ação" : "ênfase", x.el?.querySelector(".say-in")));
         document.querySelectorAll("#sets text, #setfronts text").forEach((el) => add("texto do cenário", el));
         document.querySelectorAll("#finale .fw, #finale .fin-outro").forEach((el) => add("fechamento", el));
+        if (selo.el && parseFloat(selo.el.style.opacity) > 0.5) add("selo", selo.el);
         if (V.guide) add("boneco", document.querySelector("#guide > g"), false);
         document.querySelectorAll("#gfx .gshow, #gfx .gprop, #gfx .gsym").forEach((el) => add("objeto do boneco", el));
         return boxes;

@@ -164,6 +164,8 @@ def _proper_names(text: str) -> list[str]:
             words = words[1:]
             if len(words) == 1 and _norm(words[0]) in STOP:
                 continue
+        if _norm(" ".join(words)) == "universo palito":   # nome do canal (assinatura do fim), não é pessoa
+            continue
         names.append(" ".join(words))
     return names
 

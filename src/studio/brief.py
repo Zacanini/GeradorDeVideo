@@ -442,6 +442,9 @@ def video_data(project: Project, script: Script, timeline: list[dict], words: li
     data = {"duration": total / 1000, "style": script.caption_style, "brand": brand, "scenes": scenes,
             "groups": groups, "title": script.title, "guide": script.guide, "outro": script.outro, "look": script.look,
             "finale": finale_words(script, timeline, shown) if shown else []}
+    from studio.mapform import selo_data
+
+    data["selo"] = selo_data(script, timeline, shown)
     if script.guide:  # apresentador: ações por cena, boca, clima e a última palavra (despedida)
         from studio.mapform import speech_data
         from studio.stageform import resolve_beats

@@ -193,6 +193,9 @@ HUMOR_MAX = {"baixo": 1}
 ASK = ("qual", "quais", "quantos", "quantas", "por que", "cadê", "será que", "pra que", "para que")
 
 
+ASSINATURA = "Esse foi mais um vídeo do Universo Palito!"
+
+
 def check(script) -> list[str]:
     """Alertas de persona: o roteiro está na voz do canal? (mecânico; o julgamento editorial continua do agente)"""
     import re
@@ -236,6 +239,9 @@ def check(script) -> list[str]:
             al.append("última cena sem chamada (say style \"cta\")")
         if "?" not in last.narration and not re.search(r"coment|segue|siga|inscrev", _norm(last.narration)):
             al.append("CTA final sem pergunta ao público nem pedido de comentário/seguir")
+        # assinatura do canal (usuário, 2026-11-24): a fala de fecho cita o Universo Palito; o selo entra nessa hora
+        if "universo palito" not in _norm(last.narration):
+            al.append(f"última cena sem a assinatura: inclua \"{ASSINATURA}\" antes da pergunta final")
     if not script.guide:
         al.append("vídeo do zero sem o boneco (guide: false)")
     # continuidade: não repetir piada nem tema de episódio anterior

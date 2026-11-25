@@ -158,3 +158,22 @@ def test_legenda_tiktok_do_canal_unico(tmp_path, monkeypatch):
     assert "🔍 Com o Palito Investigador" in tk and "#universopalito" in tk
     for rede, campo in (("youtube", "descricao"), ("instagram", "legenda")):
         assert "Palito Investigador" in t[rede][campo] and "#universopalito" in t[rede]["hashtags"]
+
+
+def test_assinatura_universo_palito_no_fim():
+    from studio.mapform import selo_data
+    s = _script(channel="historia")
+    assert any("assinatura" in a for a in channels.check(s))
+    s.scenes[-1].narration = "Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora?"
+    assert not any("assinatura" in a for a in channels.check(s))
+    tl = [{"id": "a", "start_ms": 0, "dur_ms": 2000}, {"id": "b", "start_ms": 2000, "dur_ms": 6000}]
+    shown = [{"text": "Universo", "start_ms": 4100, "end_ms": 4500}, {"text": "Palito!", "start_ms": 4500, "end_ms": 4900}]
+    d = selo_data(s, tl, shown)
+    assert d["t0"] == 4.1 and d["canal"] == "historia" and len(d["personas"]) == 5
+    assert selo_data(s, tl, [])["t0"] == 5.0          # sem a frase: 3 s finais
+    assert selo_data(_script(), tl, shown) is None   # sem canal, sem selo
+
+
+def test_nome_do_canal_nao_e_pessoa():
+    from studio.broll import _proper_names
+    assert not any("Universo" in p for p in _proper_names("Esse foi mais um vídeo do Universo Palito! Comenta."))

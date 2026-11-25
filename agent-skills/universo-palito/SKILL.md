@@ -95,6 +95,11 @@ publicação. Não é um enfeite aplicado no fim.
   - Investigador: pista → falsa pista → revelação.
 - **Defeito charmoso:** aparece de vez em quando, nunca em todo vídeo e nunca atrapalhando a informação.
 - **CTA:** no estilo do canal (ficha: `cta`), integrado à história, com a skill `engajamento-shorts`.
+- **Assinatura (obrigatória, usuário 2026-11-24):** a última cena diz **"Esse foi mais um vídeo do Universo Palito!"**
+  logo antes da pergunta final (ex.: "... Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora?
+  Comenta aqui!"). Na hora em que a voz diz "Universo Palito", entra sozinho no topo o selo do canal
+  (`shared/selo.js`: os 5 Palitos + UNIVERSO PALITO; o Palito do vídeo maior, acenando). Vale no vertical, wide e
+  mapa; o `studio canais check` acusa quando falta a frase.
 - **Precisão:** acima da piada. Nada inventado. Lenda é lenda, debate é debate, previsão é possibilidade.
 
 ## Conferência da persona (antes do storyboard e na revisão da prévia)
@@ -102,6 +107,7 @@ Leia o roteiro só pelo áudio, sem olhar as cenas, e responda:
 - [ ] Dá para saber qual Palito é sem ver o boneco? Vocabulário, ritmo, humor e estrutura batem com a bíblia?
 - [ ] O gancho está no estilo do canal?
 - [ ] Há no máximo um bordão? A chamada combina com o canal?
+- [ ] A última cena tem "Esse foi mais um vídeo do Universo Palito!" antes da pergunta?
 - [ ] Nenhum item de "O que nenhum Palito faz" nem dos limites do canal foi violado?
 - [ ] Cada pessoa citada aparece (retrato em `shots` na fala do nome)? `studio broll` foi rodado e o `studio sync`
   está sem "pessoa sem rosto"?

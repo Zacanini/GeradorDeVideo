@@ -138,6 +138,9 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
     só, "Universo Palito", com os 5 Palitos. Substitui o plano antigo de 5 canais no YouTube. Cada Palito vira uma
     série (playlist no YouTube); a legenda de cada vídeo diz qual Palito apresenta e leva `#universopalito`.
   - Capa do canal no YouTube (`studio canais banner`, 5 Palitos entrando num portal) APROVADA em 2026-11-24.
+  - **Assinatura no fim (pedido do usuário, 2026-11-24):** todo vídeo novo termina com a fala "Esse foi mais um
+    vídeo do Universo Palito!" antes da pergunta + selo visual do canal (os 5 Palitos) que entra nessa fala.
+    O usuário escolheu fala + selo. Os 15 do lote 2 ficaram sem (já finais).
   - Registro do que foi publicado e onde: `universo-palito/publicacoes.csv` (marcado pelo usuário na galeria,
     `.\galeria`); é a fonte para saber o que já saiu em cada rede.
     TikTok criado pelo usuário em 2026-11-24: "Universo Palito", @umiverso_palito, com o avatar dos 5 e a bio sugerida.
