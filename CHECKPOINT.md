@@ -15,8 +15,11 @@
   - FEITOS (2026-11-24, prévias 14 e 15 enviadas): historia-tordesilhas, historia-napoleao-russia (render final em
     output/, cópia leve em previews/_previa_remota.mp4). LOTE 2 COMPLETO: 15/15 prévias enviadas.
     Ressalva vista no contato do Napoleão: o selo de data fica em "7 SET. 1812" na retirada e no fim.
-  - DEPOIS DO LOTE: aguardar o ok do usuário nas 15 prévias; finais só com o ok (vertical: `studio produce <slug>`;
-    map: o output já é final). Depois de cada final: `studio pacote <slug>` (capa + textos + caderno) e enviar.
+  - FINAIS DO LOTE 2 PRONTOS (2026-11-24): os 15 com output/<slug>.mp4, capa, publicacao.md (canal único,
+    #universopalito), caderno e cópia leve output/<slug>_remoto.mp4; todos enviados. Nada postado: o usuário marca
+    o que publicar na galeria (universo-palito/publicacoes.csv).
+  - PENDENTE com o usuário: encerramento com a marca ("Esse foi mais um vídeo do Universo Palito" + selo visual)
+    para os PRÓXIMOS vídeos; proposta feita, aguardando escolha (fala + selo, ou só a fala).
   - OTIMIZAÇÃO (pedido do usuário, depois dos 2 renders): (1) teste Radeon no Docker, 10 s de mapa com/sem GPU;
     (2) fila de produção sem subagentes; (3) toda prévia em 15 fps leve (inclusive map, que hoje sai final).
     Whisper fica; busca de imagens em lote fica para depois. Detalhes no MEMORY.md.
