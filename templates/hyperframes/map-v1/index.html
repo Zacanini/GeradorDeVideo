@@ -528,12 +528,14 @@
         // rotas
         let clearAt = -1; for (let j = 0; j <= i; j++) if (S[j].clear) clearAt = j;
         // rota antiga só fica (apagada) se a viagem continua dela: fim dela = começo da seguinte. Senão some em 0,4 s
-        let chainFrom = -1;
-        for (let j = i; j >= 0; j--) { if (!S[j].r) continue; chainFrom = j;
+        // cena sem rota própria: as rotas anteriores saem (não atrapalham o take seguinte)
+        let chainFrom = S[i].r ? -1 : 1e9;
+        for (let j = S[i].r ? i : -1; j >= 0; j--) { if (!S[j].r) continue; chainFrom = j;
           let n = j; for (let m = j - 1; m >= 0; m--) { if (!S[m].r) continue;
             const a = S[m].r.pts[S[m].r.pts.length - 1], b = S[n].r.pts[0];
             if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) { chainFrom = m; n = m; } else break; }
           break; }
+        let lastR = null, lastJ = -1;
         S.forEach((s, j) => {
           if (!s.r) return;
           if (j > i || j < clearAt) { s.r.path.setAttribute("d", ""); s.r.glow.setAttribute("d", ""); return; }
@@ -560,7 +562,7 @@
           runnerOn = !!ls.runner && lastJ === i && finaleProgress < 0.5;
           if (ls.runner) {
             const q = pointAt(ls.r, Math.min(lastR.len, stop)), hp = P(q.p);
-            ls.runner.style.opacity = 1;
+            ls.runner.style.opacity = lastJ === i ? 1 : 0;   // cena seguinte: volta só o boneco do canto
             const rs = (V.runner_scale || 0.9) * (th ? tiltS(P0(q.p), th) : 1);
             ls.runnerG.render(t, { x: hp[0], y: hp[1] - 4, s: rs, face: right ? 1 : -1, act: moving && lastR.len < stop ? "run" : "idle" });
           } else {
@@ -573,7 +575,8 @@
               const flip = (ls.tok.face === "L" && right) || (ls.tok.face === "R" && !right) ? -1 : 1;
               const walking = moving && lastR.len - row * gap < stop - row * gap * 0.6;
               const bob = walking ? -Math.abs(Math.sin(t * 10 + m * 1.3)) * 6 : -1.2 * Math.abs(Math.sin(t * 2.5 + m));
-              e.style.opacity = (lastR.len - row * gap > -0.5 * gap ? 1 : 0) * (1 - finaleProgress);
+              const stay = lastJ === i || chainFrom <= lastJ ? 1 : 1 - win(t, S[i].start, S[i].start + 0.4);   // tropas saem com a rota
+              e.style.opacity = (lastR.len - row * gap > -0.5 * gap ? 1 : 0) * (1 - finaleProgress) * stay;
               e.style.transform = "translate(" + (pp[0] - ls.tok.size / 2) + "px," + (pp[1] - ls.tok.size * 0.8 + bob) + "px) scaleX(" + flip + ")";
             });
           }

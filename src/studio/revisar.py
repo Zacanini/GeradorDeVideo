@@ -27,6 +27,11 @@ from studio.project import Project, StudioError
 PESADO = re.compile(r"\b(mort[oae]s?|morreu|morrer|morte|guerra|fome|massacre|peste|trag[eé]dia|destrui|queimad|queimam|"
                     r"desastre|chor|sangu|v[ií]timas?|feridos|cad[aá]ver|execu|escravi|genoc[ií]d|doen[çc]a|epidemia)", re.I)
 ALEGRE = {"happy", "excited", "playful"}
+# número por extenso: o Whisper escreve em algarismos ("1494"), então não é erro de voz
+NUMERO = re.compile(r"^(zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|"
+                    r"quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|"
+                    r"noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|"
+                    r"novecentos|mil|milhao|milhoes|bilhao|bilhoes|primeiro|segundo|terceiro)$")
 # padrão caprichado (pedido do usuário, 2026-11-24): metas por vídeo
 META = {"eventos_por_10s": 2.5, "maior_trecho_parado_s": 5.0, "fotos_por_minuto": 4, "dados_min": 1, "cenarios_min": 1}
 
@@ -73,7 +78,7 @@ def _voz(script, timeline, words) -> list[dict]:
         miss = []
         for op, i1, i2, j1, j2 in sm.get_opcodes():
             if op in ("delete", "replace"):
-                miss += [w for w in said[i1:i2] if len(w) >= 5 and not w.isdigit()]
+                miss += [w for w in said[i1:i2] if len(w) >= 5 and not w.isdigit() and not NUMERO.match(w)]
         if len(miss) >= 2 or (miss and len(said) <= 8):
             out.append({"t": round(a / 1000, 1), "tipo": "voz × roteiro", "cena": sc.id,
                         "detalhe": "não reconhecidas na fala: " + ", ".join(miss[:4]) + " (ouça: pronúncia ou nome difícil)"})
