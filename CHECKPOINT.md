@@ -39,6 +39,7 @@ Uma linha por rodada em `projects/<slug>/plan/revisao-visual.md`.
 | tecnologia-tela-toque | PRECISA DO USUÁRIO (prévia enviada) | 3 | CTA parado 5,7 s (2x); depois 5,4 s na cena do CERN |
 | curiosidades-vombate | FINAL pronto e enviado | 1 (+3 storyboard) | sobreposições de foto/boneco; selo do canal dentro do mapa embutido (bug corrigido) |
 | curiosidades-janela-aviao | FINAL pronto e enviado | 2 (+3 storyboard) | 5,3 s parado; quadro de pistas repetido 4x; giz cortado |
+| filosofia-dilema-bonde | FINAL pronto e enviado | 1 (+3 storyboard) | imagens sustentadas (Kant 10 s, carro 13 s); 106 s → dividido em cenas |
 
 Notas: Commons dá 429 com frequência (repetir o `fetch`); DNS do compose falha sem `STUDIO_NETWORK_MODE=bridge`.
 Ajudante novo: `.tmp/folha.sh <slug> <t...>` (quadros da prévia numa tira, rodar no container).
