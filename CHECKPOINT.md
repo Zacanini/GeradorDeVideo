@@ -3,8 +3,10 @@
 ## Retomada atual — Universo Palito, Fase 1 no `main`
 
 - **EM PAUSA (2026-11-24, pedido do usuário: "por enquanto não vamos fazer nada").** Nada rodando. Próximos passos
-  possíveis, quando ele pedir: teste da Radeon, fila de produção, prévias a 15 fps no mapa, lote 3 (já com a
-  assinatura do fim). Ele começou a publicar: veja `universo-palito/publicacoes.csv`.
+  possíveis, quando ele pedir: teste da Radeon, lote 3 (já com a assinatura do fim, usando a fila).
+  FEITOS em 2026-11-24: `studio fila` (add/run/status/cancel, portão no storyboard, eventos em
+  `.data/fila/eventos.log`) e prévia leve do mapa (15 fps em previews/). A prévia leve do mapa ainda não passou
+  por um render real: confira no primeiro mapa do lote 3. Ele começou a publicar: veja `universo-palito/publicacoes.csv`.
 - **LOTE 2 CONCLUÍDO (2026-11-24): 15 vídeos, 3 por Palito, temas APROVADOS pelo usuário.** Prévias primeiro; finais
   só com o ok. Pedido do usuário: o mais engajado e sincronizado, com animações, imagens em boa definição e roteiro
   caprichado.

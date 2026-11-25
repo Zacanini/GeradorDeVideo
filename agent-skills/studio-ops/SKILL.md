@@ -38,7 +38,10 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
 | `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
 | `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |
-| `.\studio produce <slug> --preview` | Prévia vertical/wide em draft a 15 fps → `previews/<slug>_previa.mp4` e `qc_preview.json` | varia com o roteiro |
+| `.\studio produce <slug> --preview` | Prévia (vertical, wide e mapa) em draft a 15 fps → `previews/<slug>_previa.mp4` e `qc_preview.json` | varia com o roteiro |
+| `.\studio fila add <slug> [--etapas ...]` | Enfileira a parte mecânica de um vídeo (padrão: `narrate,storyboard,preview,leve`; depois do ok: `final,pacote,leve`) | instantâneo |
+| `.\studio fila run [--esperar 300]` | Trabalhador da fila: um vídeo por vez, para no primeiro problema; rode em segundo plano | o tempo dos vídeos |
+| `.\studio fila status` / `cancel <id>` | Estado dos trabalhos (ok, revisar, erro) com o resumo de cada etapa | instantâneo |
 | `.\studio geo pull [--tiles B1,C1]` | Mapa de satélite NASA (500 m/px, blocos de 90°) + Natural Earth em `/models/geo` | rede: ~400 MB (já baixado: globo inteiro) |
 | `.\studio compare <slug> [--clip id]` | Vídeo antes/depois lado a lado → `output/<clip>_antes_depois.mp4` | ~10 s por clip |
 | `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
@@ -487,7 +490,9 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
 - **Boneco andando no mapa:** `token: "guide"` numa rota faz o próprio apresentador (com a persona) andar sobre o
   mapa, grande na perspectiva; o do canto some enquanto isso.
 - **Chamada no mapa:** o formato map não tem cartão `say cta`; use `"outro": "Comenta: ..."` e a pergunta na
-  última frase. O `produce --preview` do map renderiza direto em `output/` (qualidade final, ~10 min).
+  última frase. O `produce --preview` do map sai leve em `previews/<slug>_previa.mp4` (15 fps, draft); o final
+  (30 fps) vai para `output/` só depois do ok, com `studio produce <slug>`. Um mapa em perspectiva leva ~55 min no
+  final; a prévia, cerca da metade.
 - **Um render por vez:** dois `produce` em paralelo travam a captura de quadros (render parado em ~44%).
 - **Rótulo x tropas:** quando o storyboard acusa rótulo sobre tropas ou fora do quadro, prefira `follow: false`
   (enquadra a rota toda), `span_km` maior, `look` com folga ou `token_count: 1`; `side` só se ainda precisar.
@@ -518,6 +523,20 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
 - **QC**: `text_in_safe_zones` (caixas reais medidas no Chrome contra topo/rodapé/botões do TikTok/Reels/Shorts) e
   `face_clear_of_text`. Se falhar, encurte o título/legenda ou ajuste o corte; não desligue o check.
 - Pedidos do usuário como "estilo karaoke", "sem recorte no rosto", "cor da marca X" viram esses campos.
+
+## Fila de produção (decisão do usuário, 2026-11-24)
+Para produzir vários vídeos, não espere cada render: escreva o roteiro, enfileire e já comece o próximo.
+Sem subagentes (nem fork nem do zero): o agente principal escreve e acompanha.
+1. Roteiro pronto e `studio canais check` limpo → `.\studio fila add <slug>` (voz, storyboard, prévia leve, cópia
+   leve para o celular).
+2. Se o trabalhador não está rodando (`fila status`), inicie UM em segundo plano: `.\studio fila run`. Ele sai
+   sozinho depois de `--esperar` segundos sem trabalho. Nunca dois ao mesmo tempo (renders lado a lado travam).
+3. Acompanhe `.data/fila/eventos.log` com Monitor (`PRONTO`, `REVISAR`, `ERRO`, `FIM`, `PARADO`) e siga escrevendo.
+4. `REVISAR ... storyboard`: o storyboard teve problema de layout, zona segura ou sincronia; a prévia NÃO foi
+   feita. Veja `fila status` (resultados), corrija o roteiro e enfileire de novo (a voz em cache não refaz).
+5. `FIM` → confira os quadros (skill revisao-visual) e mande `previews/_previa_remota.mp4` ao usuário.
+6. Depois do ok do usuário: `.\studio fila add <slug> --etapas final,pacote,leve` (final 30 fps, capa e textos,
+   cópia leve `output/<slug>_remoto.mp4`).
 
 ## Lições técnicas dos vídeos de 2026-11-24
 - **Entonação (Kokoro não tem emoção):** `Script.intonation` (a ficha preenche com `voz.entonacao`) dá a cada frase

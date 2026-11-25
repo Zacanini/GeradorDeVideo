@@ -61,6 +61,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("action", nargs="?", choices=["list", "show", "suggest", "check", "caderno", "avatar", "banner"], default="list")
     p.add_argument("arg", nargs="?", default="", help="show/caderno: canal; suggest: texto do tema; check: projeto")
 
+    p = sub.add_parser("fila", help="Fila de produção: add <slug> [--etapas ...] | run [--esperar s] | status | cancel <id>")
+    p.add_argument("action", choices=["add", "run", "status", "cancel"])
+    p.add_argument("arg", nargs="?", default="", help="add: projeto; cancel: id do trabalho")
+    p.add_argument("--etapas", default="", help="narrate,storyboard,preview,final,pacote,leve (padrão: narrate,storyboard,preview,leve)")
+    p.add_argument("--esperar", type=int, default=300, help="run: segundos ocioso antes de sair")
+
     p = sub.add_parser("pacote", help="Pacote de publicação (capa + textos para Shorts, Reels e TikTok). Não posta nada.")
     p.add_argument("slug")
     p.add_argument("--so", default="", choices=["", "capa", "textos"])
@@ -175,7 +181,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--force", action="store_true")
     p.add_argument("--preview", action="store_true",
-                   help="prévia rápida de vertical/wide: draft a 15 fps em previews/<slug>_previa.mp4")
+                   help="prévia rápida (vertical, wide e mapa): draft a 15 fps em previews/<slug>_previa.mp4")
 
     p = sub.add_parser("compare", help="Vídeo antes/depois lado a lado de cada clip renderizado.")
     p.add_argument("slug")
@@ -277,6 +283,17 @@ def main(argv: list[str] | None = None) -> int:
                 _emit(sets.gallery([n for n in args.names.split(",") if n] or None, fps=args.fps, vertical=args.vertical))
             else:
                 _emit(sets.listing())
+        elif args.command == "fila":
+            from studio import fila
+
+            if args.action == "add":
+                _emit(fila.add(args.arg, [e for e in args.etapas.split(",") if e] or None))
+            elif args.action == "run":
+                _emit(fila.run(args.esperar))
+            elif args.action == "cancel":
+                _emit(fila.cancel(args.arg))
+            else:
+                _emit(fila.status())
         elif args.command == "canais":
             from studio import channels
 

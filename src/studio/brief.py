@@ -637,7 +637,7 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
     if script.format == "map":
         from studio.mapform import produce_map
 
-        return produce_map(project, script, nar, quality, workers, force)
+        return produce_map(project, script, nar, quality, workers, force, preview)
     if script.format == "wide":
         from studio.longform import produce_wide
 

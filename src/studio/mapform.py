@@ -586,7 +586,10 @@ def sfx_events(script: Script, data: dict) -> list[tuple[int, str]]:
     return sorted(ev)
 
 
-def produce_map(project: Project, script: Script, nar: dict, quality: str, workers: int, force: bool) -> dict:
+def produce_map(project: Project, script: Script, nar: dict, quality: str, workers: int, force: bool,
+                preview: bool = False) -> dict:
+    """Mapa vertical. `preview`: prévia leve (15 fps, draft) em previews/<slug>_previa.mp4; o final (30 fps) só
+    depois do ok, em output/."""
     from studio import sfx
     from studio.brief import credits_text
     from studio.draft import _contact_sheet, _loudness, build_audio
@@ -601,19 +604,24 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")),
               **{rel: (sha256_file(WORKSPACE / rel) if (WORKSPACE / rel).exists() else "missing") for rel in media}}
-    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 1,
+    step, fps = ("preview", 15) if preview else ("produce", FPS)
+    if preview:
+        quality = "draft"
+    folder, stem = ("previews", f"{slug}_previa") if preview else ("output", slug)
+    params = {"template": TEMPLATE, "template_hash": template_hash, "quality": quality, "v": 1, "fps": fps,
               "code": sha256_file(Path(__file__)), "sfx": sha256_file(Path(sfx.__file__)) if script.sfx or script.guide_sfx else None}
     tools = {"ffmpeg": tool_version("ffmpeg"), "hyperframes": __import__("os").environ.get("HYPERFRAMES_VERSION", "?")}
     key = cache_key(inputs, params, tools)
-    out = project.path("output", f"{slug}.mp4")
-    if not force and step_is_fresh(project, "produce", key):
-        qc = json.loads(project.path("qc.json").read_text(encoding="utf-8"))
+    out = project.path(folder, f"{stem}.mp4")
+    qc_path = project.path("qc_preview.json" if preview else "qc.json")
+    if not force and step_is_fresh(project, step, key) and out.exists() and qc_path.exists():
+        qc = json.loads(qc_path.read_text(encoding="utf-8"))
         return {"project": slug, "cached": True, "output": project.rel(out), "qc_ok": qc["ok"]}
-    log = project.log_path("produce")
+    log = project.log_path(step)
     log.unlink(missing_ok=True)
-    with record_step(project, "produce", key, inputs, params, tools) as ctx:
+    with record_step(project, step, key, inputs, params, tools) as ctx:
         t0 = time.monotonic()
-        comp = prepare_composition(TEMPLATE, project.scratch("produce", "composition"))
+        comp = prepare_composition(TEMPLATE, project.scratch(step, "composition"))
         data = map_data(project, script, nar["scenes"], nar["words"], comp)
         _write(comp, data)
         try:
@@ -630,7 +638,7 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
                 guide_evs = []
         evs = sfx.merge(sfx_events(script, data) if script.sfx else [], guide_evs, script.sfx_db, script.guide_sfx_db)
         if evs:
-            voice = project.scratch("produce", "voice_sfx.wav")
+            voice = project.scratch(step, "voice_sfx.wav")
             sfx_info = sfx.mix(narration, evs, script.sfx_db, voice, log)
         from types import SimpleNamespace
 
@@ -638,14 +646,14 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
         mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp,
                               music_swell_at=swell)
-        audio = project.scratch("produce", "audio.m4a")
+        audio = project.scratch(step, "audio.m4a")
         audio_info = build_audio(mix, voice, 0, nar["duration_ms"], audio, log)
-        silent = project.scratch("produce", "video.mp4")
+        silent = project.scratch(step, "video.mp4")
         silent.unlink(missing_ok=True)
-        t_render = hyperframes_render(comp, silent, log, quality, workers, fps=str(FPS))
+        t_render = hyperframes_render(comp, silent, log, quality, workers, fps=str(fps))
         run_ffmpeg(["-i", str(silent), "-i", str(audio), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
                     "-c:a", "copy", "-shortest", "-movflags", "+faststart", str(out)], log)
-        credits = project.path("output", "creditos.txt")
+        credits = project.path(folder, "creditos_previa.txt" if preview else "creditos.txt")
         extra = "\n".join([data["credit"], *data["media_credits"]])
         credits.write_text(credits_text(script) + "\n" + extra + "\n", encoding="utf-8")
         probe = ffprobe_json(out)
@@ -660,13 +668,13 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
             "true_peak_ok": loud["true_peak_dbtp"] <= script.true_peak_dbtp + 0.5,
             "layout_ok": not layout,
         }
-        contact = project.path("output", f"{slug}_contact.png")
-        _contact_sheet(out, contact, got_ms, log, project.scratch("produce"))
+        contact = project.path(folder, f"{stem}_contact.png")
+        _contact_sheet(out, contact, got_ms, log, project.scratch(step))
         qc = {"project": slug, "ok": all(checks.values()), "checks": checks, "duration_ms": got_ms,
               "loudness": loud, "audio": audio_info, "sfx": sfx_info, "layout_problems": layout, "render_seconds": round(t_render, 1),
               "total_seconds": round(time.monotonic() - t0, 1), "contact_sheet": project.rel(contact),
-              "credits": project.rel(credits), "size_mb": round(out.stat().st_size / 1024**2, 2)}
-        write_json(project.path("qc.json"), qc)
+              "credits": project.rel(credits), "size_mb": round(out.stat().st_size / 1024**2, 2), "fps": fps}
+        write_json(qc_path, qc)
         ctx["outputs"] = [project.rel(out), project.rel(credits), project.rel(contact)]
         ctx["notes"] = f"dur={got_ms / 1000:.1f}s render={t_render:.0f}s qc={'OK' if qc['ok'] else 'FALHOU'}"
     return {"project": slug, "cached": False, "output": project.rel(out), "qc_ok": qc["ok"],
