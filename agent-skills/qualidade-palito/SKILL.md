@@ -52,3 +52,16 @@ Registre em `plan/revisao-visual.md` uma linha por rodada (o que achou, o que mu
 ## 3. O que o revisor automático NÃO pega (olhe na folha)
 - imagem do assunto errado (pessoa, época ou lugar trocados);
 - ritmo da piada e graça; voz "esquisita" que a transcrição entende (só o usuário ouve isso).
+
+## 4. Lições do lote 3 (2026-11-25)
+- **CTA parado é o erro mais comum.** Entre o selo ("Universo Palito") e a pergunta passam ~5 s: ponha um `say` logo
+  no começo da cena final e o cartão `cta` na PRIMEIRA palavra da pergunta, não em "Comenta".
+- **A primeira foto de `shots` abre a cena** (o `at` dela é ignorado): a segunda frase precisa de outro visual, senão
+  o sync acusa "frase sem visual" e "imagem sustentada".
+- **Palavra inglesa e número não servem de `at`** ("Download", "dezessete", "Stumpe" às vezes): ancore no vizinho.
+- **Cartões curtos** no `detetive`, no `palco` e na `estrada-tempo` (≤ 12 letras); texto longo sai do quadro.
+- **Mapa no mar aberto sai preto** em zoom alto: enquadre uma costa (`look` com um lugar em terra, `span_km` ~1500).
+- **Mapa: alfinete só com o nome dito na cena** (o Whisper erra nomes estrangeiros; prefira foto com `at` numa
+  palavra comum). Cena final do mapa com foto, país pintado e aceno, para não ficar parada.
+- **Fila:** `fila add` enquanto o MESMO projeto ainda está rodando (etapa `leve`) é perdido; espere o `FIM`.
+- Mapas direto ao final levam ~6 min cada; prévia vertical ~4 min.
