@@ -36,6 +36,8 @@ Uma linha por rodada em `projects/<slug>/plan/revisao-visual.md`.
 | tecnologia-cancelamento-ruido | FINAL pronto e enviado | 1 (+storyboard) | imagens sustentadas > 6,5 s no storyboard |
 | ciencia-aniversario | PRECISA DO USUÁRIO (prévia enviada) | 3 | CTA parado 6,4 → 6,4 → 5,6 s (meta 5 s); 'duzentas' em conferir_voz é falso alarme |
 | curiosidades-ovo-espelho | FINAL pronto e enviado | 3 | CTA parado 6,6 s (2x); quadro de pistas vazio e repetido |
+| tecnologia-tela-toque | PRECISA DO USUÁRIO (prévia enviada) | 3 | CTA parado 5,7 s (2x); depois 5,4 s na cena do CERN |
+| curiosidades-vombate | FINAL pronto e enviado | 1 (+3 storyboard) | sobreposições de foto/boneco; selo do canal dentro do mapa embutido (bug corrigido) |
 
 Notas: Commons dá 429 com frequência (repetir o `fetch`); DNS do compose falha sem `STUDIO_NETWORK_MODE=bridge`.
 Ajudante novo: `.tmp/folha.sh <slug> <t...>` (quadros da prévia numa tira, rodar no container).
