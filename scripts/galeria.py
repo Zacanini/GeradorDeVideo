@@ -5,6 +5,8 @@ Só lê `projects/`; as únicas ações são abrir o vídeo no player do Windows
 """
 from __future__ import annotations
 
+import csv
+import datetime
 import json
 import mimetypes
 import os
@@ -20,6 +22,34 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = ROOT / "projects"
+
+
+# Registro de publicações: uma linha por vídeo, data em cada rede onde saiu (vazio = não publicado).
+# CSV simples: abre no Excel e vai para o git (é o histórico do canal).
+PUB_CSV = ROOT / "universo-palito" / "publicacoes.csv"
+REDES = ["youtube", "tiktok", "instagram"]
+TRAVA = threading.Lock()
+
+
+def ler_publicacoes() -> dict[str, dict]:
+    if not PUB_CSV.exists():
+        return {}
+    with PUB_CSV.open(encoding="utf-8-sig", newline="") as f:
+        return {l["slug"]: l for l in csv.DictReader(f) if l.get("slug")}
+
+
+def marcar(slug: str, rede: str, ligado: bool) -> dict:
+    with TRAVA:
+        tab = ler_publicacoes()
+        lin = tab.setdefault(slug, {"slug": slug, **{k: "" for k in REDES}, "obs": ""})
+        lin[rede] = datetime.date.today().isoformat() if ligado else ""
+        PUB_CSV.parent.mkdir(parents=True, exist_ok=True)
+        with PUB_CSV.open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=["slug", *REDES, "obs"], extrasaction="ignore", delimiter=",")
+            w.writeheader()
+            for k in sorted(tab):
+                w.writerow({c: tab[k].get(c, "") for c in ["slug", *REDES, "obs"]})
+        return {k: lin.get(k, "") for k in REDES}
 
 
 def _json(p: Path) -> dict:
@@ -57,7 +87,7 @@ def _thumb(d: Path, slug: str) -> str | None:
 
 
 def projetos() -> list[dict]:
-    lista = []
+    lista, pubs = [], ler_publicacoes()
     for d in PROJECTS.iterdir() if PROJECTS.exists() else []:
         if not d.is_dir():
             continue
@@ -88,6 +118,7 @@ def projetos() -> list[dict]:
             "textos": textos,
             "tem_final": any(v["nome"] == "Final" for v in vids) and bool(pub),
             "mtime": max(v["mtime"] for v in vids),
+            "pub": {k: (pubs.get(d.name) or {}).get(k, "") for k in REDES},
         })
     lista.sort(key=lambda p: -p["mtime"])
     return lista
@@ -166,6 +197,11 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
         dados = json.loads(self.rfile.read(n) or b"{}")
+        if u.path == "/api/publicado":
+            slug, rede = str(dados.get("slug", "")), dados.get("rede")
+            if rede not in REDES or not slug or not (PROJECTS / slug).is_dir() or "/" in slug or "\\" in slug:
+                return self._send(400, b"{}", "application/json")
+            return self._send(200, json.dumps(marcar(slug, rede, bool(dados.get("ligado")))).encode(), "application/json")
         p = _seguro(dados.get("p", ""))
         if not p:
             return self._send(404, b"{}", "application/json")
@@ -205,7 +241,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) min(460px,48vw);gap:0;heig
 .c .t{padding:8px 9px 10px;font-weight:600;font-size:13px}
 .c .m{color:var(--sub);font-size:11.5px;font-weight:400;margin-top:3px}
 .tag{display:inline-block;font-size:10.5px;border-radius:4px;padding:1px 6px;margin-right:4px;background:#2c3440;color:#cfd6dd}
-.tag.f{background:#1f5133;color:#b7f0c8}
+.tag.f{background:#1f5133;color:#b7f0c8}.tag.p{background:#4a2f72;color:#e3d2ff}
+.pubs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.pubs label{background:var(--card);border:1px solid var(--line);border-radius:8px;
+ padding:7px 10px;cursor:pointer;display:flex;gap:6px;align-items:center}.pubs label.on{border-color:#9b6cff;background:#2a2040}
+.pubs small{color:var(--sub)}.pubs input{width:auto;margin:0}
 #det{border-left:1px solid var(--line);overflow:auto;padding:16px}
 #det h2{font-size:16px;margin:0 0 6px}
 video{width:100%;max-height:56vh;background:#000;border-radius:8px}
@@ -227,6 +266,11 @@ pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);bor
 <script>
 const CAN={outros:"Outros",ciencia:"Ciência",historia:"História",filosofia:"Filosofia",tecnologia:"Tecnologia",curiosidades:"Curiosidades"};
 let P=[],filtro="",tipo="",sel=null;
+const REDES=[["youtube","YouTube","YT"],["tiktok","TikTok","TT"],["instagram","Instagram","IG"]];
+const npub=p=>REDES.filter(([k])=>p.pub[k]).length;
+const selos=p=>REDES.filter(([k])=>p.pub[k]).map(([k,n,s])=>`<span class="tag p" title="${n}: ${p.pub[k]}">${s} ✓</span>`).join("");
+async function publicado(rede,ligado){const r=await fetch("/api/publicado",{method:"POST",body:JSON.stringify({slug:P_SEL.slug,rede,ligado})});
+ if(!r.ok)return aviso("Não deu para salvar");P_SEL.pub=await r.json();grade();detalhe(P_SEL);aviso(ligado?"Marcado como publicado":"Desmarcado")}
 const url=p=>"/arquivo/"+encodeURIComponent(p.split(/[\\/]/).pop())+"?p="+encodeURIComponent(p);
 const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const data=t=>new Date(t*1000).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
@@ -234,21 +278,24 @@ function aviso(t){const a=document.getElementById("aviso");a.textContent=t;a.sty
 async function copiar(t,msg){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.append(x);x.select();document.execCommand("copy");x.remove()}aviso(msg||"Copiado")}
 const post=(r,p)=>fetch(r,{method:"POST",body:JSON.stringify({p})});
 async function carregar(){P=await (await fetch("/api/projetos")).json();tipos();chips();grade();if(sel){const s=P.find(p=>p.slug===sel);if(s)detalhe(s)}}
-function tipos(){document.getElementById("tipos").innerHTML=[["","Prévias e finais"],["previa","Só prévias"],["final","Só finais"]]
+function tipos(){document.getElementById("tipos").innerHTML=[["","Prévias e finais"],["previa","Só prévias"],["final","Só finais"],["nao","Finais não publicados"],["pub","Publicados"]]
  .map(([k,n])=>`<span class="chip ${k===tipo?"on":""}" onclick="tipo='${k}';tipos();grade()">${n}</span>`).join(" ")+' <span class="sub">|</span> '}
 function chips(){const cs=[...new Set(P.map(p=>p.canal))];document.getElementById("chips").innerHTML=
  ["",...cs].map(c=>`<span class="chip ${c===filtro?"on":""}" onclick="filtro='${c}';chips();grade()">${c?(CAN[c]||c):"Todos"}</span>`).join(" ")}
 function grade(){const q=document.getElementById("q").value.toLowerCase();
- const l=P.filter(p=>(!filtro||p.canal===filtro)&&(!tipo||(tipo==="final")===p.tem_final)&&(!q||(p.titulo+" "+p.slug).toLowerCase().includes(q)));
+ const l=P.filter(p=>(!filtro||p.canal===filtro)&&(!tipo||(tipo==="final"&&p.tem_final)||(tipo==="previa"&&!p.tem_final)||(tipo==="nao"&&p.tem_final&&!npub(p))||(tipo==="pub"&&npub(p)))&&(!q||(p.titulo+" "+p.slug).toLowerCase().includes(q)));
  document.getElementById("grade").innerHTML=l.map(p=>`<div class="c ${p.slug===sel?"sel":""}" onclick="escolher('${p.slug}')">
  ${p.thumb?`<img loading="lazy" src="${url(p.thumb)}">`:`<div class="sem">sem capa</div>`}
  <div class="t">${esc(p.titulo)}<div class="m">${p.tem_final?'<span class="tag f">FINAL</span>':'<span class="tag">PRÉVIA</span>'}
- ${esc(CAN[p.canal]||p.canal)} · ${data(p.mtime)}</div></div></div>`).join("")||'<p class="sub">Nada encontrado.</p>'}
+ ${esc(CAN[p.canal]||p.canal)} · ${data(p.mtime)}<div style="margin-top:4px">${selos(p)}</div></div></div></div>`).join("")||'<p class="sub">Nada encontrado.</p>'}
 function escolher(s){sel=s;grade();detalhe(P.find(p=>p.slug===s))}
 function detalhe(p){const v0=p.videos[0];
  document.getElementById("det").innerHTML=`<h2>${esc(p.titulo)}</h2>
  <div class="sub">${esc(CAN[p.canal]||p.canal)} · ${esc(p.formato)} · <code>${esc(p.slug)}</code></div>
- <p>${esc(p.resumo)}</p><video id="player" controls preload="metadata" src="${url(v0.caminho)}"></video>
+ <p>${esc(p.resumo)}</p>
+ <div class="pubs"><b style="flex:1 1 100%">Publicado em:</b>${REDES.map(([k,n])=>`<label class="${p.pub[k]?"on":""}">
+ <input type="checkbox" ${p.pub[k]?"checked":""} onchange="publicado('${k}',this.checked)"> ${n}${p.pub[k]?` <small>${p.pub[k].split("-").reverse().join("/")}</small>`:""}</label>`).join("")}</div>
+ <video id="player" controls preload="metadata" src="${url(v0.caminho)}"></video>
  ${p.videos.map((v,i)=>`<div class="v ${i?"":"on"}" data-i="${i}"><b>${esc(v.nome)} · ${v.mb} MB · ${data(v.mtime)}</b>
  <small>${esc(v.caminho)}</small>
  <button onclick="tocar(${i})">▶ Ver aqui</button><button onclick="post('/api/abrir',P_SEL.videos[${i}].caminho)">Abrir no player</button>

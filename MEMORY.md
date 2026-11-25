@@ -137,6 +137,9 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - **CANAL ÚNICO (decisão do usuário, 2026-11-24):** YouTube, TikTok, Instagram e qualquer outra rede têm UM canal
     só, "Universo Palito", com os 5 Palitos. Substitui o plano antigo de 5 canais no YouTube. Cada Palito vira uma
     série (playlist no YouTube); a legenda de cada vídeo diz qual Palito apresenta e leva `#universopalito`.
+  - Capa do canal no YouTube (`studio canais banner`, 5 Palitos entrando num portal) APROVADA em 2026-11-24.
+  - Registro do que foi publicado e onde: `universo-palito/publicacoes.csv` (marcado pelo usuário na galeria,
+    `.\galeria`); é a fonte para saber o que já saiu em cada rede.
     TikTok criado pelo usuário em 2026-11-24: "Universo Palito", @umiverso_palito, com o avatar dos 5 e a bio sugerida.
   - Fase 1 implementada no `main` (2026-11-24): `channel` no roteiro, fichas em `universo-palito/canais/`,
     `studio canais`, acessórios por persona no boneco e skill `universo-palito`. A worktree de ciências foi apagada.
