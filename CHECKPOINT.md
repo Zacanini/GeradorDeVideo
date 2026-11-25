@@ -2,7 +2,16 @@
 
 ## Retomada atual — Universo Palito, Fase 1 no `main`
 
-**Lote 3 — 15 de 15 temas aprovados pelo usuário em 2026-11-24.** A produção fica com o Claude. O lote está na etapa de pauta. Ao retomar, o Claude pode partir diretamente destes temas, na numeração da conversa.
+**LOTE 3 PRODUZIDO (madrugada de 2026-11-25, modo autônomo).** Resumo para o usuário:
+- **10 finais prontos e enviados** (vídeo, capa, `publicacao.md`, caderno, cópia leve): mola, cancelamento de ruído,
+  ovo no espelho, vombate, janela do avião, dilema do bonde, Diógenes e Alexandre, piscina de amido, zíper, Sísifo.
+- **5 PRECISAM DO USUÁRIO** (3 rodadas sem veredito limpo; só sobrou trecho parado de 5,3 a 6,3 s, meta 5 s):
+  aniversário e tela de toque (prévias enviadas); trégua de Natal, Mona Lisa e Titanic (finais renderizados e
+  enviados, ainda SEM pacote). Se ele aprovar como estão: verticais → `studio fila add <slug> --etapas
+  final,revisar,pacote,leve`; mapas → `studio pacote <slug>`.
+- Bug corrigido no motor: o selo do Universo Palito aparecia dentro dos mapas embutidos no vertical (`68d9c74`).
+- Lições na skill `qualidade-palito` (seção 4). Nada foi postado.
+- Tabela por vídeo logo abaixo; rodadas detalhadas em `projects/<slug>/plan/revisao-visual.md`.
 
 | Nº | Palito | Tema e gancho aprovado |
 |---:|---|---|
@@ -44,6 +53,9 @@ Uma linha por rodada em `projects/<slug>/plan/revisao-visual.md`.
 | ciencia-piscina-amido | FINAL pronto e enviado | 3 (+3 storyboard) | imagens sustentadas; 5,0 s parado (colete) |
 | tecnologia-ziper | FINAL pronto e enviado | 3 (+1 storyboard) | CTA parado 9 s → 6,2 s ('Download' em inglês não é reconhecido) |
 | filosofia-sisifo-camus | FINAL pronto e enviado | 2 (+2 storyboard) | imagens sustentadas (Camus 11 s); 5,5 s parado no mito; 'Corinto' sem rosto |
+| historia-tregua-natal | PRECISA DO USUÁRIO (final sem pacote, cópia enviada) | 3 (+2 storyboard) | alfinete fora de hora; fim parado 7,1 s; canção 6,0 s; memorial 5,6 s |
+| historia-mona-lisa | PRECISA DO USUÁRIO (final sem pacote, cópia enviada) | 3 (+3 storyboard) | rótulo x etiqueta; 5,3 s parado (trem; depois museu fechado) |
+| historia-titanic-carpathia | PRECISA DO USUÁRIO (final sem pacote, cópia enviada) | 3 (+3 storyboard) | mar aberto preto (corrigido com a costa); 6,3 s parado na cena do vapor |
 
 Notas: Commons dá 429 com frequência (repetir o `fetch`); DNS do compose falha sem `STUDIO_NETWORK_MODE=bridge`.
 Ajudante novo: `.tmp/folha.sh <slug> <t...>` (quadros da prévia numa tira, rodar no container).
