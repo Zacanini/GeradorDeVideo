@@ -53,7 +53,9 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
     animações 2D e mapas com participação do personagem quando a narração tratar de lugar ou deslocamento.
     Em vídeos documentais, planeje imagens reais de lugares, objetos ou documentos nas batidas em que ajudam a contar a história. Alterne acervo, diagramas e cenários conforme a ideia da fala. Formas repetidas com outro rótulo ainda contam como repetição visual na revisão.
     Texto, números e símbolos animados devem permanecer legíveis durante todo o percurso, inclusive sobre janelas, clarões e fundos escuros. Confira quadros durante a animação e em tamanho de celular; use preenchimento com contorno ou uma base de contraste quando o fundo variar.
-11. Não renderizar vídeos sem pedido do usuário. Fluxo:
+11. Não renderizar vídeos sem pedido do usuário. **Modo autônomo (usuário, 2026-11-24):** o usuário aprova os TEMAS;
+    prévia, revisão (`studio revisar` + skill [qualidade-palito](agent-skills/qualidade-palito/SKILL.md)), correção e
+    aprovação do final ficam com o agente, que usa a fila (`studio fila`). Publicar continua só com o ok dele. Fluxo:
     - canal definido (`studio brief --canal`) e persona lida com `studio canais show <canal>`;
     - roteiro em batidas (uma ideia por frase, um visual por ideia), na voz da persona do canal;
     - para shorts sociais, use [engajamento-shorts](agent-skills/engajamento-shorts/SKILL.md) para planejar e revisar o gancho, a entrega da promessa e a chamada à ação;
@@ -62,7 +64,8 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
       imagens corresponde à fala. Reenquadramento ou gesto decorativo não substitui um visual de outra ideia;
     - use [revisao-visual](agent-skills/revisao-visual/SKILL.md) para comparar os quadros com a fala na lapidação e revisar a prévia antes de entregá-la;
     - `produce --preview`;
-    - final só com ok;
+    - final quando o `studio revisar` sai limpo e o agente confere a folha de quadros (modo autônomo); sem
+      veredito limpo em 3 rodadas, o vídeo espera o usuário;
     - depois do final, `studio pacote <slug>` monta a capa e os textos de publicação e registra o episódio no caderno
       de continuidade do canal. Nada é postado sem o ok do usuário.
 

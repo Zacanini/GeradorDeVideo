@@ -127,7 +127,10 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
         g = sc.visual.geo
         s0, dur = t["start_ms"] / 1000, t["dur_ms"] / 1000
         pins = [place(r) for r in g.pins]
-        cues = item_cues(words, t["start_ms"], t["start_ms"] + t["dur_ms"], [p["label"] for p in pins]) if words else []
+        # cada alfinete entra quando o SEU nome é falado (independente da ordem da lista; nome curto como "Ur" também)
+        a_ms, b_ms = t["start_ms"], t["start_ms"] + t["dur_ms"]
+        cues = [(item_cues(words, a_ms, b_ms, [p["label"]])[0] if words else None) for p in pins]
+        cues = [c if c is not None or not words else word_cue(words, a_ms, b_ms, p["label"]) for c, p in zip(cues, pins)]
         for j, p in enumerate(pins):
             c = cues[j] if j < len(cues) and cues[j] is not None else s0 + 0.35 + 0.6 * j
             p["cue"] = round(max(s0, c - 0.15), 3)

@@ -161,6 +161,12 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - Toda prévia (vertical, wide e map) em 15 fps e qualidade leve; qualidade final só depois do ok. FEITO também no
   mapa (2026-11-24): o mapa agora precisa de render final à parte depois do ok.
 - Whisper fica como está (é dos passos mais rápidos). Busca de imagens em lote: adiada.
+- **MODO AUTÔNOMO (2026-11-24):** o usuário aprova só os TEMAS. Prévia, revisão (`studio revisar` + skill
+  `qualidade-palito`), correção (até 3 rodadas) e aprovação do final são do agente; publicar continua com ele.
+- **Padrão caprichado em TODO vídeo (2026-11-24):** o nível dos mais caprichados do lote 2 (dados, B-roll, animações,
+  cenários 2D com o boneco, imagens de pessoas/lugares/eventos, mapa interativo, ápice e engajamento conferidos).
+  Problemas que ele viu nos mapas: alfinete fora de hora, boneco correndo antes de sair do lugar, rotas antigas
+  que ficavam, cara do boneco contra o clima da fala. Corrigidos no template em 2026-11-24.
 - Modelo: o usuário prefere seguir no **Opus** (2026-11-24), mesmo com o Sonnet mais barato. Economizar tokens pelo
   método (relatórios compactos, poucas imagens pequenas), não trocando de modelo.
 - Teste da Radeon no Docker (`/dev/dxg` + Mesa d3d12, já visíveis no container): fazer DEPOIS dos renders do

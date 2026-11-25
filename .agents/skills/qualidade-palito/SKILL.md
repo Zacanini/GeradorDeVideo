@@ -1,0 +1,54 @@
+---
+name: qualidade-palito
+description: Padrão caprichado e setor de qualidade autônomo dos vídeos do Universo Palito. Use ao planejar qualquer roteiro novo (metas de densidade, imagens, dados, cenários, mapa interativo, ápice) e depois de cada prévia da fila, para ler o `studio revisar`, corrigir e aprovar sozinho gastando poucos tokens.
+---
+
+# Qualidade Palito: todo vídeo caprichado, revisado sem depender do usuário
+
+Decisão do usuário (2026-11-24): o padrão de TODO vídeo é o dos mais caprichados do lote 2 (Filosofia, Ciência).
+Ele aprova só os **temas**; prévia, correção e aprovação do final são do agente. Publicar continua sendo dele.
+
+## 1. Antes de escrever: o padrão caprichado (metas que o `studio revisar` mede)
+
+| Meta | Como cumprir |
+|---|---|
+| ≥ 2,5 novidades na tela a cada 10 s | `shots` na palavra, `say`, ações do cenário, alfinetes, fotos no mapa, contador |
+| Nenhum trecho > 5 s sem nada novo | quebre a cena longa em batidas; cada frase traz um visual |
+| ≥ 4 imagens reais por minuto | rosto de TODA pessoa citada, foto do lugar, do objeto, do documento, do evento |
+| ≥ 1 dado na tela | `stat`, `chart`, `timeline`, `say big/date`, `counter` no mapa |
+| ≥ 1 cenário 2D com o boneco atuando (vertical) | cena `set` do catálogo (`studio sets`), com ações na palavra |
+| Mapa interativo (formato map) | toda cena com rota, foto, contador, gesto ou clima, não só alfinete; o Viajante anda no mapa (`token: "guide"`) em ao menos uma cena |
+| Gancho ≤ 26 palavras, impacto no 1º segundo | `say` ou foto forte na abertura |
+| Ápice entre 40% e 85% | uma cena `excited`/`tense`/`sad` (ou `playful`), com efeito, zoom, batalha ou revelação |
+| Fecho | "Esse foi mais um vídeo do Universo Palito!" + pergunta (o selo entra sozinho) |
+
+**Boneco × fala:** o clima da cena (`mood`) manda na cara do boneco. Fala com morte, guerra, fome, desastre →
+`serious`, `sad` ou `tense`, nunca `happy`/`excited`/`playful`. Nessas cenas não use `cheer`, `dance` ou `jump` (o
+template troca por gesto calmo e tira o sorriso, mas escreva certo). Piada = `playful`.
+
+**Mapa sem erro de hora:** todo alfinete, foto (`at`), rota (`route_at`) e gesto (`guide_at`) precisa de uma palavra
+FALADA na cena; senão entra no começo da cena, fora de hora. Rota que não continua a anterior some sozinha; para
+manter a viagem desenhada, comece a rota nova onde a anterior terminou. O boneco/tropa só anda enquanto a rota anda.
+
+## 2. Depois da prévia: o ciclo de qualidade (orçamento de tokens)
+
+A fila roda `revisar` sozinha depois da prévia (evento `PRONTO <slug> revisar <veredito> (n problema(s))`).
+
+1. **Leia só o JSON** de `previews/revisao.json` (ou o resumo do `fila status`). Texto é barato.
+2. **Abra a folha `previews/revisao.png` uma vez** (até 10 quadros pequenos: suspeitos + abertura, ápice, fecho).
+   Não abra o vídeo, o storyboard inteiro nem quadros grandes, salvo um zoom num quadro duvidoso.
+3. Em cada quadro, confira em 1 linha: imagem bate com a fala? texto legível e inteiro? rosto de quem é citado?
+   boneco cobre algo? cara do boneco combina com a fala?
+4. **Corrija só o trecho com problema** no `plan/script.json`. Avisos de capricho: corrija se der em poucas linhas
+   (mais um `shot`, um `say`, um contador); `conferir_voz` com nome próprio que o Whisper erra é falso alarme comum.
+5. Reenfileire (`studio fila add <slug>`; a voz das cenas que não mudaram fica em cache). Máximo **3 rodadas**. Na
+   3ª ainda com problema: marque o vídeo como "precisa do usuário" no `CHECKPOINT.md` e siga para o próximo.
+6. **Veredito `limpo` + folha conferida = aprovado pelo agente.** Enfileire o final:
+   `studio fila add <slug> --etapas final,revisar,pacote,leve`. Mande ao usuário a cópia leve e a capa, avisando
+   que já passou na qualidade. Ele só publica.
+
+Registre em `plan/revisao-visual.md` uma linha por rodada (o que achou, o que mudou). Não copie o relatório inteiro.
+
+## 3. O que o revisor automático NÃO pega (olhe na folha)
+- imagem do assunto errado (pessoa, época ou lugar trocados);
+- ritmo da piada e graça; voz "esquisita" que a transcrição entende (só o usuário ouve isso).

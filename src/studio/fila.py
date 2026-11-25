@@ -9,7 +9,7 @@ enquanto o agente escreve o próximo roteiro. Sem subagentes: o agente principal
 - `studio fila status` / `studio fila cancel <id>`.
 
 Eventos (uma linha cada) em `.data/fila/eventos.log`, para acompanhar com Monitor:
-`PRONTO <slug> <etapa>`, `REVISAR <slug> storyboard: ...`, `ERRO <slug> <etapa>: ...`, `FIM <slug>`, `PARADO`.
+`PRONTO <slug> <etapa>` (revisar: com o veredito), `REVISAR <slug> storyboard: ...`, `ERRO <slug> <etapa>: ...`, `FIM <slug>`, `PARADO`.
 A etapa `storyboard` é um portão: com `layout_problems`, zona segura ruim ou alerta de sincronia, o trabalho para em
 "revisar" e a prévia não é renderizada; corrija o roteiro e enfileire de novo.
 """
@@ -27,8 +27,8 @@ from pathlib import Path
 from studio.project import WORKSPACE, Project, StudioError
 
 DIR = WORKSPACE / ".data" / "fila"
-ETAPAS = ("narrate", "storyboard", "preview", "final", "pacote", "leve")
-PADRAO = ("narrate", "storyboard", "preview", "leve")
+ETAPAS = ("narrate", "storyboard", "preview", "revisar", "final", "pacote", "leve")
+PADRAO = ("narrate", "storyboard", "preview", "revisar", "leve")
 VIVO_S = 90          # sem batimento há mais que isso, o trabalhador é dado como parado
 
 
@@ -121,6 +121,9 @@ def _resumo(etapa: str, d: dict) -> tuple[dict, str | None]:
     if etapa in ("preview", "final"):
         r = {k: d.get(k) for k in ("output", "qc_ok", "failed_checks", "notes", "cached")}
         return r, (f"QC falhou: {', '.join(d.get('failed_checks') or [])}" if d.get("qc_ok") is False else None)
+    if etapa == "revisar":   # o relatório não para a fila: o agente lê e decide (corrigir ou aprovar)
+        return {"veredito": d.get("veredito"), "problemas": len(d.get("problemas") or []),
+                "avisos": len(d.get("avisos") or []), "relatorio": "previews/revisao.json", "quadros": d.get("quadros")}, None
     if etapa == "pacote":
         return {"capa": d.get("capa"), "textos": d.get("textos"), "alertas": d.get("alertas") or []}, None
     return d, None
@@ -144,7 +147,8 @@ def _roda(slug: str, etapa: str, etapas: list[str], log: Path) -> dict:
     if etapa == "leve":
         return _leve(slug, "final" if "final" in etapas else "preview")
     args = {"narrate": ["narrate", slug], "storyboard": ["storyboard", slug],
-            "preview": ["produce", slug, "--preview"], "final": ["produce", slug], "pacote": ["pacote", slug]}[etapa]
+            "preview": ["produce", slug, "--preview"], "final": ["produce", slug], "pacote": ["pacote", slug],
+            "revisar": ["revisar", slug] + (["--final"] if "final" in etapas else [])}[etapa]
     with log.open("a", encoding="utf-8") as lf:
         lf.write(f"\n== {_agora()} {' '.join(args)}\n")
         lf.flush()
@@ -214,7 +218,8 @@ def run(esperar: int = 300) -> dict:
                     job.update(estado="revisar", erro=f"{etapa}: {motivo}")
                     _evento(f"REVISAR {job['slug']} {etapa}: {motivo}")
                     break
-                _evento(f"PRONTO {job['slug']} {etapa}")
+                _evento(f"PRONTO {job['slug']} {etapa}" + (f" {resumo.get('veredito')} ({resumo.get('problemas')} problema(s))"
+                                                           if etapa == "revisar" else ""))
             else:
                 job["estado"] = "ok"
                 _evento(f"FIM {job['slug']}")

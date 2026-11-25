@@ -94,6 +94,8 @@ publicação. Não é um enfeite aplicado no fim.
   - Geek: analogias digitais, siglas traduzidas;
   - Investigador: pista → falsa pista → revelação.
 - **Defeito charmoso:** aparece de vez em quando, nunca em todo vídeo e nunca atrapalhando a informação.
+- **Padrão caprichado e qualidade:** siga as metas da skill `qualidade-palito` em TODO vídeo (densidade, imagens,
+  dados, cenário 2D, mapa interativo, ápice, boneco × clima).
 - **CTA:** no estilo do canal (ficha: `cta`), integrado à história, com a skill `engajamento-shorts`.
 - **Assinatura (obrigatória, usuário 2026-11-24):** a última cena diz **"Esse foi mais um vídeo do Universo Palito!"**
   logo antes da pergunta final (ex.: "... Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora?

@@ -41,6 +41,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio produce <slug> --preview` | Prévia (vertical, wide e mapa) em draft a 15 fps → `previews/<slug>_previa.mp4` e `qc_preview.json` | varia com o roteiro |
 | `.\studio fila add <slug> [--etapas ...]` | Enfileira a parte mecânica de um vídeo (padrão: `narrate,storyboard,preview,leve`; depois do ok: `final,pacote,leve`) | instantâneo |
 | `.\studio fila run [--esperar 300]` | Trabalhador da fila: um vídeo por vez, para no primeiro problema; rode em segundo plano | o tempo dos vídeos |
+| `.\studio revisar <slug> [--final]` | Setor de qualidade: relatório curto (técnico, voz × roteiro, sincronia, mapa fora de hora, boneco × clima, capricho, engajamento) + `previews/revisao.png` | ~10 s |
 | `.\studio fila status` / `cancel <id>` | Estado dos trabalhos (ok, revisar, erro) com o resumo de cada etapa | instantâneo |
 | `.\studio geo pull [--tiles B1,C1]` | Mapa de satélite NASA (500 m/px, blocos de 90°) + Natural Earth em `/models/geo` | rede: ~400 MB (já baixado: globo inteiro) |
 | `.\studio compare <slug> [--clip id]` | Vídeo antes/depois lado a lado → `output/<clip>_antes_depois.mp4` | ~10 s por clip |
@@ -527,15 +528,15 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
 ## Fila de produção (decisão do usuário, 2026-11-24)
 Para produzir vários vídeos, não espere cada render: escreva o roteiro, enfileire e já comece o próximo.
 Sem subagentes (nem fork nem do zero): o agente principal escreve e acompanha.
-1. Roteiro pronto e `studio canais check` limpo → `.\studio fila add <slug>` (voz, storyboard, prévia leve, cópia
-   leve para o celular).
+1. Roteiro pronto e `studio canais check` limpo → `.\studio fila add <slug>` (voz, storyboard, prévia leve,
+   `revisar`, cópia leve para o celular). O ciclo de correção e aprovação está na skill `qualidade-palito`.
 2. Se o trabalhador não está rodando (`fila status`), inicie UM em segundo plano: `.\studio fila run`. Ele sai
    sozinho depois de `--esperar` segundos sem trabalho. Nunca dois ao mesmo tempo (renders lado a lado travam).
 3. Acompanhe `.data/fila/eventos.log` com Monitor (`PRONTO`, `REVISAR`, `ERRO`, `FIM`, `PARADO`) e siga escrevendo.
 4. `REVISAR ... storyboard`: o storyboard teve problema de layout, zona segura ou sincronia; a prévia NÃO foi
    feita. Veja `fila status` (resultados), corrija o roteiro e enfileire de novo (a voz em cache não refaz).
 5. `FIM` → confira os quadros (skill revisao-visual) e mande `previews/_previa_remota.mp4` ao usuário.
-6. Depois do ok do usuário: `.\studio fila add <slug> --etapas final,pacote,leve` (final 30 fps, capa e textos,
+6. Aprovado (modo autônomo: veredito limpo + folha conferida): `.\studio fila add <slug> --etapas final,revisar,pacote,leve` (final 30 fps, capa e textos,
    cópia leve `output/<slug>_remoto.mp4`).
 
 ## Lições técnicas dos vídeos de 2026-11-24

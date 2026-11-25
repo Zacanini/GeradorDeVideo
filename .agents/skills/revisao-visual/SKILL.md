@@ -9,7 +9,8 @@ Compare o que o espectador vê com a ideia que ele ouve. Em vídeo do zero, conf
 lista "Conferência da persona" da skill `universo-palito`: acessórios do boneco, tom, humor e bordão.
 Pessoa citada pelo nome sem o rosto na tela é falha: mostre um retrato na fala do nome.
 No vertical, olhe também o fechamento (o último segundo): a frase final grande, o cartão de chamada e o boneco não
-podem se cobrir. Use a capacidade visual do agente para abrir imagens e quadros do projeto. O `studio sync` fornece os tempos e os alertas estruturais. Use o relatório como índice para localizar as batidas.
+podem se cobrir. Comece SEMPRE pelo `studio revisar <slug>` (relatório curto + `previews/revisao.png`) e siga o orçamento de tokens da
+skill `qualidade-palito`; só abra mais quadros onde o relatório ou a folha apontarem dúvida. Use a capacidade visual do agente para abrir imagens e quadros do projeto. O `studio sync` fornece os tempos e os alertas estruturais. Use o relatório como índice para localizar as batidas.
 
 ## Inspecione as batidas
 

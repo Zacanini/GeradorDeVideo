@@ -61,6 +61,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("action", nargs="?", choices=["list", "show", "suggest", "check", "caderno", "avatar", "banner"], default="list")
     p.add_argument("arg", nargs="?", default="", help="show/caderno: canal; suggest: texto do tema; check: projeto")
 
+    p = sub.add_parser("revisar", help="Setor de qualidade: relatório curto da prévia (ou --final) + folha de quadros suspeitos.")
+    p.add_argument("slug")
+    p.add_argument("--final", action="store_true", help="revisa output/<slug>.mp4 em vez da prévia")
+
     p = sub.add_parser("fila", help="Fila de produção: add <slug> [--etapas ...] | run [--esperar s] | status | cancel <id>")
     p.add_argument("action", choices=["add", "run", "status", "cancel"])
     p.add_argument("arg", nargs="?", default="", help="add: projeto; cancel: id do trabalho")
@@ -283,6 +287,10 @@ def main(argv: list[str] | None = None) -> int:
                 _emit(sets.gallery([n for n in args.names.split(",") if n] or None, fps=args.fps, vertical=args.vertical))
             else:
                 _emit(sets.listing())
+        elif args.command == "revisar":
+            from studio.revisar import revisar
+
+            _emit(revisar(args.slug, args.final))
         elif args.command == "fila":
             from studio import fila
 

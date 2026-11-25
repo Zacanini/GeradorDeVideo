@@ -15,7 +15,7 @@ def fila_tmp(tmp_path, monkeypatch):
 
 def test_add_status_cancel(fila_tmp):
     r = fila.add("video-a")
-    assert r["etapas"] == list(fila.PADRAO) and not r["trabalhador_rodando"] and r["dica"]
+    assert r["etapas"] == list(fila.PADRAO) and "revisar" in r["etapas"] and not r["trabalhador_rodando"] and r["dica"]
     with pytest.raises(StudioError):
         fila.add("video-a")                       # já na fila
     with pytest.raises(StudioError):
@@ -51,3 +51,14 @@ def test_run_para_no_portao(fila_tmp, monkeypatch):
     assert feitas == ["narrate", "storyboard"] and res["feitos"][0]["estado"] == "revisar"
     ev = (fila_tmp / "eventos.log").read_text(encoding="utf-8")
     assert "PRONTO video-a narrate" in ev and "REVISAR video-a storyboard" in ev and "PARADO" in ev
+
+
+def test_revisar_boneco_e_engajamento():
+    from studio import revisar
+    from studio.contracts import Script
+    s = Script.model_validate({"project": "t", "title": "T", "format": "vertical", "channel": "historia", "scenes": [
+        {"id": "a", "narration": "Começa aqui.", "visual": {"kind": "title", "heading": "Oi"}},
+        {"id": "b", "narration": "Milhares de mortos no campo.", "mood": "happy", "visual": {"kind": "title", "heading": "X"}},
+        {"id": "c", "narration": "Fim.", "visual": {"kind": "title", "heading": "Fim"}}]})
+    assert any(p["cena"] == "b" for p in revisar._boneco(s))
+    assert any("ápice" in a for a in revisar._engajamento(s, []))

@@ -255,6 +255,10 @@
     }
 
     const beats = [];
+    // gesto x clima da fala: em cena triste, séria ou tensa ele não comemora, não dança nem acena (só no 1º segundo)
+    const SOMBER = { sad: 1, serious: 1, tense: 1 }, CALM = { cheer: "think", dance: "think", jump: "present", wave: "present" };
+    const somber = (t) => { const md = o.mood ? o.mood(t) : null; return !!(md && SOMBER[md.name]); };
+    o.beats = (o.beats || []).map((b) => (CALM[b.act] && b.t > 1 && somber(b.t + 0.2) ? { ...b, act: CALM[b.act] } : b));
     (o.beats || []).slice().sort((a, b) => a.t - b.t).forEach((b, i, all) => {
       beats.push(b);
       const nxt = all[i + 1];
@@ -349,6 +353,7 @@
         const f0 = faceOf(A.prev), f1 = faceOf(A.cur); fx = {};
         ["smile", "brow", "asym", "squint", "eye"].forEach((k) => { fx[k] = lerp(f0[k] || 0, f1[k] || 0, A.wH); });
       }
+      if (somber(t)) { fx.smile = Math.min(fx.smile || 0, 0); fx.squint = 0; }   // gesto não traz sorriso em cena pesada
       // o corpo é uma peça só: braço que sobe puxa o peito e inclina o tronco; o quadril compensa
       const la = Math.max(0, -p.lsh - 0.5), ra = Math.max(0, p.rsh - 0.5);
       p.lean += 0.03 * (ra - la); p.hipX -= 1.6 * (ra - la); p.crouch -= 0.015 * (la + ra); p.tilt += 0.03 * (ra - la);
