@@ -390,7 +390,7 @@ def _geo_composition(project: Project, script: Script, i: int, t: dict, words: l
     comp = prepare_composition(TEMPLATE, project.scratch("clips", sc.id))
     data = map_data(project, sub, tl, lw, comp, size, max_side=3 * max(size))
     data.update({"module": True, "canvas": list(size), "groups": [], "finale": [], "guide": False, "outro": "",
-                 "mouth": [], "mouth_w": []})
+                 "mouth": [], "mouth_w": [], "selo": None})  # o selo é do vídeo hospedeiro, não do mapa embutido
     return sub, comp, data
 
 
