@@ -33,9 +33,19 @@ Uma linha por rodada em `projects/<slug>/plan/revisao-visual.md`.
 | Vídeo | Estado | Rodadas | O que o revisor pegou |
 |---|---|---:|---|
 | ciencia-mola-queda | FINAL pronto e enviado | 2 | 5,7 s parado na cena da bola |
+| tecnologia-cancelamento-ruido | FINAL pronto e enviado | 1 (+storyboard) | imagens sustentadas > 6,5 s no storyboard |
 
 Notas: Commons dá 429 com frequência (repetir o `fetch`); DNS do compose falha sem `STUDIO_NETWORK_MODE=bridge`.
 Ajudante novo: `.tmp/folha.sh <slug> <t...>` (quadros da prévia numa tira, rodar no container).
+
+Decisões tomadas sozinho (modo autônomo):
+- Sem rosto disponível no Commons → a pessoa não é nomeada (Amar Bose, Gideon Sundback, Judith Jarvis Thomson,
+  Picasso, E. A. Johnson); Philippa Foot aparece pela casa com placa azul em Oxford.
+- Titanic/Carpathia: tragédia sem piada na história; a única fala `playful` é a autoironia do Viajante no fim
+  ("Cheguei atrasado de novo"), para cumprir o padrão sem brincar com as vítimas.
+- Pensador: a meta de humor é baixa; piadas curtas e secas (segunda-feira de Sísifo, mão na alavanca, lamparina).
+- Mapas: Viajante andando (`token: guide`) no Sena (Mona Lisa), na terra de ninguém (trégua) e no trecho final
+  rumo ao Titanic.
 
 ### Detalhes iniciais dos 15 temas do lote 3
 
