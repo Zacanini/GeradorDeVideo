@@ -43,6 +43,7 @@ Uma linha por rodada em `projects/<slug>/plan/revisao-visual.md`.
 | filosofia-diogenes-alexandre | FINAL pronto e enviado | 1 (+3 storyboard) | imagens sustentadas; 'Grande' sem rosto; placas fora do quadro |
 | ciencia-piscina-amido | FINAL pronto e enviado | 3 (+3 storyboard) | imagens sustentadas; 5,0 s parado (colete) |
 | tecnologia-ziper | FINAL pronto e enviado | 3 (+1 storyboard) | CTA parado 9 s → 6,2 s ('Download' em inglês não é reconhecido) |
+| filosofia-sisifo-camus | FINAL pronto e enviado | 2 (+2 storyboard) | imagens sustentadas (Camus 11 s); 5,5 s parado no mito; 'Corinto' sem rosto |
 
 Notas: Commons dá 429 com frequência (repetir o `fetch`); DNS do compose falha sem `STUDIO_NETWORK_MODE=bridge`.
 Ajudante novo: `.tmp/folha.sh <slug> <t...>` (quadros da prévia numa tira, rodar no container).
