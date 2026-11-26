@@ -110,6 +110,9 @@ def texts(project: Project, script, ficha: dict) -> dict:
         "Imagens e música:" if midia_full else "", *[f"- {_full_credit(m)}" for m in midia_full],
         "", voz, "", " ".join(yt_tags)] if x is not None)
     yt = re.sub(r"\n{3,}", "\n\n", yt).strip()
+    if len(yt) > LIMITS["youtube_descricao"]:   # muitas fontes: tira os links (título e editora bastam)
+        for f in fontes:
+            yt = yt.replace(f"- {f}", "- " + " — ".join(f.split(" — ")[:2]))
 
     ig_tags = _tags(["#universopalito"], canal_tags[:2], assunto[:3])
     ig = "\n".join([titulo, "", resumo, "", apresenta, cta, segue, "",

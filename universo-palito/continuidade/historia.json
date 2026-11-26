@@ -106,5 +106,35 @@
   "imagens": [],
   "cta": "Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora? Comenta aqui!",
   "data": "2026-11-25"
+ },
+ {
+  "slug": "brasil-em-dois-minutos",
+  "titulo": "Como o Brasil chegou à República",
+  "gancho": "O Brasil já teve imperador. Sua história começa antes das caravelas.",
+  "piadas": [],
+  "bordoes": [],
+  "cenarios": [
+   "aldeia-rio",
+   "biblioteca",
+   "detetive",
+   "estrada-tempo",
+   "quadro-negro"
+  ],
+  "imagens": [
+   "Antes da República",
+   "Antes das caravelas",
+   "Cerâmica marajoara",
+   "Pau-brasil · Atlas de 1519",
+   "Engenhos de açúcar",
+   "Tráfico atlântico",
+   "Ouro Preto · imagem atual",
+   "Embarque da corte",
+   "Independência do Brasil",
+   "Maria Quitéria",
+   "Lei Áurea · 13 de maio",
+   "Proclamação da República"
+  ],
+  "cta": "A Independência separou o Brasil de Portugal. A República mudou a forma de governo. Entre as duas, o Brasil foi um império.",
+  "data": "2026-11-26"
  }
 ]

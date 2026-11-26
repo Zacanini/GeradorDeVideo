@@ -177,3 +177,16 @@ def test_assinatura_universo_palito_no_fim():
 def test_nome_do_canal_nao_e_pessoa():
     from studio.broll import _proper_names
     assert not any("Universo" in p for p in _proper_names("Esse foi mais um vídeo do Universo Palito! Comenta."))
+
+
+def test_descricao_youtube_longa_tira_links_das_fontes(tmp_path):
+    from studio import pacote
+    (tmp_path / "output").mkdir()
+    fontes = "\n".join(f"- [f{i}] Fonte número {i} — Editora {i} — https://exemplo.gov.br/{'x' * 250}/{i} (acesso 2026-11-23)"
+                       for i in range(20))
+    (tmp_path / "output" / "creditos.txt").write_text("Fontes:\n" + fontes + "\n", encoding="utf-8")
+    s = _script(channel="historia", hook="O Brasil já teve imperador.")
+    t = pacote.texts(type("P", (), {"path": lambda self, *p: tmp_path.joinpath(*p)})(), s, channels.get("historia"))
+    yt = t["youtube"]["descricao"]
+    assert len(yt) <= pacote.LIMITS["youtube_descricao"]
+    assert "- Fonte número 3 — Editora 3" in yt and "exemplo.gov.br" not in yt

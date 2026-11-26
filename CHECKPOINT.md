@@ -10,6 +10,12 @@
 - Bug corrigido no motor: o selo do Universo Palito aparecia dentro dos mapas embutidos no vertical (`68d9c74`).
 - Lições na skill `qualidade-palito` (seção 4). Nada foi postado.
 - Tabela por vídeo logo abaixo; rodadas detalhadas em `projects/<slug>/plan/revisao-visual.md`.
+- **Brasil em dois minutos (2026-11-25):** pacote feito a pedido do usuário para postar (`channel: historia` e
+  `publicacao` adicionados ao roteiro; capa e textos em `output/`). O crédito da pintura de Frans Post vinha
+  vandalizado do Commons, com uma ofensa no nome do autor, e estava gravado no vídeo: corrigido no `.license.json` e
+  final refeito SEM o canal no roteiro (para manter a voz e o boneco aprovados em 2026-11-23). O pacote agora tira os
+  links das fontes quando a descrição do YouTube passa de 5.000 caracteres.
+
 
 | Nº | Palito | Tema e gancho aprovado |
 |---:|---|---|
