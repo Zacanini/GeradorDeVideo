@@ -195,6 +195,7 @@ def test_vertical_preview_and_final_use_independent_outputs_and_cache(vertical_p
         "scenes": [{"id": "inicio", "start_ms": 0, "dur_ms": 2000}], "words": [], "duration_ms": 2000,
     })
     project.path("analysis", "narration.wav").touch()
+    monkeypatch.setattr(brief, "stale_narration", lambda project, script: [])   # o teste é do cache do render
     renders = []
 
     def fake_render(comp, target, log, quality, workers, fps):

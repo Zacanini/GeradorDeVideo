@@ -104,3 +104,40 @@ def test_person_named_without_face_is_flagged_once_and_photo_clears_it():
     sc2 = _script([{"id": "lua", "narration": narr1, "visual": {"kind": "image", "shots": [
         {"file": "projects/x/assets/media/david-scott.jpg", "heading": "David Scott", "at": "Scott"}]}}])
     assert people_alerts(sc2, gz) == []
+
+
+class _FakeProject:
+    def __init__(self, root):
+        self.root = root
+
+    def path(self, *parts):
+        return self.root.joinpath(*parts)
+
+
+def test_stale_narration_detects_scene_text_changed_after_narrate(tmp_path):
+    from studio.brief import _voice_key, stale_narration
+
+    scenes = [{"id": "a", "narration": "Primeira frase.", "visual": {"kind": "title"}},
+              {"id": "b", "narration": "Segunda frase.", "visual": {"kind": "title"}}]
+    sc = _script(scenes)
+    proj = _FakeProject(tmp_path)
+    (tmp_path / "plan").mkdir()
+    (tmp_path / "plan" / "narration.json").write_text('{"scenes": []}', encoding="utf-8")
+    vdir = tmp_path / "assets" / "voice"
+    vdir.mkdir(parents=True)
+    for s, last in zip(sc.scenes, (False, True)):
+        key = _voice_key(s.narration, sc.voice, sc.speed, s.mood, last, sc.intonation)
+        (vdir / f"{s.id}_{key}.wav").write_bytes(b"")
+    assert stale_narration(proj, sc) == []
+    scenes[1]["narration"] = "Segunda frase, reescrita."   # mesmo id, texto novo, sem narrar de novo
+    assert stale_narration(proj, _script(scenes)) == ["b"]
+
+
+def test_say_in_map_video_is_flagged_because_the_template_ignores_it():
+    text = "Cambridge fica longe."
+    sc = Script.model_validate({"project": "t", "title": "T", "format": "map",
+                                "places": {"cambridge": {"lat": 52.2, "lon": 0.12, "label": "Cambridge"}},
+                                "scenes": [{"id": "m", "narration": text, "say": [{"at": "longe", "text": "Longe"}],
+                                            "visual": {"kind": "geo", "geo": {"pins": ["cambridge"]}}}]})
+    alerts = check(sc, [{"id": "m", "start_ms": 0, "dur_ms": 3000}], _words(text))["alerts"]
+    assert any(a["tipo"] == "say ignorado no mapa" for a in alerts)

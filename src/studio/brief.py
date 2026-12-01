@@ -474,6 +474,24 @@ def _narration(project: Project) -> dict | None:
     p = project.path("plan", "narration.json")
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
+def stale_narration(project: Project, script: Script) -> list[str]:
+    """Cenas cuja fala atual não foi narrada. O `narrate` grava um wav por texto/voz/clima
+    (`assets/voice/<id>_<chave>.wav`) e apaga os antigos: se a frase mudou depois, o wav esperado não existe.
+    Sem isso, mudar só o texto de uma cena (mesmos ids) deixava o vídeo com o áudio velho, sem aviso."""
+    if not _narration(project):
+        return []
+    vdir = project.path("assets", "voice")
+    spoken = [sc for sc in script.scenes if sc.narration.strip()]
+    stale = []
+    for sc in script.scenes:
+        if not sc.narration.strip():
+            continue
+        last = sc is spoken[-1]
+        key = _voice_key(sc.narration, script.voice, script.speed, sc.mood, last, script.intonation)
+        if not (vdir / f"{sc.id}_{key}.wav").exists():
+            stale.append(sc.id)
+    return stale
+
 
 # ── storyboard ────────────────────────────────────────────────────────────────
 SEEK_JS = """
@@ -630,6 +648,10 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
     nar = _narration(project)
     if not nar or [s["id"] for s in nar["scenes"]] != [s.id for s in script.scenes]:
         raise StudioError("narração ausente ou desatualizada: rode `studio narrate` depois de mudar cenas")
+    stale = stale_narration(project, script)
+    if stale:
+        raise StudioError(f"narração desatualizada nas cenas {', '.join(stale)}: o texto mudou depois do último "
+                          "`studio narrate`; rode-o antes (só as cenas mudadas são refeitas)")
     if script.format == "stage":
         from studio.stageform import produce_stage
 

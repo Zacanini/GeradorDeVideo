@@ -229,6 +229,12 @@ def check(script, timeline: list[dict], words: list[dict], gazetteer: dict | Non
             alerts.append({"cena": sc.id, "tipo": "cena com muitas ideias",
                            "detalhe": f"{dur:.0f}s, {len(sents)} frases, 1 visual: divida a cena ou dê um visual por frase"})
     check_hold(hold)
+    if script.format == "map":   # o template map-v1 não desenha `say`: o texto some sem aviso
+        for sc in script.scenes:
+            if sc.say:
+                alerts.append({"cena": sc.id, "tipo": "say ignorado no mapa",
+                               "detalhe": "vídeos `format: map` não mostram `say`; use `counter`/`counter_sub`, "
+                                          "`tag`, `photos` ou `card` no `geo`"})
     alerts += people_alerts(script, gazetteer)
     return {"rows": rows, "alerts": alerts}
 
@@ -281,6 +287,13 @@ def sync(slug: str) -> dict:
         raise StudioError("rode `studio narrate` antes: a sincronia usa os tempos reais das palavras")
     timeline, words = nar["scenes"], nar["words"]
     res = check(script, timeline, words, _gazetteer())
+    from studio.brief import stale_narration
+
+    stale = [{"cena": sid, "tipo": "narração desatualizada",
+              "detalhe": "o texto mudou depois do último `studio narrate`: o áudio e os tempos ainda são da versão "
+                         "antiga; rode `studio narrate` (ou inclua `narrate` nas etapas da fila)"}
+             for sid in stale_narration(project, script)]
+    res["alerts"] = stale + res["alerts"]
     path = project.path("plan", "sync.md")
     path.write_text(report(res["rows"], res["alerts"]), encoding="utf-8")
     return {"project": slug, "report": "plan/sync.md", "frases": len(res["rows"]),

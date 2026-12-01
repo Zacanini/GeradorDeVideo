@@ -65,3 +65,18 @@ Registre em `plan/revisao-visual.md` uma linha por rodada (o que achou, o que mu
   palavra comum). Cena final do mapa com foto, país pintado e aceno, para não ficar parada.
 - **Fila:** `fila add` enquanto o MESMO projeto ainda está rodando (etapa `leve`) é perdido; espere o `FIM`.
 - Mapas direto ao final levam ~6 min cada; prévia vertical ~4 min.
+
+## 5. Lições do lote de 30/11 (2026-12-01)
+- **Mudou uma frase? Narre de novo.** O áudio só muda com `studio narrate`. Agora o storyboard acusa `narração
+  desatualizada` e o `produce` recusa o render; na fila, inclua `narrate` nas etapas sempre que mexer em `narration`
+  (o cache refaz só as cenas mudadas).
+- **Vídeo `format: map` não mostra `say`.** O sync acusa `say ignorado no mapa`. Para número ou ênfase use `counter` +
+  `counter_sub` (entra no começo da cena), `tag` com `link`, `photos` ou `card`. Se o número precisa entrar numa frase
+  do meio, separe essa frase numa cena curta própria. Em mapa, `guide_action` só aceita point, wave, cheer, think,
+  shrug, surprise, show, count e explain.
+- **`say` grande esconde o painel** de `compare`/`bullets`/`stat` enquanto aparece: com painel, deixe o painel falar
+  ou troque a cena por foto + `say`.
+- **Confira a folha do FINAL antes de entregar** (ela pegou pino cortado e cena de mapa vazia que passaram na
+  revisão). Quadro escuro de ~0,5 s numa virada de cena é a transição, não defeito.
+- **Não rode `studio storyboard` à mão no MESMO projeto que a fila está processando** (dá erro na fila); outros
+  projetos podem, mas deixam o render ~3× mais lento.
