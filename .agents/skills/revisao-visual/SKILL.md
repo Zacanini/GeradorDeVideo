@@ -5,6 +5,14 @@ description: Revise a correspondência entre fala e imagem em vídeos do Gerador
 
 # Revisão visual de vídeos
 
+Ao revisar contas, figuras ou lousas, consulte [matemática visual](../direcao-audiovisual/references/familias/matematica-visual.md):
+confronte cada igualdade com a fala, o modo geométrico com suas ações e a legibilidade durante escrita/rolagem.
+Resultado emoldurado não comprova cálculo; gesto automático não comprova giz em contato com a mão.
+Para queda/projéteis, use [queda e lançamento](../direcao-audiovisual/references/familias/fisica-queda-lancamento.md):
+confira tempo físico versus visual, chegada/ápice, persistência das setas e sons de contato no instante real.
+Para pêndulo ou rampa, use [pêndulo e plano inclinado](../direcao-audiovisual/references/familias/fisica-pendulo-rampa.md):
+confira relógio, amortecimento versus energia, proporções das setas e o estado após parar o bloco.
+
 Compare o que o espectador vê com a ideia que ele ouve. Em vídeo do zero, confira também a persona do canal com a
 lista "Conferência da persona" da skill `universo-palito`: acessórios do boneco, tom, humor e bordão.
 Pessoa citada pelo nome sem o rosto na tela é falha: mostre um retrato na fala do nome.
@@ -24,6 +32,28 @@ Compare também batidas vizinhas. Quando dois arquivos usam praticamente a mesma
 Revise texto e símbolos em movimento no início, no meio e no fim do efeito. Na biblioteca, abra um quadro em que as letras cruzam a janela clara. Verifique texto e contorno contra o fundo claro e a parede escura, no tamanho de celular. Use esse mesmo critério para números, fórmulas e objetos exibidos pelo boneco.
 
 ## Registre e corrija
+
+Em passagens, consulte [continuidade e transições](../direcao-audiovisual/references/familias/continuidade-transicoes.md).
+Confira começo/fim, legenda e identidade do objeto; o brilho/blur da passagem não explica por si a nova ideia.
+Não aprovar um bloco disponível no disco como se já aparecesse na produção normal.
+
+Em alcance/manipulação, consulte [experimento e atuação](../direcao-audiovisual/references/familias/experimento-atuacao.md).
+Verifique se braço e objeto pertencem ao mesmo personagem, se a mão chega e se a consequência começa
+no contato. Reação de apontar, brilho no frasco ou rótulo de etapa não comprova manipulação.
+
+Em acervo/anotação, consulte [a ficha compartilhada](../direcao-audiovisual/references/familias/acervo-foco-anotacao.md).
+Compare rótulo fixo na tela com ROI que acompanha a foto. Lupa do detetive amplia seu próprio desenho,
+sem ampliar fotografia; carimbo não é verificação do fato. Confira o crédito correto a cada troca de imagem.
+
+Em comparações com oficina, balança, gráfico ou suspensão A/B, consulte a
+[ficha de mecanismos comparativos](../direcao-audiovisual/references/familias/mecanismos-comparativos.md).
+Confira a mesma escala/relógio e a mudança no objeto. A balança deve ser lida como encenação, a oficina
+não calcula dois carros e `mode` nela não muda o desenho; curva, área e tangente têm limites numéricos.
+Registre quando a fala promete mais do que a ação implementada mostra.
+Em fábrica, relógio e aproximações de engrenagens, use
+[escala e mecanismos](../direcao-audiovisual/references/familias/escala-mecanismos.md).
+Verifique se o detalhe narrado existe antes do zoom; parar ponteiros não para pêndulo/contador, e
+engrenagens na fachada não demonstram qualquer mecanismo nomeado pela fala.
 
 Registre em `plan/revisao-visual.md` a versão inspecionada, a cobertura da revisão e os trechos que pedem ação. Para cada problema, anote cena, tempo, frase ou ideia, o que aparece e a correção. Distinga **incompatível** de **não confirmado**. Se o agente não conseguir abrir a mídia, marque a batida como não verificada e indique o quadro que falta. Nome de arquivo ou descrição de metadados não confirmam o conteúdo visível.
 

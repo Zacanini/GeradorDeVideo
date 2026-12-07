@@ -81,6 +81,9 @@
                    box-shadow: 0 18px 50px rgba(0,0,0,0.75); background: #111; }
       .card img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 50%; }
       .card .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+      .card.document, .card.document .box { width: 760px; }
+      .card.document .box { height: 480px; background: #eee9dc; }
+      .card.document img { object-fit: contain; }
       .card .cap { margin-top: 10px; text-align: center; color: #fff; font-family: var(--cond); font-size: 30px;
                    text-shadow: 0 2px 8px #000; }
       .stem { position: absolute; width: 4px; background: #fff; opacity: 0; box-shadow: 0 0 8px rgba(0,0,0,0.7); }
@@ -107,8 +110,9 @@
       #gshow { position: absolute; inset: 0; pointer-events: none; }
       .gprop { font-family: "Noto Color Emoji", var(--condb); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; }
       .gsym { font-family: var(--condb), "Noto Color Emoji"; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,0.8); }
-      .gshow { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; color: var(--accent);
-               font-family: var(--condb); font-size: 110px; line-height: 1; text-shadow: 0 0 24px rgba(255,207,46,0.6), 0 6px 20px rgba(0,0,0,0.9); }
+      .gshow { position: absolute; left: 0; top: 0; opacity: 0; color: var(--accent);
+               font-family: var(--condb); font-size: 64px; line-height: 1.12; border-radius: 18px;
+               background: rgba(6,14,25,0.92); border: 2px solid rgba(255,207,46,0.35); }
       #finale { position: absolute; left: 70px; right: 70px; top: 620px; text-align: center; color: #fff;
                 font-family: var(--condb); font-size: 80px; line-height: 1.08; text-transform: uppercase; }
       #finale .w { display: inline-block; opacity: 0; white-space: pre; -webkit-text-stroke: 9px #000; paint-order: stroke fill;
@@ -124,8 +128,8 @@
       .note { position: absolute; left: 120px; right: 120px; top: 1700px; text-align: center; opacity: 0;
               color: rgba(255,255,255,0.75); font-family: var(--mono); font-size: 19px; line-height: 1.45;
               text-shadow: 0 1px 4px #000; }
-      .counter { position: absolute; left: 0; right: 0; top: 230px; text-align: center; opacity: 0; color: var(--ink); }
-      .counter .big { font-family: var(--condb); font-size: 170px; line-height: 1; text-shadow: 0 6px 26px rgba(0,0,0,0.9); }
+      .counter { position: absolute; left: 90px; right: 150px; top: 210px; text-align: center; opacity: 0; color: var(--ink); }
+      .counter .big { font-family: var(--condb); font-size: 140px; line-height: 1; text-shadow: 0 6px 26px rgba(0,0,0,0.9); }
       .counter .bar { height: 10px; width: 0; background: var(--accent); margin: 14px auto 0; border-radius: 5px; }
       .counter .sub { font-family: var(--mono); font-size: 28px; letter-spacing: 0.12em; margin-top: 14px;
                       text-transform: uppercase; opacity: 0.92; text-shadow: 0 2px 8px #000; }
@@ -226,9 +230,48 @@
 
       // ── câmera ─────────────────────────────────────────────────────────────────────────────────────────────
       const TILT = 0.045;                                  // rotação máxima (rad) ~2,6°
-      const EXT_W = 1 + TILT * SH / SW, EXT_H = 1 + TILT;  // folga para a rotação não mostrar a borda do mapa
-      const FOLLOW_SPAN = km(650), MIN_SPAN = SW / 1.6;
-      const MAX_SPAN = Math.min(M.w / EXT_W, M.h * SW / SH / EXT_H);
+      const TILT_D = 1500, TOY = SH * 0.62;               // perspectiva (usada também pela trava de borda)
+      const SHAKE_PX = 22;                                // tremor máximo (px de tela) que a trava reserva
+      const FOLLOW_SPAN = km(650), MIN_SPAN = SW / (M.max_zoom || 1.6);
+      // ── trava de borda: a câmera NUNCA mostra o que o mapa não cobre ────────────────────────────────────────────
+      // Para um ângulo de perspectiva `th`, projeta de volta ao mapa os pontos da tela (com a rotação máxima ±TILT e a
+      // folga do tremor) e guarda quanto o quadro alcança de cada lado do centro, por unidade de `span`. Como esse
+      // alcance é linear no span, o zoom máximo e a faixa de centros válidos saem direto, sem iterar.
+      const REACH = {};
+      function screenToMap(X, Y, cx, cy, s, a, th) {       // inverso de projAt (sem tremor); null acima do horizonte
+        let X0 = X, Y0 = Y;
+        if (th) {
+          const r = th * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), Yo = Y - TOY, den = TILT_D * cs + Yo * sn;
+          if (den <= 0.15 * TILT_D) return null;
+          const Yp = Yo * TILT_D / den, sc = TILT_D / (TILT_D - Yp * sn);
+          X0 = SW / 2 + (X - SW / 2) / sc; Y0 = TOY + Yp;
+        }
+        const k = SW / s, u = (X0 - SW / 2) / k, v = (Y0 - SH / 2) / k;
+        return [cx + Math.cos(a) * u + Math.sin(a) * v, cy - Math.sin(a) * u + Math.cos(a) * v];
+      }
+      function visibleBox(cx, cy, s, a, th) {              // [x0, y0, x1, y1] do mapa visível no quadro (+ folga do tremor)
+        const y0 = th ? SH * 0.46 * clamp(th / 32, 0, 1) * 0.8 : 0;   // acima disso o céu cobre
+        let b = [1e18, 1e18, -1e18, -1e18];
+        for (let i = 0; i <= 6; i++) for (let j = 0; j <= 8; j++) {
+          const p = screenToMap(-SHAKE_PX + (SW + 2 * SHAKE_PX) * i / 6, y0 + (SH + SHAKE_PX - y0) * j / 8, cx, cy, s, a, th);
+          if (p) b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])];
+        }
+        return b;
+      }
+      function reach(th) {
+        const key = Math.round((th || 0) * 10);
+        if (!REACH[key]) {
+          let l = 0, t = 0, r = 0, b = 0;
+          [-TILT, TILT].forEach((a) => {
+            const v = visibleBox(0, 0, 1, a, th || 0);
+            l = Math.max(l, -v[0]); t = Math.max(t, -v[1]); r = Math.max(r, v[2]); b = Math.max(b, v[3]);
+          });
+          REACH[key] = { l, t, r, b, max: Math.min(M.w / (l + r), M.h / (t + b)) };
+        }
+        return REACH[key];
+      }
+      const MAX_SPAN = reach(0).max;
+      const sceneTilt = (i) => Math.max(S[i].tilt || 0, i ? S[i - 1].tilt || 0 : 0);
       function bboxOf(pts) { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
       function fit(pts, span) {
         const b = bboxOf(pts), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
@@ -250,10 +293,9 @@
         else if (!s.r && s.pins.length) s.cam = fit(s.pins.map((p) => p.xy), s.span || (s.pins.length === 1 ? FOLLOW_SPAN : null));
         else if (!s.r && s.link.length) s.cam = fit(s.link, s.span);
       });
-      function camClamp(c) {
-        const s = clamp(c.s, MIN_SPAN, MAX_SPAN), hw = s / 2 * EXT_W, hh = s * SH / SW / 2 * EXT_H;
-        return { x: clamp(c.x, Math.min(hw, M.w / 2), Math.max(M.w - hw, M.w / 2)),
-                 y: clamp(c.y, Math.min(hh, M.h / 2), Math.max(M.h - hh, M.h / 2)), s };
+      function camClamp(c, th) {
+        const R = reach(th || 0), s = Math.min(Math.max(c.s, MIN_SPAN), R.max);   // a trava vence o zoom mínimo
+        return { x: clamp(c.x, R.l * s, M.w - R.r * s), y: clamp(c.y, R.t * s, M.h - R.b * s), s };
       }
       const endCam = [];
       function own(i, t) {
@@ -271,17 +313,17 @@
         return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), s: base + Math.max(0, peak - mid) * Math.sin(Math.PI * u) };
       }
       function camAt(i, t) {
-        const s = S[i], cur = camClamp(own(i, t));
+        const s = S[i], th = sceneTilt(i), cur = camClamp(own(i, t), th);
+        if(s.r)return cur; // estabelece a rota inteira antes de animar os veículos
         if (!i) {  // abertura: desce do alto até o primeiro enquadramento
           const u = ease(win(t, 0, 1.6));
-          return u >= 1 ? cur : camClamp({ x: cur.x, y: cur.y, s: Math.exp(lerp(Math.log(cur.s * 2.2), Math.log(cur.s), u)) });
+          return u >= 1 ? cur : camClamp({ x: cur.x, y: cur.y, s: Math.exp(lerp(Math.log(cur.s * 2.2), Math.log(cur.s), u)) }, th);
         }
         const prev = endCam[i - 1], tr = Math.min(1.4, s.dur * 0.45), u = win(t, s.start, s.start + tr);
-        return u >= 1 ? cur : camClamp(fly(prev, cur, ease(u)));
+        return u >= 1 ? cur : camClamp(fly(prev, cur, ease(u)), th);
       }
       S.forEach((s, i) => { endCam[i] = camAt(i, s.end); });
       // câmera em perspectiva: o chão (mapa) inclina para trás; rótulos, fotos e boneco ficam em pé, projetados
-      const TILT_D = 1500, TOY = SH * 0.62;
       function tiltAt(t) {
         const i = sceneAt(t), cur = S[i].tilt || 0;
         if (!i) return cur * ease(win(t, 0, 1.6));
@@ -480,7 +522,7 @@
             else B(p.cue - 0.05, "point", { target: pinAt(p), hold: 1.3 });
           });
           if (s.card) B(s.card_cue + 0.1, "point", { target: () => { const e = s.cardEl.getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; }, hold: 1.4 });
-          if (s.counter) { B(s.start + 0.02, "show", { show: s.counter.split(" ")[0], to: [540, 330], until: s.start + 0.8, hold: 0.75 }); B(s.start + 0.8, "cheer", { hold: 1.2 }); }
+          if (s.counter) B(s.start + 0.8, "point", { hold: 1.2 });
           if (s.weather === "snow" || s.weather === "storm") B(s.start + 0.45, "surprise", { hold: 0.7 });
           (s.beats || []).forEach((b) => B(b.t, b.act, { hold: b.hold, prop: b.prop || undefined, show: b.show || undefined, to: b.to, sound: b.sound || undefined,
                                                          until: b.show ? Math.min(s.end, b.t + 2.6) : undefined }));
@@ -493,7 +535,8 @@
           B(F0, "present", { place: { x: 540, y: 1550, s: 2.3 }, hold: Math.max(0.6, FW[FW.length - 1].s - F0 - 0.4) });
           B(FW[FW.length - 1].s - 0.1, "cheer", { hold: 0 });
         } else B(TV - 0.6, "wave", { hold: 0 });
-        guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("gshow"), rest: "talk", ...Guide.speech(V) });
+        guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("gshow"), rest: "talk",
+          showBox: { x: 510, y: 520, w: 840, h: 180, font: 64 }, ...Guide.speech(V) });
         window.__guideSounds = () => guide.sounds(D);
         $("cap").style.left = "270px"; $("cap").style.right = "30px";
       }
@@ -549,12 +592,12 @@
           lastR = pr; lastJ = j;
         });
         S.forEach((s, j) => {  // tokens/boneco só na rota mais recente
-          if (s.tok) s.tok.els.forEach((e) => { if (j !== lastJ) e.style.opacity = 0; });
-          if (s.runner && j !== lastJ) s.runner.style.opacity = 0;
+          if (s.tok) s.tok.els.forEach((e) => { e.style.opacity = 0; });
+          if (s.runner) s.runner.style.opacity = 0;
         });
         const ls = lastJ >= 0 ? S[lastJ] : null;
-        if (!ls || !ls.runner) runnerOn = false;
-        if (ls && (ls.tok || ls.runner)) {
+        runnerOn = false;
+        if (ls && lastJ===i && t>=ls.r.t0 && (ls.tok || ls.runner)) {
           const moving = lastJ === i && t >= ls.r.t0 && t < ls.r.t1, h = P(lastR.head);   // anda só enquanto a rota anda
           const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
           const right = sd[0] >= 0;
@@ -575,7 +618,7 @@
               const flip = (ls.tok.face === "L" && right) || (ls.tok.face === "R" && !right) ? -1 : 1;
               const walking = moving && lastR.len - row * gap < stop - row * gap * 0.6;
               const bob = walking ? -Math.abs(Math.sin(t * 10 + m * 1.3)) * 6 : -1.2 * Math.abs(Math.sin(t * 2.5 + m));
-              const stay = lastJ === i || chainFrom <= lastJ ? 1 : 1 - win(t, S[i].start, S[i].start + 0.4);   // tropas saem com a rota
+              const stay = lastJ === i ? 1 : 0;
               e.style.opacity = (lastR.len - row * gap > -0.5 * gap ? 1 : 0) * (1 - finaleProgress) * stay;
               e.style.transform = "translate(" + (pp[0] - ls.tok.size / 2) + "px," + (pp[1] - ls.tok.size * 0.8 + bob) + "px) scaleX(" + flip + ")";
             });
@@ -583,7 +626,7 @@
           veh.style.opacity = 0;
           glow.style.transform = "translate(" + (h[0] - 60) + "px," + (h[1] - 60) + "px) scale(" + (1.2 + 0.18 * Math.sin(t * 6)) + ")";
           glow.style.opacity = moving ? 0.7 : 0.25;
-        } else if (lastR && V.vehicle !== "none") {
+        } else if (lastR && lastJ===i && t>=S[i].r.t0 && V.vehicle !== "none") {
           const Lr = S[lastJ].r.L[S[lastJ].r.L.length - 1];
           if (S[lastJ].r.marked && lastR.len > Lr - 60 / k) lastR.head = pointAt(S[lastJ].r, Lr - 60 / k).p;
           const h = P(lastR.head), moving = lastJ === i && t >= S[i].r.t0 && t < S[i].r.t1;
@@ -600,8 +643,12 @@
 
         // alfinetes
         S.forEach((s, j) => s.pins.forEach((p) => {
-          const q = P(p.xy), on = t >= p.cue && j <= i, u = win(t, p.cue, p.cue + 0.45);
-          const alive = j === i ? fadeWin(t, p.cue, s.end + 0.25, 0.01, 0.3) : (j === i - 1 ? 1 - win(t, s.end, s.end + 0.3) : 0);
+          if(S[i].card_layout==='document' && t>=S[i].card_cue){
+            p.el.style.opacity=0;p.ring?.setAttribute('opacity',0);p.ripple?.setAttribute('opacity',0);
+            if(p.sw){p.sw.style.opacity=0;p.burst.setAttribute('opacity',0);}return;
+          }
+          const q = P(p.xy), on = t >= p.cue && j === i, u = win(t, p.cue, p.cue + 0.45);
+          const alive = j === i ? fadeWin(t, p.cue, s.end, 0.01, 0.15) : 0;
           if (p.kind === "region") {
             p.el.style.opacity = 0.85 * Math.min(alive, out3(u));
             p.el.style.letterSpacing = lerp(0.5, 0.18, out3(u)) + "em";
@@ -647,16 +694,27 @@
           p.el.style.opacity = alive;
         }));
 
+        const placedPhotos = [];
         S.forEach((s, j) => (s.photos || []).forEach((ph, n) => {  // fotos presas aos lugares (pessoas e lugares)
-          const live = j === i || (j === i - 1 && t < s.end + 0.3);
+          const live = j === i;
           if (!live || t < ph.cue) { ph.el.style.opacity = 0; return; }
           const q = P(ph.xy), u = win(t, ph.cue, ph.cue + 0.5), sc = th ? clamp(tiltS(P0(ph.xy), th), 0.6, 1.4) : 1;
           const al = j === i ? Math.min(win(t, ph.cue, ph.cue + 0.12), 1 - win(t, s.end - 0.3, s.end)) : 1 - win(t, s.end, s.end + 0.3);
           if (!ph.w) { ph.w = ph.el.offsetWidth; ph.h = ph.el.offsetHeight; }
-          const dx = (ph.dx || 0) * 230, bob = 4 * Math.sin(t * 2.2 + n);
+          const dx = (ph.dx || 0) * 230;
           ph.el.style.opacity = al * (1 - finaleProgress);
-          const px = clamp(q[0] - ph.w / 2 + dx, 20, SW - ph.w - 20);   // acima do rótulo do alfinete, dentro da tela
-          ph.el.style.transform = "translate(" + px + "px," + (q[1] - ph.h - 74 + bob) + "px) scale(" + sc * (0.2 + 0.8 * back(u)) + ")";
+          const baseX = clamp(q[0] - ph.w / 2 + dx, 90, 930 - ph.w);
+          const baseY = clamp(q[1] - ph.h - 74, 640, 1130 - ph.h);
+          const obstacles = placedPhotos.slice();
+          if (s.runner && +getComputedStyle(s.runner).opacity > 0.5) obstacles.push(s.runner.querySelector('g').getBoundingClientRect());
+          if (s.tok) s.tok.els.filter(e=>+getComputedStyle(e).opacity>.5).forEach(e=>obstacles.push(e.getBoundingClientRect()));
+          s.pins.filter(p=>+getComputedStyle(p.el).opacity>.5).forEach(p=>obstacles.push((p.el.querySelector('.name')||p.el).getBoundingClientRect()));
+          const overlap = (x,y,r) => Math.max(0,Math.min(x+ph.w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+ph.h,r.bottom)-Math.max(y,r.top));
+          const candidates = [[baseX,baseY], [90,baseY], [930-ph.w,baseY], [90,640], [930-ph.w,640], [90,1130-ph.h], [930-ph.w,1130-ph.h]];
+          candidates.sort((a,b) => obstacles.reduce((v,r)=>v+overlap(...a,r),0)-obstacles.reduce((v,r)=>v+overlap(...b,r),0));
+          const [px,py] = candidates[0];
+          ph.el.style.transform = "translate(" + px + "px," + py + "px) scale(" + (0.86 + 0.14*out3(u)) + ")";
+          if (al > 0.5) placedPhotos.push(ph.el.getBoundingClientRect());
         }));
 
         S.forEach((s, j) => {
@@ -679,7 +737,7 @@
             const u = win(t, at, at + 0.4);
             s.tagEl.style.opacity = live ? Math.min(u, 1 - win(t, s.end - 0.25, s.end)) : 0;
             if (!s.tw) { s.tw = s.tagEl.offsetWidth; s.th = s.tagEl.offsetHeight; }
-            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 30, SW - 30 - s.tw) + "px," + (mid[1] - s.th / 2) + "px) scale(" + (0.4 + 0.6 * back(u)) + ") rotate(" + (1 - u) * -8 + "deg)";
+            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 90, 930 - s.tw) + "px,1180px) scale(" + (0.94 + 0.06 * out3(u)) + ")";
           }
           if (s.cardEl) {
             const q = P(s.card_at), u = win(t, s.card_cue, s.card_cue + 0.45);
@@ -745,6 +803,15 @@
           if (s.fillG) s.fillG.setAttribute("opacity", j === i ? win(t, s.start + 0.2, s.start + 0.8) * (1 - win(t, s.end - 0.3, s.end)) : 0);
         });
 
+        S.forEach((s,j)=>{
+          if(s.cardEl && s.card_layout==='document'){
+            s.cardEl.classList.add('document');
+            s.cardEl.style.transformOrigin='50% 50%';
+            s.cardEl.style.transform='translate(110px,650px)';
+            s.cardEl.querySelector('img').style.transform='none';
+            s.stem.style.opacity=0;
+          }
+        });
         // selo de data
         const dk = dates.filter((d) => d[0] <= t + 1e-6);
         const dEl = $("date");
@@ -817,10 +884,20 @@
         });
       }
 
+      window.__layoutTimes = (s) => {
+        const end=s.start+s.dur, ts=[s.start+0.1,end-0.05];
+        for(let t=s.start+0.25;t<end;t+=0.25)ts.push(t);
+        return ts;
+      };
+      window.__layoutAllowOverlap = (a,b) => (a==='boneco' && b.startsWith('acessório do Viajante')) || (b==='boneco' && a.startsWith('acessório do Viajante'));
       window.__layout = function (t) {
         render(t);
         const out = [], vis = (e) => e && parseFloat(getComputedStyle(e).opacity) > 0.5;
-        const box = (name, e, r) => { r = r || e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ name, b: [r.left, r.top, r.right, r.bottom].map(Math.round) }); };
+        { // borda do mapa: o quadro (com tremor) nunca pode alcançar o que o mapa não cobre
+          const i0 = sceneAt(t), c0 = camAt(i0, t), vb = visibleBox(c0.x, c0.y, c0.s, angleAt(t, i0), tiltAt(t));
+          if (vb[0] < -2 || vb[1] < -2 || vb[2] > M.w + 2 || vb[3] > M.h + 2) out.push({ name: "borda do mapa vazia", b: [-90, -90, -80, -80] });
+        }
+        const box = (name, e, r) => { r = r || e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ name, id: e || name, b: [r.left, r.top, r.right, r.bottom].map(Math.round) }); };
         S.forEach((s) => {
           s.pins.forEach((p) => {
             if (p.kind === "region" || !vis(p.el)) return;
@@ -836,11 +913,14 @@
           if (vis(s.tagEl)) box("etiqueta " + s.id, s.tagEl);
           if (s.hEl && s.hWords.some(vis)) box("título", s.hEl);
           if (vis(s.cEl)) box("número " + s.counter, s.cEl.querySelector(".big"));
+          (s.photos || []).forEach((ph,n) => { if(vis(ph.el)) {box("foto "+s.id+":"+n,ph.el.querySelector('.ph'));box("legenda foto "+s.id+":"+n,ph.el.querySelector('.lb'));} });
+          if(s.runner && vis(s.runner))box("Viajante no mapa "+s.id,s.runner.querySelector('g'));
         });
+        document.querySelectorAll('#gshow .gshow,#gshow .gprop,#gshow .gsym').forEach((e,n)=>{if(vis(e))box((!e.classList.contains('gshow')?'acessório do Viajante ':'objeto do Viajante ')+n,e);});
         G.forEach((g) => { if (g.e.style.opacity === "1") { const sp = g.ws; if (sp.length) { const a = sp[0].getBoundingClientRect(), z = sp[sp.length - 1].getBoundingClientRect(); box("legenda", null, { left: Math.min(a.left, z.left), top: Math.min(a.top, z.top), right: Math.max(a.right, z.right), bottom: Math.max(a.bottom, z.bottom), width: 10, height: 10 }); } } });
         if (FW.some((w) => parseFloat(w.sp.style.opacity) > 0.5)) box("fechamento", $("finale"));
         if (selo.el && parseFloat(selo.el.style.opacity) > 0.5) box("selo", selo.el);
-        if (guide) { const r = $("guide").querySelector("g").getBoundingClientRect(); box("boneco", null, r); }
+        if (guide && vis($("guide"))) { const r = $("guide").querySelector("g").getBoundingClientRect(); box("boneco", null, r); }
         return out;
       };
 

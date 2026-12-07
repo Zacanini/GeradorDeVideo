@@ -51,6 +51,29 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("sync", help="Sincronia fala × visual: frase por frase o que entra na tela; alertas -> plan/sync.md")
     p.add_argument("slug")
 
+    p = sub.add_parser("direcao", help="Valida plano editorial contra o roteiro; não renderiza nem aprova o vídeo")
+    p.add_argument("slug")
+    p.add_argument("--plano", help="JSON de direção relativo ao workspace (padrão: plan/direction.json do projeto)")
+
+    p = sub.add_parser("repertorio", help="Consulta o acervo existente e novo pelo mesmo catálogo")
+    p.add_argument("--receita")
+    p.add_argument("--consulta", default="")
+    p.add_argument("--formato", choices=["vertical", "wide", "map", "stage"])
+    p.add_argument("--id", help="Ficha completa: set:pendulo, set:motion-fluxo etc.")
+
+    p = sub.add_parser("evolucao", help="Estado verificável do plano audiovisual em andamento")
+    p.add_argument("action", choices=["status","iniciar"], nargs="?", default="status")
+    p.add_argument("--verificar-fechamento", action="store_true", help="Sai com erro enquanto etapas 1/2 tiverem cobertura pendente")
+
+    p = sub.add_parser("motion", help="Receitas executáveis e galeria técnica isolada, sem alterar episódios")
+    p.add_argument("action", choices=["demo", "list", "compare"], nargs="?", default="list")
+    p.add_argument("--render", action="store_true", help="Renderiza a galeria técnica com cache")
+    p.add_argument("--format", choices=["vertical", "wide"], default="vertical")
+    p.add_argument("--fps", type=int, choices=[15, 30], default=15)
+    p.add_argument("--workers", type=int, choices=[1, 2, 3, 4], default=2)
+    p.add_argument("--source", default="curiosidades-encontro-aguas", help="compare: projeto com voz já existente")
+    p.add_argument("--scene", default="correntes", help="compare: cena do cenário confluencia-rio")
+
     p = sub.add_parser("sets", help="Cenários desenhados (cena set): catálogo de ações/pontos; `gallery` renderiza a conferência")
     p.add_argument("action", nargs="?", choices=["list", "gallery"], default="list")
     p.add_argument("--names", default="", help="gallery: cenários separados por vírgula (vazio = todos)")
@@ -280,6 +303,31 @@ def main(argv: list[str] | None = None) -> int:
             from studio.sync import sync
 
             _emit(sync(args.slug))
+        elif args.command == "direcao":
+            from studio.direction import check
+
+            report = check(args.slug, args.plano)
+            _emit(report)
+            return 0 if report["estrutura_ok"] else 1
+        elif args.command == "evolucao":
+            from studio import evolucao
+
+            report=evolucao.initialize() if args.action=="iniciar" else evolucao.status()
+            _emit(report)
+            if args.verificar_fechamento and not report["pode_fechar_1_2"]:
+                return 1
+        elif args.command == "repertorio":
+            from studio.repertorio import query
+
+            _emit(query(args.receita, args.consulta, args.formato, args.id))
+        elif args.command == "motion":
+            from studio import motion, sets
+
+            if args.action == "compare":
+                _emit(motion.comparison(args.source, args.scene, args.fps, args.workers, args.render))
+            else:
+                _emit(motion.gallery(args.render, args.format, args.fps, args.workers) if args.action == "demo"
+                      else {k: v for k, v in sets.listing().items() if k in motion.PARAMS})
         elif args.command == "sets":
             from studio import sets
 

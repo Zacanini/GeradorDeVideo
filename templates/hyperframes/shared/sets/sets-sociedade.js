@@ -221,13 +221,15 @@
     const Bd = [560, 110, 1500, 720];
     k.svg(k.mid, `<rect x="${Bd[0] - 20}" y="${Bd[1] - 20}" width="${Bd[2] - Bd[0] + 40}" height="${Bd[3] - Bd[1] + 40}" fill="#6a4226" ${ink(5)}/><rect x="${Bd[0]}" y="${Bd[1]}" width="${Bd[2] - Bd[0]}" height="${Bd[3] - Bd[1]}" fill="#c9965a"/>` +
       Array.from({ length: 40 }, (_, i) => { const r = k.rng(i + 1); return `<circle cx="${Bd[0] + r() * (Bd[2] - Bd[0])}" cy="${Bd[1] + r() * (Bd[3] - Bd[1])}" r="${2 + r() * 3}" fill="#a87a44" opacity="0.6"/>`; }).join(""));
-    const slots = [[700, 230], [1300, 220], [980, 380], [700, 560], [1320, 560], [1000, 610]];
-    const cards = [];
+    const slots = k.view.W===1080 ? [[780,230],[1140,230],[960,420],[780,560],[1140,560],[960,610]]
+                               : [[700,230],[1300,220],[980,380],[700,560],[1320,560],[1000,610]];
+    const cards = [], cardEls = [];
     const card = (i, txt, t) => {
       const [x, y] = slots[i % slots.length], rot = ((i * 37) % 11) - 5, photo = i % 2 === 0;
       const g = k.svg(k.mid, `<g transform="rotate(${rot} ${x} ${y})"><rect x="${x - 110}" y="${y - 80}" width="220" height="${photo ? 170 : 120}" fill="${photo ? "#f6f2e8" : "#fff3a8"}" ${ink(3)}/>${photo ? `<rect x="${x - 90}" y="${y - 62}" width="180" height="100" fill="#8a8a92"/><circle cx="${x}" cy="${y - 22}" r="24" fill="#4a4a52"/><path d="M${x - 44},${y + 38} q44,-50 88,0" fill="#4a4a52"/>` : ""}${D.text(x, y + (photo ? 76 : 4), 40, txt, { fill: "#1e1b26" })}<circle cx="${x}" cy="${y - 80}" r="11" fill="#d8202f" ${ink(2)}/></g>`);
       if (t != null) k.tl.fromTo(g, { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(2)" }, t);
       cards.push([x, y - 80]);
+      cardEls.push(g);
       return g;
     };
     k.texts.forEach((tx, i) => card(i, tx, null));
@@ -245,8 +247,9 @@
         k.tl.to(lens, { scale: 1.25, transformOrigin: "0px 0px", duration: 0.3, yoyo: true, repeat: 1 }, e.t + 1.2);
         k.tl.to(lens, { opacity: 0, duration: 0.4 }, Math.min(k.t1 - 0.4, e.t + 3));
       } else if (e.do === "revelar") {
-        const st = k.svg(k.front, `<g><rect x="760" y="310" width="440" height="140" rx="10" fill="none" stroke="#d8202f" stroke-width="12"/>${D.text(980, 410, 92, e.text || "CULPADO", { fill: "#d8202f", font: "Impact, Arial Black, sans-serif" })}</g>`);
-        k.tl.fromTo(st, { scale: 2.6, opacity: 0, rotation: -14, transformOrigin: "50% 50%" }, { scale: 1, opacity: 0.92, rotation: -10, duration: 0.25, ease: "power4.in" }, e.t);
+        if(cardEls.length)k.tl.set(cardEls,{visibility:'hidden'},e.t);
+        const st = k.svg(k.front, `<g><rect x="700" y="520" width="520" height="92" rx="10" fill="#fff3ce" stroke="#d8202f" stroke-width="8"/>${D.text(960, 581, 56, e.text || "CULPADO", { fill: "#ae1424", font: "Impact, Arial Black, sans-serif" })}</g>`);
+        k.tl.fromTo(st, { scale: .94, opacity: 0, transformOrigin: "50% 50%" }, { scale: 1, opacity: 1, duration: 0.18, ease: "power2.out" }, e.t);
         k.shake(e.t + 0.25, 10, 0.4);
       }
     });

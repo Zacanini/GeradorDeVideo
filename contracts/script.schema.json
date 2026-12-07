@@ -1,5 +1,61 @@
 {
   "$defs": {
+    "Cover": {
+      "additionalProperties": false,
+      "properties": {
+        "texto": {
+          "default": "",
+          "description": "texto grande da capa (2 a 6 palavras); vazio = título",
+          "title": "Texto",
+          "type": "string"
+        },
+        "destaque": {
+          "default": "",
+          "description": "palavra(s) do texto em amarelo",
+          "title": "Destaque",
+          "type": "string"
+        },
+        "imagem": {
+          "default": "",
+          "description": "imagem de fundo (caminho no repositório); vazio = 1ª imagem do roteiro, ou cenário escuro na cor do canal",
+          "title": "Imagem",
+          "type": "string"
+        },
+        "foco": {
+          "default": [
+            0.5,
+            0.4
+          ],
+          "description": "ponto da imagem que fica no centro da capa (0..1)",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Foco",
+          "type": "array"
+        },
+        "acao": {
+          "default": "",
+          "description": "gesto do boneco na capa (point, wave, think, present, cheer, surprise, shrug); vazio = o da persona",
+          "title": "Acao",
+          "type": "string"
+        },
+        "clima": {
+          "default": "",
+          "description": "rosto do boneco na capa (happy, excited, curious, playful...); vazio = excited",
+          "title": "Clima",
+          "type": "string"
+        }
+      },
+      "title": "Cover",
+      "type": "object"
+    },
     "GeoStep": {
       "additionalProperties": false,
       "description": "Uma cena do formato map (template map-v1): o que a câmera mostra e o que se desenha no mapa.\nLugares são chaves de `Script.places` ou \"@lat,lon\" (ponto de passagem sem rótulo, p/ desviar de terra).",
@@ -134,6 +190,22 @@
           "description": "lugar do cartão (vazio = último alfinete ou fim da rota)",
           "title": "Card At"
         },
+        "card_word": {
+          "default": "",
+          "description": "palavra falada que abre o documento; independente do lugar card_at",
+          "title": "Card Word",
+          "type": "string"
+        },
+        "card_layout": {
+          "default": "anchored",
+          "description": "document: documento grande e legível, em área reservada, sobre o mapa",
+          "enum": [
+            "anchored",
+            "document"
+          ],
+          "title": "Card Layout",
+          "type": "string"
+        },
         "counter": {
           "default": "",
           "description": "número grande no topo (ex.: '20 ANOS'); conta a partir do anterior",
@@ -254,6 +326,30 @@
           "description": "legenda curta sob o cartão",
           "title": "Card Caption",
           "type": "string"
+        },
+        "photos": {
+          "default": [],
+          "description": "fotos redondas presas aos lugares (pessoas e lugares citados), entram na fala",
+          "items": {
+            "$ref": "#/$defs/MapPhoto"
+          },
+          "title": "Photos",
+          "type": "array"
+        },
+        "tilt": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "câmera em perspectiva nesta cena (graus; vazio = `map_tilt` do roteiro)",
+          "title": "Tilt"
         }
       },
       "title": "GeoStep",
@@ -268,6 +364,7 @@
             "talk",
             "idle",
             "point",
+            "reach",
             "wave",
             "think",
             "shrug",
@@ -382,6 +479,48 @@
         "act"
       ],
       "title": "GuideBeat",
+      "type": "object"
+    },
+    "MapPhoto": {
+      "additionalProperties": false,
+      "description": "Foto redonda presa a um lugar do mapa (retrato de quem estava ali, ou o próprio lugar).",
+      "properties": {
+        "file": {
+          "description": "imagem licenciada (projects/<slug>/assets/media/...) com .license.json",
+          "title": "File",
+          "type": "string"
+        },
+        "place": {
+          "description": "lugar onde a foto fica presa (chave de `places` ou \"@lat,lon\")",
+          "title": "Place",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra da narração em que a foto entra (vazio = quando o lugar é falado)",
+          "title": "At",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "nome curto sob a foto (pessoa ou lugar)",
+          "title": "Label",
+          "type": "string"
+        },
+        "dx": {
+          "default": 0.0,
+          "description": "desvio lateral (-1 esquerda .. 1 direita) para não cobrir outra foto",
+          "maximum": 1.5,
+          "minimum": -1.5,
+          "title": "Dx",
+          "type": "number"
+        }
+      },
+      "required": [
+        "file",
+        "place"
+      ],
+      "title": "MapPhoto",
       "type": "object"
     },
     "MapPoint": {
@@ -508,6 +647,43 @@
       "title": "Place",
       "type": "object"
     },
+    "Publish": {
+      "additionalProperties": false,
+      "properties": {
+        "titulo": {
+          "default": "",
+          "description": "título para as redes (até 100 caracteres); vazio = title do roteiro",
+          "title": "Titulo",
+          "type": "string"
+        },
+        "resumo": {
+          "default": "",
+          "description": "1 ou 2 frases sobre o vídeo, para a descrição e a legenda",
+          "title": "Resumo",
+          "type": "string"
+        },
+        "tema": {
+          "default": "",
+          "description": "preenche o {tema} da descrição do canal; vazio = título",
+          "title": "Tema",
+          "type": "string"
+        },
+        "hashtags": {
+          "default": [],
+          "description": "hashtags do assunto, além das do canal",
+          "items": {
+            "type": "string"
+          },
+          "title": "Hashtags",
+          "type": "array"
+        },
+        "capa": {
+          "$ref": "#/$defs/Cover"
+        }
+      },
+      "title": "Publish",
+      "type": "object"
+    },
     "Say": {
       "additionalProperties": false,
       "description": "Texto grande de ênfase no centro da tela, no instante em que a palavra `at` é falada (zoom de impacto + som).",
@@ -602,7 +778,7 @@
         },
         "mood": {
           "default": "neutral",
-          "description": "clima da cena: ajusta ritmo e pausas da voz e a expressão do boneco (sem exagero)",
+          "description": "clima da cena: ajusta ritmo, pausas e tom da voz e a expressão do boneco (sem exagero). playful = piada/autoironia: mais viva, tom acima e pausa de comédia antes do arremate",
           "enum": [
             "neutral",
             "happy",
@@ -610,7 +786,8 @@
             "curious",
             "tense",
             "serious",
-            "sad"
+            "sad",
+            "playful"
           ],
           "title": "Mood",
           "type": "string"
@@ -622,6 +799,57 @@
         "visual"
       ],
       "title": "Scene",
+      "type": "object"
+    },
+    "SetCameraMove": {
+      "additionalProperties": false,
+      "description": "Alvo no mundo 1920×1080; começo por palavra ou ms locais à cena.",
+      "properties": {
+        "at": {
+          "default": "",
+          "title": "At",
+          "type": "string"
+        },
+        "offset_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset Ms",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "default": 900,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "focus": {
+          "default": [
+            960,
+            500
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Focus",
+          "type": "array"
+        },
+        "zoom": {
+          "default": 1.0,
+          "maximum": 2.5,
+          "minimum": 0.75,
+          "title": "Zoom",
+          "type": "number"
+        }
+      },
+      "title": "SetCameraMove",
       "type": "object"
     },
     "SetEvent": {
@@ -646,6 +874,20 @@
           "minimum": 0,
           "title": "Offset S",
           "type": "number"
+        },
+        "offset_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "tempo inteiro local; quando informado substitui offset_s",
+          "title": "Offset Ms"
         },
         "text": {
           "default": "",
@@ -711,6 +953,15 @@
           ],
           "title": "Camera",
           "type": "string"
+        },
+        "camera_moves": {
+          "default": [],
+          "description": "alvos sequenciais do mundo, sincronizados por palavra; legenda fica fora da câmera",
+          "items": {
+            "$ref": "#/$defs/SetCameraMove"
+          },
+          "title": "Camera Moves",
+          "type": "array"
         },
         "params": {
           "additionalProperties": true,
@@ -1165,6 +1416,14 @@
       "title": "Speed",
       "type": "number"
     },
+    "intonation": {
+      "default": 0.0,
+      "description": "entonação: quanto o tom de cada frase varia com o clima e a pontuação (0 = voz como sai do Kokoro). O canal preenche (voz.entonacao)",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "title": "Intonation",
+      "type": "number"
+    },
     "brand": {
       "anyOf": [
         {
@@ -1239,6 +1498,26 @@
       ],
       "title": "Vehicle",
       "type": "string"
+    },
+    "map_tilt": {
+      "default": 0,
+      "description": "formato map: câmera em perspectiva (graus, ~30–40): o mapa inclina e o boneco anda grande sobre ele",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Map Tilt",
+      "type": "integer"
+    },
+    "map_max_zoom": {
+      "default": 1.6,
+      "description": "map: ampliação máxima do mapa base. Aumente para enquadrar cidades próximas em episódios com travessias continentais; a imagem de satélite fica mais suave no zoom",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Map Max Zoom",
+      "type": "number"
+    },
+    "publicacao": {
+      "$ref": "#/$defs/Publish",
+      "description": "textos de publicação e capa (studio pacote); nada é postado"
     },
     "guide": {
       "default": true,

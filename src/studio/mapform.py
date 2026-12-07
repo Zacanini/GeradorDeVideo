@@ -137,7 +137,7 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
         item = {"id": sc.id, "start": round(s0, 4), "dur": dur, "heading": sc.visual.heading, "note": sc.visual.text,
                 "look": [px(r) for r in g.look], "span": (g.span_km / meta["km_per_px"]) if g.span_km else None,
                 "follow": g.follow, "pins": pins, "route": [px(r) for r in g.route], "link": [px(r) for r in g.link],
-                "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear,
+                "tag": g.tag, "counter": g.counter, "counter_sub": g.counter_sub, "clear": g.clear, "card_layout": g.card_layout,
                 "date": g.date, "card_caption": g.card_caption, "token": g.token, "token_count": g.token_count,
                 "weather": g.weather, "guide_action": g.guide_action, "guide_show": g.guide_show,
                 "tilt": g.tilt if g.tilt is not None else script.map_tilt}
@@ -193,6 +193,10 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
             sc_at = said(at)
             item["card_cue"] = (pin["cue"] + 0.25 if pin else round(sc_at + 0.2, 3) if sc_at is not None
                                 else item["route_t"][1] if "route_t" in item else round(s0 + min(1.2, dur * 0.3), 3))
+            if g.card_word:
+                card_cue = word_cue(words, t['start_ms'], t['start_ms'] + t['dur_ms'], g.card_word)
+                if card_cue is not None:
+                    item['card_cue'] = round(card_cue, 3)
         for kind, names in (("outline", g.outline), ("fill", g.fill)):
             if not names:
                 continue
@@ -214,7 +218,8 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
             "finale": finale_words(script, timeline, shown),
             "selo": selo_data(script, timeline, shown),
             **speech_data(project, script, timeline, words),
-            "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"]},
+            "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"],
+                    "max_zoom": script.map_max_zoom},
             "outlines": outlines, "scenes": scenes, "credit": geo.CREDIT,
             "media_credits": sorted({c for c in credits if c})}
 
@@ -476,7 +481,7 @@ LAYOUT_JS = r"""
   const V = window.__VIDEO__, probs = [], seen = {};
   const area = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
   const inter = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-  const skip = (a, b) => a.name === b.name || window.__layoutAllowOverlap?.(a.name, b.name)
+  const skip = (a, b) => (a.id && a.id === b.id) || window.__layoutAllowOverlap?.(a.name, b.name)
                          || (a.marker && b.marker) || (a.marker && b.name === "rótulo " + a.marker) || (b.marker && a.name === "rótulo " + b.marker)
                          || ((a.name === "fechamento" || b.name === "fechamento") && (a.name === "boneco" || b.name === "boneco"));
   V.scenes.forEach((s) => {

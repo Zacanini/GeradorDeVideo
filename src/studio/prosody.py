@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
-VERSION = 1   # v2/v3 (curva de pergunta) reprovadas pelo usuário em 2026-11-24: voz original
+VERSION = 4   # v2/v3 (curva de pergunta) reprovadas pelo usuário em 2026-11-24: voz original
 # Curva de pergunta/exclamação: DESLIGADA. O usuário ouviu as duas versões (forte e suave) e preferiu a voz original
 # do Kokoro ("as editadas estão inviáveis"). O código fica para referência; não ligue sem o ok dele.
 CURVES = False
@@ -46,6 +46,8 @@ MOODS = {
 MOOD_ST = {"neutral": 0.0, "happy": 0.8, "excited": 1.2, "curious": 0.4, "tense": -0.2, "serious": -0.5,
            "sad": -0.8, "playful": 1.5}
 MARK_ST = {"!": 0.9, "?": 0.6, "…": -0.3}
+# O rubberband deixa a voz fina e metalizada acima de ~1 semitom (usuário, 2026-11-30): o desvio é limitado.
+PITCH_CAP_ST = 0.8
 COMIC_BEAT = 1.9   # playful: a pausa antes do arremate (última frase) cresce
 # perguntas abertas (começam com estas palavras, depois de conectivos como "e", "mas", "então")
 WH = ("qual", "quais", "quem", "como", "onde", "aonde", "quando", "quanto", "quanta", "quantos", "quantas",
@@ -95,7 +97,7 @@ def plan(text: str, mood: str = "neutral", last: bool = False, tone: float = 0.0
                 st += 0.5   # frase curta de efeito
             if len(parts) > 1:   # declinação: começa acima e fecha abaixo
                 st += 0.35 - 0.7 * i / (len(parts) - 1)
-            st = round(st * tone, 2)
+            st = round(max(-PITCH_CAP_ST, min(PITCH_CAP_ST, st * tone)), 2)
         out.append({"text": chunk, "speed": round(k, 4), "pause_ms": pause, "pitch_st": st,
                     "curve": kind(chunk, mark)})
     return out

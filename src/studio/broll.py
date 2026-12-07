@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from pathlib import Path
 
 from studio.project import Project, write_json
 
 # exônimos PT -> nome no Natural Earth, ou "@lat,lon" para lugares antigos/pequenos que não estão lá
 EXONYMS = {
+    "banda oriental": "@-33,-56", "algarves": "@37.2,-8.0",
     "africa": "@2,20", "europa": "@50,15", "asia": "@35,90", "oceania": "@-25,135", "antartida": "@-80,0",
     "america do sul": "@-15,-60", "america do norte": "@45,-100", "america latina": "@-10,-65",
     "londres": "London", "roma": "Rome", "atenas": "Athens", "lisboa": "Lisbon", "madri": "Madrid", "moscou": "Moscow",
@@ -49,9 +51,12 @@ STOP = {"mas", "e", "o", "a", "os", "as", "em", "era", "ate", "no", "na", "de", 
         "polo"}
 PLACE_QUALIFIERS = {"antiga", "antigo", "medieval", "moderna", "moderno", "imperial", "central", "oriental",
                     "ocidental", "colonial", "classica", "classico"}
-THINGS = {"imperio", "reino", "republica", "dinastia", "marinha", "exercito", "coroa", "sultanato", "casa", "abadia", "igreja", "palacio", "torre", "universidade", "college", "catedral", "museu", "ponte",
+THINGS = {"imperio", "reino", "republica", "provincia", "dinastia", "marinha", "exercito", "coroa", "sultanato", "casa", "abadia", "igreja", "palacio", "torre", "universidade", "college", "catedral", "museu", "ponte",
           "batalha", "guerra", "tratado", "revolucao", "trinity", "academia", "sociedade", "banco", "companhia",
           "oceano", "mar", "ilha", "rio", "golfo", "baia", "lago", "monte", "deserto", "cabo", "estreito", "vulcao"}
+NON_PERSON_NAMES = {"rockstar", "rockstar games", "gta", "gta vi", "ge te", "vice city", "leonida",
+                    "leonida keys", "grassrivers", "port gellhorn", "ambrosia", "mount kalaga", "allied crystal",
+                    "ibge", "inpa", "iphan", "icmbio", "unesco", "impressao regia"}
 YEAR = re.compile(r"\b(?:(\d{1,4})\s*(a\.?\s?C\.?|d\.?\s?C\.?)|(1\d{3}|20\d{2}))\b")
 CENTURY = re.compile(r"\bséculo\s+([IVXLC]+)\b", re.I)
 NUMBER = re.compile(r"\b(\d[\d.,]*\s*(?:mil|milhões|milhão|bilhões|%|por cento|km|quilômetros|anos|mortos|soldados)"
@@ -183,6 +188,8 @@ def plan(script, gz: dict | None = None) -> dict:
         v = sc.visual
         covered = {_norm(s.at) for s in getattr(v, "shots", []) if s.at} | {_norm(s.at) for s in sc.say}
         geo = getattr(v, "geo", None)
+        if geo is not None and geo.card:
+            covered |= set(_norm(geo.card_caption).split()) | set(_norm(Path(geo.card).stem.replace('-', ' ')).split())
         for ph in (geo.photos if geo is not None else []):   # foto presa ao lugar no mapa conta como rosto
             covered |= set(_norm(ph.label).split()) | {_norm(ph.at)} | set(
                 re.findall(r"[a-z]+", ph.file.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()))
@@ -213,7 +220,7 @@ def plan(script, gz: dict | None = None) -> dict:
         for n in numbers:
             sug.append({"tipo": "say big ou stat", "at": n.split()[0], "texto": n, "coberto": _norm(n.split()[0]) in covered})
         for p in people:
-            thing = bool(set(_norm(p).split()) & (THINGS | {"de", "da", "do"}))
+            thing = _norm(p) in NON_PERSON_NAMES or bool(set(_norm(p).split()) & (THINGS | {"de", "da", "do"}))
             sug.append({"tipo": "foto (shot)", "at": p.split()[-1],
                         "consulta": f"{p} engraving" if thing else f"{p} portrait painting",
                         "coberto": any(_norm(w) in covered for w in p.split() if len(w) >= 3)})
@@ -221,7 +228,7 @@ def plan(script, gz: dict | None = None) -> dict:
 
         for st in suggest(text, 2):   # cenário desenhado onde o boneco atua (maçã caindo, canhão, quadro-negro...)
             sug.append({"tipo": "cenário (cena set)", "set": st["set"], "titulo": st["titulo"], "palavras": st["palavras"],
-                        "acoes": st["acoes"], "coberto": v.kind == "set"})
+                        "acoes": st["acoes"], "receitas": st["receitas"], "coberto": v.kind == "set"})
         if found_places:
             keys = [p["key"] for p in found_places]
             token = movement_token(text)

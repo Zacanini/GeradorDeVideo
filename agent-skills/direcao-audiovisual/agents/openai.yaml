@@ -1,0 +1,4 @@
+interface:
+  display_name: "Direção audiovisual Palito"
+  short_description: "Direção, receitas de motion e planos verificáveis"
+  default_prompt: "Use $direcao-audiovisual para transformar a narração em planos com ação, composição, som e critérios de revisão."

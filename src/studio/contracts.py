@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 SCHEMA_VERSION = 1
 
@@ -235,6 +235,8 @@ class GeoStep(_Model):
     tag: str = Field("", description="etiqueta amarela no meio do link (ou da rota)")
     card: str | None = Field(None, description="imagem do cartão (arquivo com .license.json)")
     card_at: str | None = Field(None, description="lugar do cartão (vazio = último alfinete ou fim da rota)")
+    card_word: str = Field('', description='palavra falada que abre o documento; independente do lugar card_at')
+    card_layout: Literal['anchored', 'document'] = Field('anchored', description='document: documento grande e legível, em área reservada, sobre o mapa')
     counter: str = Field("", description="número grande no topo (ex.: '20 ANOS'); conta a partir do anterior")
     counter_sub: str = Field("", description="linha pequena sob o número (ex.: '10 na guerra · 10 no mar')")
     outline: list[str] = Field([], description="mares ou países destacados com contorno (nomes do Natural Earth)")
@@ -280,8 +282,24 @@ class SetEvent(_Model):
     do: str = Field(description="ação do cenário (ex.: cair, disparar, escrever, destacar)")
     at: str = Field("", description="palavra da narração que dispara (vazio = início + offset_s)")
     offset_s: float = Field(0.6, ge=0, le=60, description="segundos depois do início da cena (quando `at` vazio)")
+    offset_ms: StrictInt | None = Field(None, ge=0, description="tempo inteiro local; quando informado substitui offset_s")
     text: str = Field("", description="texto da ação, quando ela usa (frase no quadro, nome do planeta, placa, rótulo)")
     spot: str = Field("", description="onde o boneco fica nesta ação (vazio = o que o cenário pede)")
+
+
+class SetCameraMove(_Model):
+    """Alvo no mundo 1920×1080; começo por palavra ou ms locais à cena."""
+    at: str = ""
+    offset_ms: StrictInt = Field(0, ge=0)
+    duration_ms: StrictInt = Field(900, ge=1, le=10000)
+    focus: tuple[float, float] = (960, 500)
+    zoom: float = Field(1.0, ge=0.75, le=2.5)
+
+    @model_validator(mode="after")
+    def valid_focus(self):
+        if not (0 <= self.focus[0] <= 1920 and 0 <= self.focus[1] <= 1080):
+            raise ValueError("camera_moves.focus fora do mundo 1920x1080")
+        return self
 
 
 class SetScene(_Model):
@@ -291,6 +309,7 @@ class SetScene(_Model):
     texts: list[str] = Field([], description="textos fixos do cenário (linhas do quadro, cartões, rótulos)")
     start: str = Field("", description="ponto onde o boneco começa (vazio = padrão do cenário)")
     camera: Literal["auto", "static", "push", "pull", "pan-left", "pan-right"] = "auto"
+    camera_moves: list[SetCameraMove] = Field([], description="alvos sequenciais do mundo, sincronizados por palavra; legenda fica fora da câmera")
     params: dict[str, Any] = Field({}, description="ajustes do cenário (ciências: fórmulas em LaTeX, função do gráfico, "
                                                    "ângulo, velocidade, equação química...); ver `studio sets`")
 
@@ -371,7 +390,7 @@ class Visual(_Model):
         return self
 
 
-GuideAct = Literal["talk", "idle", "point", "wave", "think", "shrug", "surprise", "cheer", "present", "hold2", "count",
+GuideAct = Literal["talk", "idle", "point", "reach", "wave", "think", "shrug", "surprise", "cheer", "present", "hold2", "count",
                    "dance", "crouch", "kick", "run"]
 
 
@@ -454,6 +473,7 @@ class Script(_Model):
     places: dict[str, Place] = Field({}, description="map: lugares citados pelas cenas geo")
     vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
     map_tilt: int = Field(0, ge=0, le=50, description="formato map: câmera em perspectiva (graus, ~30–40): o mapa inclina e o boneco anda grande sobre ele")
+    map_max_zoom: float = Field(1.6, ge=1, le=20, description="map: ampliação máxima do mapa base. Aumente para enquadrar cidades próximas em episódios com travessias continentais; a imagem de satélite fica mais suave no zoom")
     publicacao: Publish = Field(default_factory=Publish, description="textos de publicação e capa (studio pacote); nada é postado")
     guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")
     outro: str = Field("", description="chamada final embaixo da última frase no fechamento (ex.: siga para mais)")

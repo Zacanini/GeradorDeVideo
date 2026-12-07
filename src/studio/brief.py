@@ -300,10 +300,11 @@ def _media(project: Project, rel: str, comp: Path) -> str:
     from studio.finish import licensed_file
 
     path = licensed_file(rel)
-    dst = comp / "assets" / "media" / path.name
+    name = f"{path.stem}-{sha256_file(path)[:16]}{path.suffix}"
+    dst = comp / "assets" / "media" / name
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(path, dst)
-    return f"assets/media/{path.name}"
+    return f"assets/media/{name}"
 
 
 MOTIONS = ("in", "left", "out", "right")
@@ -407,6 +408,12 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
         from studio.sets import scene_set
 
         item["set"] = scene_set(sc, t, words, t_shift)
+        if v.file:
+            item["set"]["media"] = _media(project, v.file, comp)
+            item["set"]["credit"] = v.credit or _auto_credit(v.file)
+            from studio.finish import licensed_file
+
+            item["set"]["media_aspect"] = _aspect(licensed_file(v.file))
     if (v.kind == "image" and v.layout == "full") or v.kind in ("map", "geo", "set"):
         b = counters.get("bleed", 0)
         counters["bleed"] = b + 1
@@ -473,6 +480,7 @@ def _brand(name: str | None) -> dict:
 def _narration(project: Project) -> dict | None:
     p = project.path("plan", "narration.json")
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
 
 def stale_narration(project: Project, script: Script) -> list[str]:
     """Cenas cuja fala atual não foi narrada. O `narrate` grava um wav por texto/voz/clima

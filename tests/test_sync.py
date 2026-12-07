@@ -1,5 +1,34 @@
 from studio.contracts import Script
 from studio.sync import check, sentence_times
+from studio.sync import scene_events
+
+
+def test_historical_regions_are_places_and_do_not_request_portraits():
+    from studio.broll import _gazetteer
+    from studio.sync import people_alerts
+    s=_script([{'id':'regioes','narration':'A expedição chegou à Banda Oriental. A coroa governava Portugal, Brasil e Algarves. Mais tarde existiu a Província Cisplatina.',
+                'visual':{'kind':'kinetic','text':'Regiões históricas'}}])
+    assert people_alerts(s,_gazetteer()) == []
+
+
+def test_compare_and_document_events_use_the_same_spoken_cues_as_the_template():
+    text='Foi fácil no começo e difícil depois.'
+    s=_script([{'id':'compare','narration':text,'visual':{'kind':'compare','items':['Fácil'],'items_right':['Difícil']}},
+               {'id':'doc','narration':'Em Cambridge, confira o documento.', 'visual':{'kind':'geo','geo':{
+                   'card':'documento.jpg','card_at':'cambridge','card_word':'documento','card_caption':'Província Cisplatina'}}}])
+    t={'start_ms':0,'dur_ms':6000}
+    events,_=scene_events(s,s.scenes[0],t,_words(text))
+    assert (0.3,'item “Fácil”') in events and (1.5,'item “Difícil”') in events
+    events,_=scene_events(s,s.scenes[1],t,_words(s.scenes[1].narration))
+    assert (1.2,'mapa: cartão') in events
+
+
+def test_final_question_counts_the_words_actually_revealed_by_the_template():
+    text='Esse foi o vídeo! Qual destino você quer conhecer agora?'
+    s=_script([{'id':'fecho','narration':text,'visual':{'kind':'kinetic','text':'Próxima viagem'}}])
+    words=_words(text);events,_=scene_events(s,s.scenes[0],{'start_ms':0,'dur_ms':5000},words)
+    revealed=[x for x in events if x[1].startswith('fechamento:')]
+    assert len(revealed)==6 and revealed[0][1]=='fechamento: Qual'
 
 
 def _words(text, t0_ms=0, step=300):
@@ -104,6 +133,22 @@ def test_person_named_without_face_is_flagged_once_and_photo_clears_it():
     sc2 = _script([{"id": "lua", "narration": narr1, "visual": {"kind": "image", "shots": [
         {"file": "projects/x/assets/media/david-scott.jpg", "heading": "David Scott", "at": "Scott"}]}}])
     assert people_alerts(sc2, gz) == []
+
+
+def test_game_studio_titles_and_fictional_regions_are_not_people():
+    from studio.broll import plan
+    from studio.sync import people_alerts
+
+    sc = _script([{"id": "jogo", "narration": "No Gê Tê A seis, a Rockstar apresenta Vice City e Port Gellhorn. "
+                  "A refinaria Allied Crystal fica em Ambrosia. O jogador explora Grassrivers e Leonida Keys. "
+                  "Os dados do IBGE e do Iphan vêm de instituições.",
+                  "visual": {"kind": "title", "heading": "GTA VI"}}])
+    assert people_alerts(sc, {}) == []
+    assert any(x["tipo"] == "foto (shot)" for x in plan(sc, {})["scenes"][0]["sugestoes"])
+
+    person = _script([{"id": "pessoa", "narration": "O diretor David Scott explicou a animação.",
+                      "visual": {"kind": "title", "heading": "Diretor"}}])
+    assert people_alerts(person, {})[0]["tipo"] == "pessoa sem rosto"
 
 
 class _FakeProject:

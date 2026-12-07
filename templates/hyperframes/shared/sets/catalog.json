@@ -1,5 +1,325 @@
 {
  "_doc": "Catálogo de cenários desenhados (cena `set`). Coordenadas do MUNDO 1920x1080 (o wide mostra tudo; o vertical mostra x 510..1410 ampliado 1,2x). spots: [x dos pés, y dos pés, escala do boneco] (mais longe = y menor e escala menor). acoes: d = o que acontece; spot = onde o boneco precisa estar (ele anda até lá antes); r = reação do boneco; a = atraso da reação (s); som = efeito do vídeo no instante da ação. textos = o que `set.texts` muda. O desenho de cada um está em sets.js.",
+ "motion-acervo": {
+  "titulo": "Acervo: selecionar, anotar e aproximar",
+  "temas": [
+   "documento",
+   "evidência"
+  ],
+  "palavras": [
+   "documento",
+   "detalhe"
+  ],
+  "spots": {
+   "frente": [
+    680,
+    1010,
+    1.6
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   960,
+   460
+  ],
+  "params": {
+   "titulo": [
+    "",
+    "Título (até 44 caracteres)"
+   ],
+   "roi": [
+    [
+     0.25,
+     0.25,
+     0.5,
+     0.5
+    ],
+    "Região da mídia [x,y,w,h] em 0..1"
+   ],
+   "rotulo": [
+    "Detalhe em evidência",
+    "Legenda do detalhe"
+   ]
+  },
+  "acoes": {
+   "selecionar": {
+    "d": "Desenha o contorno sobre a região real",
+    "r": "point",
+    "som": "swish"
+   },
+   "aproximar": {
+    "d": "Aproxima a mídia e o contorno no mesmo referencial",
+    "r": "point"
+   }
+  }
+ },
+ "motion-fluxo": {
+  "titulo": "Mecanismo: troca entre correntes",
+  "temas": [
+   "água",
+   "mecanismo"
+  ],
+  "palavras": [
+   "turbulencia",
+   "correntes"
+  ],
+  "spots": {
+   "frente": [
+    680,
+    1010,
+    1.6
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   960,
+   540
+  ],
+  "params": {
+   "titulo": [
+    "",
+    "Título"
+   ],
+   "particulas": [
+    32,
+    "Quantidade de marcadores (8 a 96)"
+   ],
+   "seed": [
+    11,
+    "Seed determinística"
+   ],
+   "nome_a": [
+    "Corrente A",
+    "Origem A"
+   ],
+   "nome_b": [
+    "Corrente B",
+    "Origem B"
+   ]
+  },
+  "acoes": {
+   "avancar": {
+    "d": "Mostra o avanço das correntes",
+    "r": "point"
+   },
+   "trocar": {
+    "d": "Marcadores de duas origens atravessam a interface",
+    "r": "point"
+   }
+  }
+ },
+ "motion-comparacao": {
+  "titulo": "Comparação controlada: amortecimento",
+  "temas": [
+   "física",
+   "comparação"
+  ],
+  "palavras": [
+   "amortecimento",
+   "suspensao"
+  ],
+  "spots": {
+   "frente": [
+    680,
+    1030,
+    1.6
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   960,
+   490
+  ],
+  "params": {
+   "titulo": [
+    "",
+    "Título"
+   ],
+   "amortecimento_a": [
+    0.7,
+    "Decaimento A"
+   ],
+   "amortecimento_b": [
+    3.0,
+    "Decaimento B"
+   ],
+   "rotulo_a": [
+    "Menos amortecimento",
+    "Rótulo A"
+   ],
+   "rotulo_b": [
+    "Mais amortecimento",
+    "Rótulo B"
+   ]
+  },
+  "acoes": {
+   "testar": {
+    "d": "Mesmo obstáculo/relógio, dois amortecimentos",
+    "r": "point"
+   }
+  }
+ },
+ "motion-escala": {
+  "titulo": "Escala: conjunto e contato",
+  "temas": [
+   "mecanismo",
+   "escala"
+  ],
+  "palavras": [
+   "engrenagens",
+   "contato"
+  ],
+  "spots": {
+   "frente": [
+    820,
+    890,
+    1.4
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   998,
+   480
+  ],
+  "params": {
+   "titulo": [
+    "",
+    "Título"
+   ],
+   "detalhe": [
+    "Dentes em contato",
+    "Legenda do alvo"
+   ]
+  },
+  "acoes": {
+   "girar": {
+    "d": "Engrenagens relacionadas pelo raio",
+    "r": "point"
+   },
+   "destacar": {
+    "d": "Marca o contato antes de aproximar",
+    "r": "point",
+    "som": "swish"
+   }
+  }
+ },
+ "motion-experimento": {
+  "titulo": "Palito: pegar, transportar e verter",
+  "temas": [
+   "experimento",
+   "atuação"
+  ],
+  "palavras": [
+   "recipiente",
+   "verter"
+  ],
+  "spots": {
+   "bancada": [
+    920,
+    850,
+    3.4
+   ],
+   "recipiente": [
+    920,
+    850,
+    3.4
+   ]
+  },
+  "start": "bancada",
+  "focus": [
+   905,
+   595
+  ],
+  "params": {
+   "titulo": [
+    "",
+    "Título"
+   ],
+   "quantidade": [
+    0.65,
+    "Nível final ilustrativo, fração de capacidade"
+   ]
+  },
+  "acoes": {
+   "preparar": {
+    "d": "Estende a mão ao recipiente de origem",
+    "spot": "bancada",
+    "r": "reach",
+    "a": 0,
+    "h": 2
+   },
+   "pegar": {
+    "d": "Objeto passa a acompanhar a mão",
+    "spot": "bancada",
+    "r": "reach",
+    "a": 0,
+    "h": 2.5
+   },
+   "transportar": {
+    "d": "Transporta a mão com a garrafa acima do receptor antes de verter",
+    "spot": "recipiente",
+    "r": "reach",
+    "a": 0,
+    "h": 3
+   },
+   "verter": {
+    "d": "Garrafa gira na pega; jato parte da boca e eleva o nível",
+    "spot": "recipiente",
+    "r": "reach",
+    "a": 0,
+    "h": 3
+   },
+   "concluir": {
+    "d": "Encerra o fluxo e sustenta o resultado",
+    "r": "reach",
+    "som": "bubble"
+   }
+  }
+ },
+ "motion-transicao": {
+  "titulo": "Transição: preservar a referência",
+  "temas": [
+   "transição",
+   "diagrama"
+  ],
+  "palavras": [
+   "confluencia",
+   "percurso"
+  ],
+  "spots": {
+   "frente": [
+    680,
+    1010,
+    1.6
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   960,
+   510
+  ],
+  "params": {
+   "titulo": [
+    "",
+    "Título"
+   ],
+   "origem": [
+    "Visão do percurso",
+    "Legenda da primeira vista"
+   ],
+   "destino": [
+    "Modelo da confluência",
+    "Legenda da segunda vista"
+   ]
+  },
+  "acoes": {
+   "transformar": {
+    "d": "As duas correntes mantêm origem e ponto de contato durante a troca de representação",
+    "r": "point",
+    "som": "swish"
+   }
+  }
+ },
  "macieira": {
   "titulo": "Macieira no campo",
   "temas": [
@@ -3104,5 +3424,650 @@
    }
   },
   "textos": ""
+ },
+ "confluencia-rio": {
+  "titulo": "Confluência de dois rios",
+  "temas": [
+   "brasil",
+   "jogos",
+   "explicação"
+  ],
+  "palavras": [],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ],
+   "painel": [
+    1260,
+    995,
+    1.7
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "sedimentos": {
+    "d": "sedimentos",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "fluxo": {
+    "d": "fluxo",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "misturar": {
+    "d": "misturar",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "temperatura": {
+    "d": "temperatura",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "densidade": {
+    "d": "densidade",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   }
+  },
+  "textos": "Rótulos próprios do modelo. Não representa gameplay.",
+  "params": {
+   "mode": [
+    "sedimentos",
+    "Modo de demonstração didática"
+   ]
+  }
+ },
+ "dunas-lagoas": {
+  "titulo": "Dunas e lagoas sazonais",
+  "temas": [
+   "brasil",
+   "jogos",
+   "explicação"
+  ],
+  "palavras": [],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ],
+   "painel": [
+    1260,
+    995,
+    1.7
+   ],
+   "beira": [
+    1210,
+    840,
+    1.15
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "chover": {
+    "d": "chover",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "encher": {
+    "d": "encher",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop",
+    "spot": "beira"
+   },
+   "secar": {
+    "d": "secar",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop",
+    "spot": "beira"
+   },
+   "vento": {
+    "d": "vento",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "mover": {
+    "d": "mover",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   }
+  },
+  "textos": "Rótulos próprios do modelo. Não representa gameplay."
+ },
+ "urbanismo-piloto": {
+  "titulo": "Traçado do Plano Piloto",
+  "temas": [
+   "brasil",
+   "jogos",
+   "explicação"
+  ],
+  "palavras": [],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ],
+   "painel": [
+    1260,
+    995,
+    1.7
+   ],
+   "desenho": [
+    760,
+    760,
+    1.2
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "eixos": {
+    "d": "eixos",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop",
+    "spot": "desenho"
+   },
+   "curvar": {
+    "d": "curvar",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "quadras": {
+    "d": "quadras",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop",
+    "spot": "desenho"
+   },
+   "monumental": {
+    "d": "monumental",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   }
+  },
+  "textos": "Rótulos próprios do modelo. Não representa gameplay."
+ },
+ "oficina-jogo": {
+  "titulo": "Oficina: modelo de física veicular",
+  "temas": [
+   "brasil",
+   "jogos",
+   "explicação"
+  ],
+  "palavras": [],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ],
+   "painel": [
+    1260,
+    995,
+    1.7
+   ],
+   "carro": [
+    980,
+    770,
+    1.15
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "rodar": {
+    "d": "rodar",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "forcas": {
+    "d": "forcas",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop",
+    "spot": "carro"
+   },
+   "suspensao": {
+    "d": "suspensao",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop",
+    "spot": "carro"
+   },
+   "impacto": {
+    "d": "impacto",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "pneus": {
+    "d": "pneus",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   }
+  },
+  "textos": "Rótulos próprios do modelo. Não representa gameplay.",
+  "params": {
+   "mode": [
+    "forcas",
+    "Modo de demonstração didática"
+   ]
+  }
+ },
+ "perseguicao-jogo": {
+  "titulo": "Perseguição esquemática",
+  "temas": [
+   "brasil",
+   "jogos",
+   "explicação"
+  ],
+  "palavras": [],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ],
+   "painel": [
+    1260,
+    995,
+    1.7
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "perseguir": {
+    "d": "perseguir",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "bloquear": {
+    "d": "bloquear",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "despistar": {
+    "d": "despistar",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "intensificar": {
+    "d": "intensificar",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "cercar": {
+    "d": "cercar",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "pneus": {
+    "d": "pneus",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   }
+  },
+  "textos": "Rótulos próprios do modelo. Não representa gameplay.",
+  "params": {
+   "mode": [
+    "bloqueio",
+    "Demonstração: bloqueio, cerco, pneus, unidades ou pedestre"
+   ]
+  }
+ },
+ "rotinas-jogo": {
+  "titulo": "Rotinas numa cidade ilustrada",
+  "temas": [
+   "brasil",
+   "jogos",
+   "explicação"
+  ],
+  "palavras": [],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ],
+   "painel": [
+    1260,
+    995,
+    1.7
+   ],
+   "porta": [
+    1220,
+    650,
+    1.1
+   ],
+   "rua": [
+    960,
+    720,
+    1.2
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "caminhar": {
+    "d": "caminhar",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop",
+    "spot": "rua"
+   },
+   "porta": {
+    "d": "porta",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop",
+    "spot": "porta"
+   },
+   "gesto": {
+    "d": "gesto",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "alcancar": {
+    "d": "alcancar",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "resumir": {
+    "d": "resumir",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   }
+  },
+  "textos": "Rótulos próprios do modelo. Não representa gameplay.",
+  "params": {
+   "mode": [
+    "rua",
+    "Modo de demonstração didática"
+   ]
+  }
+ },
+ "clima-jogo": {
+  "titulo": "Reconstituição didática do clima parado",
+  "temas": [
+   "brasil",
+   "jogos",
+   "explicação"
+  ],
+  "palavras": [],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ],
+   "painel": [
+    1260,
+    995,
+    1.7
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "travar": {
+    "d": "travar",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "atualizar": {
+    "d": "atualizar",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   }
+  },
+  "textos": "Rótulos próprios do modelo. Não representa gameplay."
+ },
+ "regioes-jogo": {
+  "titulo": "Guia esquemático das regiões",
+  "temas": [
+   "brasil",
+   "jogos",
+   "explicação"
+  ],
+  "palavras": [],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ],
+   "painel": [
+    1260,
+    995,
+    1.7
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "visitar": {
+    "d": "visitar",
+    "r": "point",
+    "a": 0.2,
+    "som": "pop"
+   },
+   "destacar": {
+    "d": "destacar",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   }
+  },
+  "textos": "Rótulos próprios do modelo. Não representa gameplay."
+ },
+ "aviao-jogo": {
+  "titulo": "Modelo didático: avião",
+  "temas": [
+   "aviação",
+   "jogos",
+   "tecnologia"
+  ],
+  "palavras": [
+   "aviao",
+   "avioes",
+   "helice",
+   "sustentacao"
+  ],
+  "spots": {
+   "frente": [
+    680,
+    1000,
+    1.7
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   980,
+   480
+  ],
+  "acoes": {
+   "sustentar": {
+    "d": "sustentar",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "propulsao": {
+    "d": "propulsao",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "controle": {
+    "d": "controle",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "vento": {
+    "d": "vento",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   },
+   "danos": {
+    "d": "danos",
+    "r": "point",
+    "a": 0.2,
+    "som": "swish"
+   }
+  },
+  "textos": "Modelo ilustrativo, sem reproduzir o motor do jogo.",
+  "params": {
+   "mode": [
+    "partes",
+    "partes ou clima"
+   ]
+  }
+ },
+ "elevador-cabine": {
+  "titulo": "Cabine de elevador em queda: descida, flutuação, batida no teto e parada brusca",
+  "temas": [
+   "física",
+   "queda livre",
+   "elevador",
+   "ciência"
+  ],
+  "palavras": [
+   "elevador",
+   "cabine",
+   "cabo",
+   "arrebentou",
+   "poço",
+   "queda livre",
+   "flutua",
+   "flutuar",
+   "gravidade zero",
+   "teto",
+   "pulo",
+   "pular",
+   "parada brusca",
+   "impacto",
+   "freio de segurança"
+  ],
+  "spots": {
+   "frente": [
+    960,
+    1800,
+    2.25
+   ]
+  },
+  "start": "frente",
+  "focus": [
+   960,
+   500
+  ],
+  "params": {
+   "velocidade": [
+    87,
+    "km/h mostrado no auge da queda, só como rótulo (a escala visual é normalizada; não é medição)"
+   ],
+   "rotulo_impacto": [
+    "IMPACTO",
+    "palavra curta do marcador de parada (até 12 caracteres)"
+   ],
+   "rotulo_descer": [
+    "CABINE DESCENDO",
+    "legenda do estado 1 (até 24 caracteres)"
+   ],
+   "rotulo_queda": [
+    "QUEDA LIVRE",
+    "legenda do estado 2 (até 24 caracteres)"
+   ],
+   "rotulo_pulo": [
+    "PULO CEDO DEMAIS",
+    "legenda do estado do pulo (até 24 caracteres)"
+   ],
+   "rotulo_parada": [
+    "PARADA BRUSCA",
+    "legenda do estado final (até 24 caracteres)"
+   ]
+  },
+  "acoes": {
+   "descer": {
+    "d": "a cabine começa a descer (poço rolando, LED do andar caindo); Palito em pé no chão, com a cabine ainda sem queda",
+    "som": "swish"
+   },
+   "soltar": {
+    "d": "o cabo arrebenta (faíscas, toco desfiado); a cabine acelera em queda livre e Palito, maçã, caneca, maleta e moedas descolam do chão e flutuam",
+    "som": "whoosh"
+   },
+   "vetor": {
+    "d": "setas v vermelhas de mesmo comprimento na cabine e no Palito (caem juntos) e o rótulo de km/h acompanhando a velocidade",
+    "som": "pop"
+   },
+   "pular": {
+    "d": "Palito se encolhe e se impulsiona (200 ms), sobe até o teto (550 ms) e bate a cabeça (TOC!) no instante pular+750 ms; depois fica tonto e deriva",
+    "som": "swish"
+   },
+   "parada": {
+    "d": "a cabine chega ao fundo do poço e para de repente: tremor, clarão, marcador de impacto, rótulo 0 km/h; Palito e objetos despencam ao chão e Palito fica achatado com estrelas de tontura",
+    "som": "hit"
+   }
+  },
+  "textos": "Modelo ilustrativo e normalizado, não é medição. O Palito é desenhado dentro da cabine; o apresentador do roteiro fica fora de quadro neste cenário (não use `guide`). Ordem exigida: descer, soltar, pular, parada; vetor em qualquer ponto depois de soltar."
  }
 }

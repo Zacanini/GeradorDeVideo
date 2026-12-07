@@ -114,6 +114,49 @@ document.body.append(pre);
     assert any(p["tipo"] == "sobreposição" and {p["a"], p["b"]} == {"legenda", "ênfase"} for p in problems)
 
 
+def test_emphasis_replaces_underlying_message_and_set_effect_ends_with_scene(vertical_project):
+    project = vertical_project
+    script = _script(guide=False, caption_style='none', scenes=[
+        {'id': 'quadro', 'narration': 'Olhe o céu.', 'visual': {'kind': 'set', 'set': {
+            'name': 'detetive', 'events': [{'do': 'revelar', 'at': 'céu', 'text': 'OLHE O CÉU'}]}}},
+        {'id': 'regra', 'narration': 'Condições e ações.', 'visual': {'kind': 'kinetic', 'text': 'Condições e regras'},
+         'say': [{'at': 'ações', 'text': 'Uma mensagem principal', 'hold': 1}]},
+    ])
+    timing = [{'id': 'quadro', 'start_ms': 0, 'dur_ms': 3000}, {'id': 'regra', 'start_ms': 3000, 'dur_ms': 4000}]
+    words = [{'text': 'céu', 'start_ms': 500, 'end_ms': 900}, {'text': 'ações', 'start_ms': 4000, 'end_ms': 4500}]
+    comp = brief.prepare_composition(brief.TEMPLATE, project.scratch('exclusive-message'))
+    data = brief.video_data(project, script, timing, words, comp, {})
+    brief.write_comp(comp, data)
+    index = comp / 'index.html'
+    probe = '''<script>
+const visible=e=>{let a=1;for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);a*=+s.opacity;if(s.visibility==='hidden')return false;}return a>0.5;};
+const result=[2,3.2,4.6,6].map(t=>{window.__timelines.main.seek(t,false);return {
+ stamp:[...document.querySelectorAll('#setfronts text')].some(visible),
+ base:getComputedStyle(window.__VIDEO__.scenes[1].sceneEl).visibility,
+ say:[...document.querySelectorAll('.say')].some(visible)};});
+const out=document.createElement('pre');out.id='exclusive';out.textContent=JSON.stringify(result);document.body.append(out);
+</script>'''
+    index.write_text(index.read_text(encoding='utf-8').replace('</body>', probe+'</body>'), encoding='utf-8')
+    output = subprocess.check_output([finish._chrome(), '--no-sandbox', '--disable-gpu', '--dump-dom',
+                                      '--window-size=1080,1920', index.as_uri()], text=True)
+    before, transition, emphasis, after = json.loads(html.unescape(re.search(r'<pre id="exclusive">(.*?)</pre>', output)[1]))
+    assert before['stamp']
+    assert not transition['stamp'] and not emphasis['stamp']
+    assert emphasis['base'] == 'hidden' and emphasis['say']
+    assert after['base'] == 'visible' and not after['say']
+
+
+def test_detective_evidence_and_actor_remain_inside_the_vertical_frame(vertical_project):
+    project=vertical_project
+    script=_script(guide=True,caption_style='none',scenes=[{'id':'evidence','narration':'Confira as duas pistas.',
+        'visual':{'kind':'set','set':{'name':'detetive','events':[
+            {'do':'foto','offset_s':.1,'text':'Frase famosa'},
+            {'do':'foto','offset_s':.4,'text':'Dado do mapa'}]}}}])
+    comp=brief.prepare_composition(brief.TEMPLATE,project.scratch('evidence-bounds'))
+    brief.write_comp(comp,brief.video_data(project,script,[{'id':'evidence','start_ms':0,'dur_ms':4000}],[],comp,{}))
+    assert mapform.layout_check(comp,project.log_path('evidence-bounds')) == []
+
+
 def test_vertical_cta_follows_speech_and_stays_visible_during_finale(vertical_project):
     from studio.sfx import speech_events
 

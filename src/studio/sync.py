@@ -107,11 +107,14 @@ def scene_events(script, sc, t: dict, words: list[dict], previous_photo: str = "
         c = cue(g.at) if g.at else None
         if c is not None:
             ev.append((c, f"boneco: {g.act}" + (f" {g.show}" if g.show else "") + (f" {g.prop}" if g.prop else "")))
-    seq = {"bullets": v.items, "timeline": v.items, "chart": v.items}.get(v.kind)
+    seq = {"bullets": v.items, "compare": v.items + v.items_right, "timeline": v.items, "chart": v.items}.get(v.kind)
     if seq and words:
         for c, it in zip(item_cues(words, a, b, seq), seq):
             if c is not None:
                 ev.append((c, f"item “{it}”"))
+    if words and sc is script.scenes[-1] and script.format in ('map', 'vertical', 'wide'):
+        from studio.mapform import finale_words
+        ev.extend((w['s'], 'fechamento: ' + w['text']) for w in finale_words(script, [t], words))
     if v.kind == "geo" and v.geo:
         g = v.geo
         cue(g.route_at)
@@ -129,8 +132,8 @@ def scene_events(script, sc, t: dict, words: list[dict], previous_photo: str = "
             ev.append(((end if end is not None else t0 + 0.25), f"mapa: rota até {labels[g.route[-1]]}"
                        + ("" if end is not None else " (destino não falado: a rota ocupa a cena toda)")))
         if g.card:
-            ev.append(((item_cues(words, a, b, [labels.get(g.card_at or "", "")])[0] if words and g.card_at else None)
-                       or t0 + 1.2, "mapa: cartão"))
+            card_cue = cue(g.card_word) if g.card_word else (item_cues(words, a, b, [labels.get(g.card_at or "", "")])[0] if words and g.card_at else None)
+            ev.append((card_cue if card_cue is not None else t0 + 1.2, "mapa: cartão"))
         for ph in g.photos:   # foto presa ao lugar: entra na palavra `at` ou quando o lugar é falado
             c = cue(ph.at) if ph.at else (item_cues(words, a, b, [labels.get(ph.place, ph.place)])[0] if words else None)
             ev.append((c if c is not None else t0 + 0.5, f"mapa: foto {ph.label or ph.file.rsplit('/', 1)[-1]}"))
@@ -214,7 +217,8 @@ def check(script, timeline: list[dict], words: list[dict], gazetteer: dict | Non
         for s, a, b in sents:
             mine = [d for (c, d) in evs if a - 0.45 <= c <= b]
             rows.append({"cena": sc.id, "de": a, "ate": b, "frase": s, "visual": mine})
-            meaningful = [d for d in mine if not d.startswith(("reenquadramento ", "boneco: "))]
+            ignored = ("reenquadramento ", "boneco: ") + (() if sc.id == 'fecho' else ('fechamento:',))
+            meaningful = [d for d in mine if not d.startswith(ignored)]
             if b - a >= 2.8 and not meaningful:
                 alerts.append({"cena": sc.id, "tipo": "frase sem visual", "detalhe": f"{a:.1f}–{b:.1f}s “{s[:70]}”"})
             movement = _route_alert(script, sc, s, route_words)

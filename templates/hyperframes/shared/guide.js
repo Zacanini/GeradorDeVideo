@@ -127,6 +127,7 @@
     },
   };
   ACTS.explain = ACTS.talk; ACTS.show = ACTS.present;
+  ACTS.reach = ACTS.point; // a pose prepara o corpo; a mão direita usa IK no contato abaixo.
   const SYMBOL = { think: "?  ?  ?", surprise: "!", cheer: "✨", dance: "♪", shrug: "?" };
 
   function mix(a, b, wBody, wArms, wHead) {
@@ -273,7 +274,17 @@
       const items = b.act === "hold2" ? String(b.prop).split(/\s+/).slice(0, 2) : [b.prop];
       items.forEach((txt, n) => props.push({ b, e: mk("gprop", txt), side: items.length === 2 && n === 0 ? 0 : 1 }));
     });
-    const shows = beats.filter((b) => b.show).map((b) => ({ b, e: mk("gshow", b.show) }));
+    const shows = beats.filter((b) => b.show).map((b) => {
+      const e = mk("gshow", b.show);
+      if (o.showBox) {
+        const box = o.showBox;
+        Object.assign(e.style, { width: box.w + "px", whiteSpace: "normal", textAlign: "center",
+          padding: "12px 18px", boxSizing: "border-box", lineHeight: "1.12", fontSize: box.font + "px" });
+        let size = box.font;
+        while (size > 44 && e.scrollHeight > Math.min(box.h, size * 2.24 + 24)) e.style.fontSize = (--size) + "px";
+      }
+      return { b, e };
+    });
     const syms = beats.filter((b) => SYMBOL[b.act] && b.fx !== false).map((b) => ({ b, e: mk("gsym", b.fx || SYMBOL[b.act]) }));
     const talk = (t) => (o.mouth ? o.mouth(t) : 0);
     const avg = (t, half, n) => { let a = 0; for (let i = 0; i < n; i++) a += talk(t - half + (2 * half * i) / (n - 1)); return a / n; };
@@ -340,14 +351,14 @@
     const faceOf = (b) => (b && ACT_FACE[b.act]) || {};
 
     function render(t, ov) {
-      let p, cur, fx;
+      let p, cur, fx, previous;
       if (ov) {
         cur = { t: 0, act: ov.act || "idle", face: ov.face };
         place = { x: ov.x, y: ov.y, s: ov.s };
         p = poseOf(cur, t, place); fx = faceOf(cur);
       } else {
         const A = poseFull(t), L = poseFull(t - 0.07), Hd = poseFull(t - 0.05);
-        p = A.p; cur = A.cur; place = A.pl;
+        p = A.p; cur = A.cur; previous = A.prev; place = A.pl;
         p.lel = L.p.lel; p.rel = L.p.rel;                     // antebraço chega depois (arrasto natural)
         p.tilt = Hd.p.tilt; p.look = Hd.p.look;               // cabeça segue o corpo com atraso
         const f0 = faceOf(A.prev), f1 = faceOf(A.cur); fx = {};
@@ -372,6 +383,19 @@
       const arm = (s, e) => { const ua = p.lean + s, el = [sh[0] + UPPER * Math.sin(ua), sh[1] + UPPER * Math.cos(ua)];
                               const fa = ua + e; return [el, [el[0] + FORE * Math.sin(fa), el[1] + FORE * Math.cos(fa)]]; };
       const [lel, lha] = arm(p.lsh, p.lel), [rel, rha] = arm(p.rsh, p.rel);
+      if (!ov && cur && cur.act === 'reach' && cur.target) {
+        const tg=cur.target(t);
+        if(tg){
+          const tx=(tg[0]-place.x)/(place.s*face), ty=(tg[1]-place.y)/place.s;
+          const dx=tx-sh[0],dy=ty-sh[1],d0=Math.hypot(dx,dy)||1;
+          const d=clamp(d0,Math.abs(UPPER-FORE)+.01,UPPER+FORE-.01),ux=dx/d0,uy=dy/d0;
+          const a=(UPPER*UPPER-FORE*FORE+d*d)/(2*d),h=Math.sqrt(Math.max(0,UPPER*UPPER-a*a));
+          const elbow=[sh[0]+ux*a-uy*h,sh[1]+uy*a+ux*h],handGoal=[sh[0]+ux*d,sh[1]+uy*d];
+          // Fases consecutivas mantêm o contato; reiniciar o blend faria a mão saltar.
+          const w=previous && previous.act==='reach' ? 1 : sm(0,.35,t-cur.t);
+          for(let j=0;j<2;j++){rel[j]=lerp(rel[j],elbow[j],w);rha[j]=lerp(rha[j],handGoal[j],w);}
+        }
+      }
       const ha = p.lean * 0.6 + p.tilt + 0.04 * talkS(t);
       const head = [neck[0] + 22 * Math.sin(ha), neck[1] - 22 * Math.cos(ha) + 1.6 * acc + 1.5 * md.down];
       const f2 = (a) => a[0].toFixed(1) + "," + a[1].toFixed(1);
@@ -416,6 +440,10 @@
       }
       const air = clamp(p.jump / 30, 0, 1);
       P.sh.setAttribute("cx", hip[0] * 0.5); P.sh.setAttribute("cy", 2); P.sh.setAttribute("rx", 26 * (1 - 0.4 * air)); P.sh.setAttribute("ry", 4.5 * (1 - 0.4 * air));
+      if (o.bounds) {
+        const r=g.getBBox(), x1=place.x+Math.min(r.x*place.s*face,(r.x+r.width)*place.s*face), x2=place.x+Math.max(r.x*place.s*face,(r.x+r.width)*place.s*face);
+        place={...place,x:place.x+Math.max(0,o.bounds.left-x1)-Math.max(0,x2-o.bounds.right)};
+      }
       g.setAttribute("transform", "translate(" + place.x.toFixed(1) + "," + place.y.toFixed(1) + ") scale(" + (place.s * face) + "," + place.s + ")");
       const pg = (a) => [place.x + a[0] * place.s * face, place.y + a[1] * place.s];
       hand = [pg(lha), pg(rha)];
@@ -434,6 +462,12 @@
       shows.forEach(({ b, e }) => {
         const t0 = b.t + 0.2, fly = 0.7, until = b.until || b.t + 2.4;
         if (t < t0 || t > until) { e.style.opacity = 0; return; }
+        if (o.showBox) {
+          const box = o.showBox, u = clamp((t - t0) / 0.2, 0, 1);
+          e.style.opacity = u * (1 - clamp((t - (until - 0.2)) / 0.2, 0, 1));
+          e.style.transform = "translate(" + box.x + "px," + (box.y + 16 * (1 - u)) + "px) translate(-50%,-50%)";
+          return;
+        }
         const u = clamp((t - t0) / fly, 0, 1), eu = out3(u), h = hand[1];
         const to = typeof b.to === "function" ? b.to(t) : (b.to || [540, 640]);
         const ctl = [lerp(h[0], to[0], 0.3), Math.min(h[1], to[1]) - 260];
@@ -506,8 +540,8 @@
         // ação logo no começo que exige um ponto (a maçã cai em 2 s): ele já começa lá
         const firstSpot = (S.events || []).find((e) => e.spot && S.page[e.spot]);
         let here = firstSpot && firstSpot.t + O - t0 < 3.2 ? firstSpot.spot : S.start;
-        const tIn = Math.max(0, t0 - 0.35);
-        beats.push({ t: tIn, act: k === 0 && opts.start ? "wave" : "talk", hold: 1.2, place: pg(here), ...(t0 < 0.5 ? { dur: 0.01 } : {}) });
+        const tIn = t0;
+        beats.push({ t: tIn, act: k === 0 && opts.start ? "wave" : "talk", hold: 1.2, place: pg(here), dur: 0.01 });
         if (!(S.events || []).some((e) => e.t + O < t0 + 2.2) && free(t0 + 1.2))
           B(t0 + 1.2, "point", { target: () => S.focusPage, hold: 1.2 });
         (S.events || []).forEach((e) => {
@@ -519,7 +553,7 @@
           }
           if (e.react && free(te + (e.delay || 0))) {
             const nb = { t: te + (e.delay || 0), act: e.react, hold: e.hold || 1.2 };
-            if (e.react === "point") nb.target = () => S.focusPage;
+            if (e.react === "point" || e.react === "reach") nb.target = () => S.focusPage;
             beats.push(nb);
           }
         });
@@ -527,10 +561,10 @@
           const nb = { t: b.t, act: b.act, hold: b.hold, prop: b.prop || undefined, show: b.show || undefined,
                        to: b.to, sound: b.sound || undefined, until: b.show ? Math.min(t1, b.t + 2.6) : undefined };
           if (b.spot && S.page[b.spot]) { nb.place = pg(b.spot); here = b.spot; }
-          if (b.act === "point") nb.target = () => (b.point_to === "show" && b.to) || S.focusPage;
+          if (b.act === "point" || b.act === "reach") nb.target = () => (b.point_to === "show" && b.to) || S.focusPage;
           beats.push(nb);
         });
-        if (!nxt || nxt.kind !== "set") beats.push({ t: t1 - 0.25, act: "talk", hold: 0.1, place: H });   // volta ao canto
+        if (!nxt || nxt.kind !== "set") beats.push({ t: t1, act: "talk", hold: 0.1, place: H, dur: 0.01 });
         return;
       }
       // ênfases: data sai da mão e vira o texto grande; frase de impacto, ele aponta; nome, ele apresenta

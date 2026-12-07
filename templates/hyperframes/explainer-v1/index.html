@@ -30,6 +30,9 @@
     <script src="shared/sets/sets-matematica.js"></script>
     <script src="shared/sets/sets-fisica.js"></script>
     <script src="shared/sets/sets-quimica.js"></script>
+    <script src="shared/sets/sets-brasil-games.js"></script>
+    <script src="shared/sets/sets-motion.js"></script>
+    <script src="shared/sets/sets-elevador.js"></script>
     <link rel="stylesheet" href="shared/look-cinema.css" />
     <style>
       :root {
@@ -154,6 +157,8 @@
                 text-shadow: 0 4px 14px #000, 0 12px 36px rgba(0,0,0,0.65); }
       .say.date .say-in { font-size: 182px; color: var(--accent); }
       .say.name .say-in { font-size: 93px; text-transform: uppercase; }
+      .say.for-diagram { top: 175px; height: 210px; }
+      .say.for-diagram .say-in { font-size: 70px; padding: 12px 18px; border-radius: 16px; background: rgba(8,14,26,0.94); }
       .say.cta { top: 920px; left: 274px; right: 172px; height: 212px; }
       .say.cta .say-in { padding: 18px 27px; border: 3px solid var(--accent); border-radius: 18px;
                         background: rgba(22, 16, 12, 0.96); color: #fff; font-size: 57px; text-shadow: none; }
@@ -243,7 +248,7 @@
         return e;
       }
       function revealWords(ws, at, step) {
-        tl.fromTo(ws, { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: step }, at);
+        tl.fromTo(ws, { opacity: 0, y: 0 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: step }, at);
         ws.filter((w) => w.classList.contains("hl")).forEach((w, i) => {
           tl.to(w, { backgroundSize: "100% 88%", duration: 0.5, ease: "power2.out" }, at + 0.35 + i * 0.1);
         });
@@ -351,7 +356,10 @@
             const next = i + 1 < visibleShots.length ? visibleShots[i + 1].start : t1;
             const transition = i ? Math.min(0.18, (next - start) / 2) : 0;
             const layer = photo(card, shot, start, next, i === 0 ? s.text : "", transition > 0);
-            if (previous) tl.set(previous, { opacity: 0 }, start + transition);
+            if (previous) {
+              tl.set(previous.querySelectorAll('.cap,.credit,.plabel'), {visibility:'hidden'}, start);
+              tl.set(previous, { opacity: 0 }, start + transition);
+            }
             previous = layer;
           });
         } else if (s.kind === "compare") {
@@ -397,6 +405,7 @@
           if (end <= start) return;
           const isCta = say.style === "cta";
           const el = say.el = mk("div", "say " + say.style, isCta ? ctaL : sayL);
+          if (!isCta && (s.kind === 'set' || s.kind === 'geo')) el.classList.add('for-diagram');
           words(mk("div", "say-in", el), say.text);
           say.ta = start;
           say.end = end;
@@ -477,8 +486,9 @@
         const beats = Guide.direct(V, { home: HOME, fmt, start: true, placeScale: 0.5, finalPlace: { x: 540, y: 1500, s: 2.4 },
                                         pointAt: { up: [300, 300], left: [0, 900], right: [760, 760], shot: [675, 675] } });
         const guide = Guide(document.getElementById("guide"), { home: HOME, beats, fxLayer: document.getElementById("gfx"),
-                                                                rest: "talk", ...Guide.speech(V) });
+                                                                bounds: {left:90,right:930}, rest: "talk", ...Guide.speech(V) });
         window.__guideSounds = () => guide.sounds(V.duration);
+        window.__guideHands = () => guide.hand();
         drawGuide = (t) => guide.render(t);
       }
       // Números escritos por extenso podem formar três linhas no mesmo bloco.
@@ -491,7 +501,7 @@
       // cenários desenhados (cena set): montados depois do diretor, com a câmera aplicada também ao boneco
       if (!V.guide) Sets.prepare(V, "vertical");
       const drawSets = Sets.mount(V, "vertical", { tl, layer: document.getElementById("sets"),
-                                            front: document.getElementById("setfronts"), guideEl: document.getElementById("guide") });
+                                            front: document.getElementById("setfronts"), guideEl: document.getElementById("guide"), hand: () => window.__guideHands && window.__guideHands() });
       const guideBody = document.querySelector("#guide > g");
       const calls = V.scenes.flatMap((s) => (s.say || []).filter((x) => x.style === "cta" && x.el));
 
@@ -538,16 +548,25 @@
       }
 
       const clock = { t: 0 };
+      function isolateMessage(t) {
+        V.scenes.forEach((s) => {
+          const on=(s.say||[]).some(x=>x.style!=='cta' && x.ta<=t && t<x.end);
+          s.sceneEl.style.visibility=on && ['kinetic','compare','bullets','title','quote','stat'].includes(s.kind)?'hidden':'';
+        });
+      }
       tl.fromTo(clock, { t: 0 }, { t: V.duration, duration: V.duration, ease: "none",
                                    onUpdate: () => {
+                                     isolateMessage(clock.t);
                                      drawSets(clock.t);
                                      drawFinale(clock.t);
                                      if (drawGuide) { drawGuide(clock.t); placeCaption(clock.t); }
+                                     drawSets.afterGuide(clock.t);
                                    } }, 0);
 
       window.__layoutTimes = (s) => {
         const end = s.start + s.dur;
         const times = [s.start + s.dur * 0.55, end - Math.min(0.3, s.dur / 4)];
+        for(let t=s.start+0.1;t<end;t+=0.25)times.push(t);
         (s.shots || []).forEach((shot) => times.push(shot.start + Math.min(0.4, shot.dur / 2)));
         (s.say || []).filter((x) => x.el).forEach((x) => times.push(x.ta + Math.min(0.4, (x.end - x.ta) / 2)));
         (s.set?.events || []).forEach((e) => times.push(e.t + 0.35));
@@ -574,29 +593,30 @@
             if (opacity <= 0.5) return;
           }
           let rect = el.getBoundingClientRect();
-          if (textOnly && el.namespaceURI !== "http://www.w3.org/2000/svg") {
+          if (textOnly && !el.matches(".w,.fw") && el.namespaceURI !== "http://www.w3.org/2000/svg") {
             const range = document.createRange();
             range.selectNodeContents(el);
             rect = range.getBoundingClientRect();
           }
-          if (rect.width > 2 && rect.height > 2) boxes.push({ name, b: [rect.left, rect.top, rect.right, rect.bottom] });
+          if (rect.width > 2 && rect.height > 2) boxes.push({ name, id: el, b: [rect.left, rect.top, rect.right, rect.bottom] });
         }
         box.querySelectorAll(".cw").forEach((el) => add("legenda", el, false));
-        s.sceneEl.querySelectorAll(".h-xl .w, .h-l .w, .kin .w, .qtext .w, .kicker, .sub, .item > :last-child, .num, .label .w, .qauthor, .col h3, .col p")
+        document.querySelectorAll(".scene .h-xl .w, .scene .h-l .w, .scene .kin .w, .scene .qtext .w, .scene .kicker, .scene .sub, .scene .item > :last-child, .scene .num, .scene .label .w, .scene .qauthor, .scene .col h3, .scene .col p")
           .forEach((el) => add("texto da cena", el));
-        s.sceneEl.querySelectorAll(".cap, .plabel, .credit").forEach((el) => add("texto da foto", el));
+        document.querySelectorAll(".scene .cap, .scene .plabel, .scene .credit").forEach((el) => add("texto da foto", el));
         (s.say || []).forEach((x) => add(x.style === "cta" ? "chamada à ação" : "ênfase", x.el?.querySelector(".say-in")));
         document.querySelectorAll("#sets text, #setfronts text").forEach((el) => add("texto do cenário", el));
         document.querySelectorAll("#finale .fw, #finale .fin-outro").forEach((el) => add("fechamento", el));
         if (selo.el && parseFloat(selo.el.style.opacity) > 0.5) add("selo", selo.el);
-        if (V.guide) add("boneco", document.querySelector("#guide > g"), false);
+        // Cenário que desenha o próprio Palito (ex.: elevador-cabine) estaciona o apresentador abaixo do quadro: não é erro.
+        const gEl = V.guide ? document.querySelector("#guide > g") : null;
+        if (gEl && gEl.getBoundingClientRect().top < 1920) add("boneco", gEl, false);
         document.querySelectorAll("#gfx .gshow, #gfx .gprop, #gfx .gsym").forEach((el) => add("objeto do boneco", el));
         return boxes;
       };
       window.__layoutAllowOverlap = (a, b) => {
         const pair = [a, b];
-        return (pair.includes("boneco") && pair.includes("objeto do boneco")) ||
-               (pair.includes("ênfase") && ["texto da cena", "texto da foto", "texto do cenário"].some((name) => pair.includes(name)));
+        return pair.includes("boneco") && pair.includes("objeto do boneco");
       };
 
       window.__timelines = window.__timelines || {};

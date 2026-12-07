@@ -145,7 +145,7 @@ def _capricho(script, timeline, words) -> tuple[dict, list[dict], list[dict]]:
     maior, onde = max(gaps) if gaps else (0, 0)
     fmt = script.format
     fotos = sum(len(sc.visual.shots) + (1 if sc.visual.kind == "image" else 0) +
-                (len(sc.visual.geo.photos) if sc.visual.kind == "geo" else 0) for sc in script.scenes)
+                (len(sc.visual.geo.photos) + int(bool(sc.visual.geo.card)) if sc.visual.kind == "geo" else 0) for sc in script.scenes)
     dados = sum(1 for sc in script.scenes if sc.visual.kind in ("stat", "chart", "timeline") or
                 (sc.visual.kind == "geo" and (sc.visual.geo.counter or sc.visual.geo.date)) or
                 any(s.style in ("big", "date", "stat") for s in sc.say))
@@ -155,9 +155,10 @@ def _capricho(script, timeline, words) -> tuple[dict, list[dict], list[dict]]:
     avisos, problemas = [], []
     if m["eventos_por_10s"] < META["eventos_por_10s"]:
         avisos.append(f"pouca coisa acontece: {m['eventos_por_10s']} novidades a cada 10 s (meta ≥ {META['eventos_por_10s']})")
-    if maior > META["maior_trecho_parado_s"]:
-        problemas.append({"t": round(onde, 1), "tipo": "trecho parado",
-                          "detalhe": f"{maior:.1f} s sem nada novo na tela (meta ≤ {META['maior_trecho_parado_s']:.0f} s)"})
+    for intervalo, inicio in gaps:
+        if intervalo > META["maior_trecho_parado_s"]:
+            problemas.append({"t": round(inicio, 1), "tipo": "trecho parado",
+                              "detalhe": f"{intervalo:.1f} s sem nada novo na tela (meta ≤ {META['maior_trecho_parado_s']:.0f} s)"})
     if fotos / max(dur / 60, 0.5) < META["fotos_por_minuto"]:
         avisos.append(f"poucas imagens reais: {fotos} (meta ≥ {META['fotos_por_minuto']} por minuto) para pessoas, lugares e eventos")
     if dados < META["dados_min"]:
@@ -211,6 +212,51 @@ def _folha(video: str, ts: list[float], out) -> str | None:
     return out
 
 
+def _review_times(script, timeline, words, problems=(), voice=(), limit=24):
+    """Uma amostra por cena e por destaque crítico; não só abertura/meio/fecho."""
+    from studio.brief import word_cue
+    selected=[]
+    def add(t):
+        if t is not None and all(abs(t-x)>0.08 for x in selected):selected.append(round(t,3))
+    for sc,t in zip(script.scenes,timeline):
+        a,b=t['start_ms'],t['start_ms']+t['dur_ms'];at=(a+b)/2000
+        g=sc.visual.geo if sc.visual.kind=='geo' else None
+        if g and g.guide_show:
+            cue=word_cue(words,a,b,g.guide_at)
+            if cue is not None:at=min(cue+.65,b/1000-.1)
+        elif sc.say:
+            highlight=max(sc.say,key=lambda x:len(x.text))
+            cue=word_cue(words,a,b,highlight.at)
+            if cue is not None:at=min(cue+.45,b/1000-.1)
+        add(at)
+    for p in [*problems,*voice]:
+        if len(selected)>=limit:break
+        add(p.get('t'))
+    duration=(timeline[-1]['start_ms']+timeline[-1]['dur_ms'])/1000
+    for t in (1.2,duration-.2):
+        if len(selected)<limit:add(t)
+    # O auge da ação costuma vir depois do título. Mostre o último mecanismo/carimbo,
+    # antes de gastar os espaços restantes com entradas de cena.
+    for sc,t in zip(script.scenes,timeline):
+        if len(selected)>=limit:break
+        a,b=t['start_ms'],t['start_ms']+t['dur_ms']
+        if sc.visual.kind=='set' and sc.visual.set.events:
+            e=sc.visual.set.events[-1]
+            cue=word_cue(words,a,b,e.at) if e.at else a/1000+e.offset_s
+            if cue is not None:add(min(cue+1.5,b/1000-.1))
+        elif sc.visual.kind=='image' and len(sc.visual.shots)>1:
+            cue=word_cue(words,a,b,sc.visual.shots[-1].at)
+            if cue is not None:add(min(cue+.35,b/1000-.1))
+        elif sc.visual.kind=='geo' and sc.visual.geo.photos:
+            ph=sc.visual.geo.photos[-1]
+            cue=word_cue(words,a,b,ph.at or ph.place)
+            if cue is not None:add(min(cue+.65,b/1000-.1))
+    for sc,t in zip(script.scenes,timeline):
+        if len(selected)>=limit:break
+        if sc.visual.kind=='set':add(t['start_ms']/1000+.12)
+    return sorted(t for t in selected[:limit] if 0<=t<duration)
+
+
 def revisar(slug: str, final: bool = False) -> dict:
     from studio.brief import _narration, load_script
     from studio.broll import _gazetteer
@@ -243,15 +289,11 @@ def revisar(slug: str, final: bool = False) -> dict:
         problemas += [{"t": None, "tipo": "QC", "detalhe": k} for k, ok in (q.get("checks") or {}).items() if not ok]
         problemas += [{"t": None, "tipo": "layout", "detalhe": str(x)[:200]} for x in (q.get("layout_problems") or [])]
 
-    # quadros: os suspeitos com tempo + abertura, ápice e fecho (máx. 10, pequenos)
-    ts = sorted({p["t"] for p in problemas + voz if p.get("t") is not None})
-    ts = [t for t in ts if t < dur][:7]
-    for t in (1.2, round(dur * 0.6, 1), round(dur - 1.5, 1)):
-        if all(abs(t - x) > 1.5 for x in ts):
-            ts.append(t)
-    folha = _folha(str(video), sorted(ts)[:10], project.path("previews", "revisao.png"))
+    ts = _review_times(script,timeline,words,problemas,voz)
+    folha = _folha(str(video), ts, project.path("previews", "revisao.png"))
     res = {"project": slug, "video": project.rel(video), "veredito": "revisar" if problemas else "limpo",
            "problemas": problemas, "conferir_voz": voz, "capricho": dens, "avisos": avisos,
-           "quadros": project.rel(folha) if folha else None}
+           "quadros": project.rel(folha) if folha else None,
+           "cobertura_visual": {"quadros": len(ts), "metodo": "cenas, destaques e transições", "exige_conferencia": True}}
     project.path("previews", "revisao.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return res

@@ -36,7 +36,8 @@ publicação. Não é um enfeite aplicado no fim.
 3. **Leia a persona:** `.\studio canais show <canal>`. Releia antes de cada etapa criativa se a sessão for longa.
    Leia também o caderno do canal: `.\studio canais caderno <canal>`. Ele traz os episódios já feitos, com piadas,
    bordões, cenários e imagens. Não repita piada nem tema; dá para citar um episódio anterior.
-4. **Escreva o roteiro** com `"channel": "<canal>"`.
+4. **Escreva o roteiro** com `"channel": "<canal>"`. Use `direcao-audiovisual` para planejar ações, planos,
+   som e receitas na voz/identidade da persona; registre capacidades ainda ausentes antes do storyboard.
    - Não defina `voice`, `speed`, `look` e `music`: a ficha preenche. Defina só se o usuário pedir algo diferente.
    - O `hold_ms` de cada cena é multiplicado pela pausa da persona (o Pensador respira mais). Defina `hold_ms` só
      quando a cena precisar de um valor exato.

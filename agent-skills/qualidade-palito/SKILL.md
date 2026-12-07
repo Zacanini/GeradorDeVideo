@@ -10,6 +10,11 @@ Ele aprova só os **temas**; prévia, correção e aprovação do final são do 
 
 ## 1. Antes de escrever: o padrão caprichado (metas que o `studio revisar` mede)
 
+Use também `direcao-audiovisual` para transformar cada ideia em ação/composição e registrar lacunas antes
+do storyboard. As metas abaixo são piso técnico, não prova de boa direção: adicionar texto/seta conta
+como evento, mas pode deixar a mesma explicação visual repetida. O usuário aprovou revisão independente
+em 2026-11-27; siga o protocolo `direcao-audiovisual/references/revisao.md`.
+
 | Meta | Como cumprir |
 |---|---|
 | ≥ 2,5 novidades na tela a cada 10 s | `shots` na palavra, `say`, ações do cenário, alfinetes, fotos no mapa, contador |
@@ -35,7 +40,7 @@ manter a viagem desenhada, comece a rota nova onde a anterior terminou. O boneco
 A fila roda `revisar` sozinha depois da prévia (evento `PRONTO <slug> revisar <veredito> (n problema(s))`).
 
 1. **Leia só o JSON** de `previews/revisao.json` (ou o resumo do `fila status`). Texto é barato.
-2. **Abra a folha `previews/revisao.png` uma vez** (até 10 quadros pequenos: suspeitos + abertura, ápice, fecho).
+2. **Abra a folha `previews/revisao.png` uma vez** (até 24 quadros: uma amostra por cena, destaques, últimas fotos e ápices de ações, além da abertura/fecho).
    Não abra o vídeo, o storyboard inteiro nem quadros grandes, salvo um zoom num quadro duvidoso.
 3. Em cada quadro, confira em 1 linha: imagem bate com a fala? texto legível e inteiro? rosto de quem é citado?
    boneco cobre algo? cara do boneco combina com a fala?
@@ -43,13 +48,15 @@ A fila roda `revisar` sozinha depois da prévia (evento `PRONTO <slug> revisar <
    (mais um `shot`, um `say`, um contador); `conferir_voz` com nome próprio que o Whisper erra é falso alarme comum.
 5. Reenfileire (`studio fila add <slug>`; a voz das cenas que não mudaram fica em cache). Máximo **3 rodadas**. Na
    3ª ainda com problema: marque o vídeo como "precisa do usuário" no `CHECKPOINT.md` e siga para o próximo.
-6. **Veredito `limpo` + folha conferida = aprovado pelo agente.** Enfileire o final:
+6. **Veredito `limpo` + conferência visual + revisão independente do escopo = aprovado pelo agente.** O revisor avalia demonstração, composição, atuação e legibilidade, além do técnico. Registre a cobertura; sem escuta/movimento, esses aspectos ficam não verificados. Revisão só do plano não aprova a prévia. Se a imagem mostrar corte, sobreposição ou incoerência que o JSON não pegou, retenha a aprovação e corrija. Enfileire o final:
    `studio fila add <slug> --etapas final,revisar,pacote,leve`. Mande ao usuário a cópia leve e a capa, avisando
    que já passou na qualidade. Ele só publica.
 
 Registre em `plan/revisao-visual.md` uma linha por rodada (o que achou, o que mudou). Não copie o relatório inteiro.
 
 ## 3. O que o revisor automático NÃO pega (olhe na folha)
+- O resultado é amostragem, não inspeção de todos os frames. Confira o ápice dos mecanismos e as transições críticas; um quadro ampliado dirigido resolve dúvidas sem abrir o vídeo inteiro.
+- Verifique o recorte efetivo: uma imagem do assunto certo pode esconder justamente a ação citada. Quadros, cartões, marcadores e símbolos precisam terminar com sua cena; texto não pode sair pelas bordas durante o gesto ou a animação.
 - imagem do assunto errado (pessoa, época ou lugar trocados);
 - ritmo da piada e graça; voz "esquisita" que a transcrição entende (só o usuário ouve isso).
 
@@ -63,6 +70,13 @@ Registre em `plan/revisao-visual.md` uma linha por rodada (o que achou, o que mu
 - **Mapa no mar aberto sai preto** em zoom alto: enquadre uma costa (`look` com um lugar em terra, `span_km` ~1500).
 - **Mapa: alfinete só com o nome dito na cena** (o Whisper erra nomes estrangeiros; prefira foto com `at` numa
   palavra comum). Cena final do mapa com foto, país pintado e aceno, para não ficar parada.
+- **Mapa: a borda nunca pode aparecer vazia (exigência do usuário, 2026-11-30).** O `map-v1` agora trava a câmera:
+  zoom e centro são limitados pelo que o mapa cobre, já contando a rotação, a perspectiva (`tilt`) e o tremor, então um
+  `span_km` grande demais é ENCOLHIDO sozinho (a vista pode ficar menor que o pedido, cortando um lugar de `look`).
+  O storyboard acusa `fora do quadro: borda do mapa vazia` se algo escapar. Quando `look`/`pins` ficarem cortados,
+  reduza o `tilt` (a perspectiva abre mais mapa) ou a distância entre os lugares; nunca peça `span_km` maior que a
+  região do roteiro (`region`) e abra a `region` quando a cena precisar de mais entorno. Confira a borda nos quadros
+  da folha (`revisao.png`), principalmente nas cenas com `tilt` ≥ 30 e nas viradas de câmera.
 - **Fila:** `fila add` enquanto o MESMO projeto ainda está rodando (etapa `leve`) é perdido; espere o `FIM`.
 - Mapas direto ao final levam ~6 min cada; prévia vertical ~4 min.
 

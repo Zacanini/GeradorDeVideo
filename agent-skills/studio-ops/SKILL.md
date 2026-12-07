@@ -18,6 +18,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio study <slug>` | Estuda o estilo de um vídeo de referência (baixe com `fetch --rights test-only`; transcreva antes para ter a fala): cortes/min, duração dos planos, paleta, ritmo da fala; grades de quadros em `previews/study_NN.png` | ~10 min para 20 min de vídeo (decodificação) |
 | `.\studio sets` / `sets gallery [--names a,b]` | Catálogo dos cenários desenhados (ações, pontos do boneco) / renderiza a galeria de conferência (`library/sets-gallery/galeria.mp4` + `galeria.png`) | instantâneo / ~10 min os 30 |
 | `.\studio sync <slug>` | Sincronia fala × visual: frase por frase o que entra na tela, alertas de repetição, rotas e gatilhos → `plan/sync.md`; também sai no storyboard | segundos |
+| `.\studio direcao <slug> [--plano caminho.json]` | Valida `plan/direction.json` contra o roteiro: cenas, receitas, ms inteiros, âncoras e lacunas declaradas. Somente leitura; não aprova imagem/áudio nem altera fila | segundos |
 | `.\studio broll <slug>` | Planejador de B-roll: lugares (com lat/lon, propõe mapa `geo`), datas, números e pessoas da narração → `plan/broll.json` + pendências por cena | segundos |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
@@ -50,6 +51,10 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio status <slug>` | Etapas concluídas, tempos, RAM | instantâneo |
 | `.\studio render-smoke` | Render de teste 10 s 1080×1920 + validação | ~40 s |
 | `.\studio schemas` | Exporta JSON Schemas para `contracts/` | instantâneo |
+| `.\studio motion list` | Seis receitas executáveis e ações/parâmetros do catálogo | instantâneo |
+| `.\studio repertorio [--receita ...] [--consulta ...] [--id set:pendulo]` | Consulta editorial ao mesmo catálogo de cenários antigos e novos; ficha/limites/exemplo | instantâneo |
+| `.\studio motion demo --format vertical --render` | Galeria técnica 42 s, isolada; também `wide`; sem nova voz | medir no manifesto, cache por conteúdo |
+| `.\studio motion compare --render` | Trecho Encontro das Águas, mesma voz, componentes antes/depois | medir no manifesto; não altera o final |
 
 Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir um comando sem mudanças
 é instantâneo; use `--force` só quando quiser refazer de propósito.
@@ -527,7 +532,9 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
 
 ## Fila de produção (decisão do usuário, 2026-11-24)
 Para produzir vários vídeos, não espere cada render: escreva o roteiro, enfileire e já comece o próximo.
-Sem subagentes (nem fork nem do zero): o agente principal escreve e acompanha.
+Atualização do usuário (2026-11-27): o agente principal escreve e acompanha, usando skills por função;
+um agente independente faz a revisão delimitada (skill `direcao-audiovisual`, referência `revisao.md`).
+Essa revisão substitui a antiga proibição de qualquer subagente; não criar equipe paralela permanente.
 1. Roteiro pronto e `studio canais check` limpo → `.\studio fila add <slug>` (voz, storyboard, prévia leve,
    `revisar`, cópia leve para o celular). O ciclo de correção e aprovação está na skill `qualidade-palito`.
 2. Se o trabalhador não está rodando (`fila status`), inicie UM em segundo plano: `.\studio fila run`. Ele sai
