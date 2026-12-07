@@ -182,5 +182,200 @@
   ],
   "cta": "Testa aí com a tampa de uma caneta. Esse foi mais um vídeo do Universo Palito! Qual tecnologia eu desmonto agora? Comenta aqui!",
   "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-gta-animacoes",
+  "titulo": "O trabalho escondido nos personagens de GTA VI",
+  "gancho": "Quanto trabalho cabe num personagem que você ignora?",
+  "piadas": [
+   "Eu fui investigar o personagem parado. Descobri que o personagem parado era eu, admirando a calçada."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "rotinas-jogo",
+   "detetive"
+  ],
+  "imagens": [
+   "Atividades na praia · imagem oficial",
+   "Atividades de ambiente · imagem oficial",
+   "Ocupação do ambiente · imagem oficial",
+   "Personagens de ambiente · imagem oficial",
+   "Rua movimentada · imagem oficial",
+   "Paisagem costeira · imagem oficial"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você costuma parar para observar os personagens?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "tecnologia-gta-leonida",
+  "titulo": "GTA VI vai além de Vice City: conheça Leonida",
+  "gancho": "GTA VI vai muito além de Vice City?",
+  "piadas": [
+   "Eu ia fazer só um passeio pelo quarteirão. Agora meu roteiro de férias virou um mapa inteiro."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "regioes-jogo"
+  ],
+  "imagens": [
+   "Vice City",
+   "Além da cidade",
+   "Vice City à noite",
+   "Leonida Keys",
+   "Ilhas e caminhos sobre a água",
+   "Grassrivers",
+   "Grassrivers · fauna e vegetação",
+   "Port Gellhorn",
+   "Vida na estrada",
+   "Ambrosia",
+   "Indústria e motociclistas",
+   "Mount Kalaga · vida selvagem",
+   "Mount Kalaga · caminhos",
+   "Mount Kalaga"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual região você quer explorar primeiro?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "tecnologia-gta-clima",
+  "titulo": "Quando o clima de GTA VI parou de mudar",
+  "gancho": "O clima de GTA VI travou de verdade?",
+  "piadas": [
+   "Atualização aplicada. Agora falta corrigir o meu costume de olhar a previsão e sair sem guarda-chuva."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "clima-jogo"
+  ],
+  "imagens": [
+   "Imagem oficial · Vice City",
+   "Imagem oficial · Grassrivers",
+   "Imagem oficial · Leonida Keys",
+   "Imagem oficial · Ambrosia"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual bug mais estranho você já encontrou num jogo?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "tecnologia-gta-policia",
+  "titulo": "Como a polícia de GTA VI decide perseguir você?",
+  "gancho": "Quem decide como a polícia persegue você em GTA VI?",
+  "piadas": [
+   "Eu pensei em fugir a pé. Minha barra de fôlego já abriu uma negociação."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "perseguicao-jogo"
+  ],
+  "imagens": [
+   "Imagem oficial · abordagem policial",
+   "Imagem oficial · perseguição",
+   "GTA VI · perseguição"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual manobra você quer ver explicada: bloqueio ou cerco?",
+  "data": "2026-11-27"
+ },
+ {
+  "slug": "tecnologia-gta-veiculos",
+  "titulo": "O que mudou na física dos veículos de GTA VI?",
+  "gancho": "Por que um carro, uma moto e um avião precisam de físicas diferentes?",
+  "piadas": [
+   "Eu pedi um carro melhor. Ganhei um laboratório com volante. Agora só falta melhorar o motorista."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "oficina-jogo",
+   "aviao-jogo"
+  ],
+  "imagens": [
+   "Corrida real · imagem ilustrativa",
+   "Trabalho nos boxes · ilustração",
+   "GTA VI · fora do asfalto",
+   "GTA VI · duas rodas"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você quer testar primeiro carro, moto ou avião?",
+  "data": "2026-11-27"
+ },
+ {
+  "slug": "tecnologia-pix-ted",
+  "titulo": "Por que o Pix cai na hora e a TED não?",
+  "gancho": "Atualização disponível: por que o Pix cai em segundos, até de madrugada, e a TED espera o banco abrir?",
+  "piadas": [
+   "Agora tenta uma TED no sábado. Ela só chega na segunda. Até o dinheiro tira folga!",
+   "Só que rapidez cobra um preço. Pix enviado não tem botão de desfazer. Eu testei. Não tem."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "cidade-moderna",
+   "motion-fluxo",
+   "relogio",
+   "fabrica",
+   "planeta-terra",
+   "biblioteca",
+   "estrada-tempo",
+   "laboratorio",
+   "palco"
+  ],
+  "imagens": [
+   "Pix × TED",
+   "Banco Central",
+   "DOC e cheques"
+  ],
+  "cta": "Agora já dá pra entender por que o Pix não espera o banco abrir. Esse foi mais um vídeo do Universo Palito! Você ainda usa TED, ou já é time Pix?",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "tecnologia-celular-apollo",
+  "titulo": "Seu celular é quantas vezes mais potente que o computador da Apollo 11?",
+  "gancho": "Atualização disponível: seu celular é quantas vezes mais potente que o computador da Apollo onze?",
+  "piadas": [
+   "Com vários núcleos, as estimativas passam de cem mil vezes. O celular ganha de lavada."
+  ],
+  "bordoes": [
+   "abertura",
+   "revelacao",
+   "fechamento"
+  ],
+  "cenarios": [
+   "motion-acervo",
+   "fabrica",
+   "cidade-moderna",
+   "palco"
+  ],
+  "imagens": [
+   "Apollo: 4 KB",
+   "Controle da missão"
+  ],
+  "cta": "Download concluído. Te vejo na próxima versão! Esse foi mais um vídeo do Universo Palito! Você levaria o celular ou o computador da Apollo para a Lua?",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "tecnologia-senha-123456",
+  "titulo": "Quanto tempo leva para quebrar a senha 123456?",
+  "gancho": "Sua senha um dois três quatro cinco seis aguenta quanto tempo contra um computador? Spoiler: menos que um piscar de olhos.",
+  "piadas": [
+   "Aí eu pensei em turbinar a minha, indo até o nove. Pera aí. Essa é a segunda da lista."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "detetive",
+   "relogio",
+   "fabrica",
+   "formula",
+   "grafico",
+   "balanca",
+   "palco"
+  ],
+  "imagens": [
+   "Palavras sorteadas",
+   "Gerenciador de senhas"
+  ],
+  "cta": "Troca a sua hoje, combinado? Esse foi mais um vídeo do Universo Palito! Qual tecnologia eu desmonto agora?",
+  "data": "2026-12-01"
  }
 ]

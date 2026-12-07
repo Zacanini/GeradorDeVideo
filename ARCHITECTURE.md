@@ -79,6 +79,9 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 060 | Ciências exatas como cenários `set` com `params` (branch `feat/ciencias`) | Matemática, física e química reaproveitam o motor de cenários (camadas, câmera, boneco que atua, ações por palavra, sons, sync) em vez de um formato novo: 16 cenários (`sets-matematica.js`, `sets-fisica.js`, `sets-quimica.js`) configurados por `set.params` validados contra o catálogo. Fórmulas com KaTeX 0.16.22 vendorizado (`shared/vendor/katex`, MIT, 596 KB, offline) dentro de `foreignObject` (mesma câmera do mundo); `\\cl{nome}{...}` marca termos para destacar/riscar. Gráficos com leitor de expressões próprio (sem `eval`). Simulações analíticas e determinísticas: rótulos calculados (alcance, altura, período, aceleração, velocidades após colisão, I = V/R, balanço de átomos). Tabela periódica com 118 elementos em PT. Skill `professor` orienta o roteiro. |
 | 061 | Universo Palito: canal e persona em todo vídeo do zero | O vídeo do zero declara `channel` (ciencia, historia, filosofia, tecnologia, curiosidades). A personalidade fica em texto aprovado pelo usuário (`universo-palito/biblias.md`, lido pelo agente) e a parte mecânica numa ficha por canal (`universo-palito/canais/<canal>.json`, lida por `studio/channels.py`): voz, velocidade, pausa, look, trilha, acessórios, cor, energia, cenários, bordões, CTA e publicação. `load_script` aplica os padrões só onde o roteiro não definiu (campos explícitos vencem; projetos sem canal seguem iguais). A persona chega ao boneco por `speech_data` → `Guide.speech`, que vale para os 4 formatos; `guide.js` desenha os acessórios (cabeça, corpo e mão) e multiplica a energia dos gestos. Dados fora das skills, para valer igual em qualquer agente ou modelo; uma skill `universo-palito` orienta o uso. Cortes e polish não usam canal. Próximas fases: checagem do roteiro contra a bíblia, caderno de continuidade, thumbnails, crossover e publicação. |
 | 062 | Universo Palito, Fase 2: conferência, caderno, capa e textos | O editorial de publicação (título, resumo, texto da capa) é do agente, em `publicacao` no roteiro; `studio/pacote.py` só monta e valida. A capa é uma página HTML com `guide.js` (o mesmo boneco e a mesma persona do vídeo), fotografada pelo Chrome headless da imagem: dispensa ferramenta de design e fica idêntica ao vídeo. Textos por rede com limites checados, créditos lidos de `output/creditos.txt` e aviso de voz sintética. O caderno de continuidade (`universo-palito/continuidade/<canal>.json`, versionado) é gravado pelo `pacote` quando há final e lido pela conferência (`channels.check`) para não repetir piada ou título. A conferência é mecânica e aparece no storyboard; não bloqueia. Nada é postado (regra 5). |
+| 063 | Modelos didáticos para Brasil e jogos (`sets-brasil-games.js`, 2026-11-25) | Nove cenários cartoon usam tempo absoluto e funções puras por quadro: confluência, dunas/lagoas, Plano Piloto, física veicular, avião, perseguição, rotinas, clima e guia de regiões. Registrados no catálogo comum e carregados em vertical/wide. As reconstituições e o guia esquemático são identificados; imagens oficiais do jogo e documentos históricos permanecem mídia de fonte, com `.license.json`. A validação de catálogo passou em seis testes; a revisão dos quadros integra o fluxo de cada episódio. |
+| 064 | Zoom local opcional nos mapas (2026-11-26) | `map_max_zoom` mantém o limite anterior de 1,6 por padrão e permite ampliar a base em episódios que alternam travessias continentais e cidades próximas. O limite chega ao `map-v1` pelos dados da composição; os cinco mapas do lote 4 usam 12. Evita que um `span_km` local seja silenciosamente limitado a centenas de quilômetros. O satélite pode ficar mais suave nessa aproximação; rótulos, fotos e rotas seguem vetoriais. Testes de serialização e sincronização da composição passaram para os dois limites; enquadramento deve ser conferido nas prévias. |
+| 065 | Cabine de elevador em queda (`sets-elevador.js`, 2026-11-30) | Cenário `elevador-cabine` para vídeos de física: quatro estados como funções puras do tempo (descida, queda livre com flutuação, pulo contra o teto, parada brusca) controlados por cinco ações do catálogo comum (`descer`, `soltar`, `vetor`, `pular`, `parada`). O Palito é desenhado pela própria cena (rig de IK de dois ossos, mesmo traço do apresentador) e o apresentador do roteiro fica estacionado fora de quadro (`spots.frente` em y=1800). `sets.py` valida ordem, repetição e folgas mínimas entre estados antes do render; o quadro expõe `data-*` para teste. Modelo ilustrativo e normalizado (rótulo km/h não é medição). Ficha `familias/elevador-queda.md`; testes em `tests/test_elevador.py` e `tests/test_repertorio.py`. |
 | 008 | Laya adiada para Fase 4 | Requer torch + modelo 0.8B por padrão, PT-BR ~0.50 em benchmark próprio do projeto, não reduz tokens por si. Só entra após benchmark com golden set. |
 | 009 | Versões fixadas e atualização deliberada | HyperFrames é pré-1.0 com releases quase diárias. |
 | 010 | `AGENTS.md` como fonte única; `CLAUDE.md` importa | Evita divergência entre Codex e Claude Code. |
@@ -87,6 +90,37 @@ Fluxo: agente → `.\studio <cmd>` → container → arquivos JSON/MP4 em `proje
 | 014 | Loudness medido com `ebur128` (não `loudnorm`) | Medição pura é ~várias vezes mais rápida; `loudnorm` fica para a normalização no render. |
 | 015 | Proxy nunca amplia (altura ≤ 540 e ≤ original) | Original de 360p virava 540p à toa (176 s). |
 | 011 | Wrappers `.cmd` no host (`.\studio`, `scripts\test.cmd`) + `studio doctor` no container | Host só precisa de Docker. `.cmd` roda em PowerShell sem depender da ExecutionPolicy. |
+
+## Direção audiovisual e receitas (2026-11-27)
+
+`agent-skills/direcao-audiovisual` contém o método, seis receitas editoriais, inventário de suporte e fontes.
+`plan/direction.json` é um contrato de planejamento complementar ao roteiro, validado por `studio direcao`
+(`src/studio/direction.py`): cenas/ordem, receitas, âncoras textuais e intervalos previstos em ms inteiros.
+O comando é somente leitura e não altera `script.json`, fila, cache ou render. Não registra receitas como
+novos tipos de cena. Estrutura válida, lacunas técnicas e aprovação visual são resultados separados;
+limitações declaradas ou intervalos sem plano impedem prontidão. Áudio real/layout continuam pendentes.
+Skills por função orientam o agente principal; revisão independente de escopo limitado complementa o QC.
+Parte 2: seis cenários `motion-*` em `shared/sets/sets-motion.js`, sem segundo renderer ou dependência nova.
+`src/studio/motion.py` valida parâmetros tipados/ações e fornece `studio motion list|demo|compare`.
+`SetEvent.offset_ms` é o tempo local inteiro; âncoras são resolvidas da voz. `SetCameraMove` move mundo e
+personagem juntos, mantendo cabeçalho sobreposto fora da câmera. `Guide.reach` usa IK do braço direito;
+`afterGuide` posiciona o objeto com a mão do mesmo frame. Estados puros por tempo permitem seek fora de ordem.
+Galerias isoladas em `.data/auditorias/motion-parte2`, temporários em `/scratch/motion`, cache por conteúdo
+e hashes do código/mídia/origem. Evidência inclui MP4, quadros do MP4, tempos e testes de geometria/seek.
+Os componentes não incluem atlas/globo, física geral, morph arbitrário ou composição `map` com `set`.
+
+Correção de cobertura (2026-11-28): as etapas 1/2 foram reabertas. `studio repertorio`
+(`src/studio/repertorio.py`) consulta a fonte `sets.catalog()` para antigos e novos, acrescentando relações
+editoriais e exemplos derivados dos demos existentes, sem outro registro de ações. `broll` expõe essas
+relações e `direcao` informa os recursos do roteiro real. Associações preliminares e testes de montagem
+não representam aprovação artística de todo o acervo. Módulos fora de `set` mantêm auditoria pendente.
+
+Continuidade dessa evolução: `PLANO_EVOLUCAO_AUDIOVISUAL.md` define objetivo/escopo/critérios;
+`EVOLUCAO_AUDIOVISUAL.json` registra cobertura por ID, provas e próximo bloco. `studio evolucao status`
+verifica inventário/fontes e pendências; `--verificar-fechamento` retorna erro enquanto faltam critérios
+de E1/E2. Inicialização preserva estado existente. O controle também verifica variantes, arquivos reais
+vendorizados, entregáveis transversais e ordem de E3/E4/E5. É rastreio estrutural, não avaliação artística
+automática, e não cria outro registro executável de componentes.
 
 ## Versões fixadas
 

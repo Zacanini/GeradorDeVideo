@@ -167,5 +167,67 @@
   ],
   "cta": "Testa aí na sua turma ou no trabalho. Esse foi mais um vídeo do Universo Palito! Deu aniversário repetido aí? Comenta aqui!",
   "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-elevador-queda",
+  "titulo": "Se você pular num elevador em queda livre, sobrevive?",
+  "gancho": "O cabo do elevador arrebentou. Faltam dez andares até o chão. Se você pular no último segundo, sobrevive?",
+  "piadas": [
+   "E sem janela, ninguém vê o chão chegando. Na simulação, eu pulei cedo demais. Bati a cabeça no teto. O que machuca não é a queda. É a parada brusca lá no fundo."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "balanca",
+   "elevador-cabine",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Pulo de ~70 cm"
+  ],
+  "cta": "Testado e comprovado: quem te salva é o freio, não o pulo. Esse foi mais um vídeo do Universo Palito! E você, ia tentar pular? Comenta aqui!",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "ciencia-buraco-terra",
+  "titulo": "E se você cavasse um buraco que atravessa a Terra?",
+  "gancho": "Você cava um buraco reto que atravessa a Terra inteira e pula dentro. Quanto tempo até sair do outro lado?",
+  "piadas": [
+   "Hipótese! Eu caio até o centro... e fico preso lá, flutuando no meio da Terra. Por via das dúvidas, levei um lanche."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "pendulo",
+   "grafico",
+   "formula",
+   "laboratorio"
+  ],
+  "imagens": [],
+  "cta": "No mundo perfeito, quarenta e dois minutos. Na Terra real, só um sonho. Esse foi mais um vídeo do Universo Palito! Você pularia nesse buraco? Comenta aqui!",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "ciencia-peso-nuvem",
+  "titulo": "Quanto pesa uma nuvem?",
+  "gancho": "Essa nuvem branquinha parece leve como algodão. Mas quanto ela pesa de verdade?",
+  "piadas": [
+   "Hipótese! Uma nuvem pesa menos que um travesseiro. Afinal, ela flutua.",
+   "É como descer uma escada rolante que sobe. Você anda, anda... e continua no mesmo lugar."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "balanca",
+   "estados",
+   "formula",
+   "tempestade"
+  ],
+  "imagens": [
+   "Cúmulo ≈ 1 km de lado",
+   "Clipe ≈ 1 grama",
+   "Feita de gotinhas",
+   "Fio de cabelo ≈ 0,08 mm",
+   "Ar quente sobe"
+  ],
+  "cta": "Então, da próxima vez que olhar um cúmulo, lembra dos cem elefantes lá em cima. Esse foi mais um vídeo do Universo Palito! Quanto pesa uma nuvem de tempestade? Comenta a sua hipótese!",
+  "data": "2026-12-01"
  }
 ]

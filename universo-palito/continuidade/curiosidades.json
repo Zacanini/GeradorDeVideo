@@ -167,5 +167,162 @@
   ],
   "cta": "Caso encerrado. Mas tem outro mistério me esperando. Esse foi mais um vídeo do Universo Palito! Qual é o próximo caso? Manda nos comentários!",
   "data": "2026-11-25"
+ },
+ {
+  "slug": "curiosidades-encontro-aguas",
+  "titulo": "Por que esses rios correm lado a lado?",
+  "gancho": "Quem desenhou essa linha entre os rios?",
+  "piadas": [
+   "Parece uma parede invisível. Eu trouxe uma lupa. Não encontrei nem parede, nem pedreiro."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "detetive",
+   "confluencia-rio"
+  ],
+  "imagens": [
+   "Não é para sempre",
+   "Mistura ao longo do percurso"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual fenômeno brasileiro você quer ver de perto?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "curiosidades-fronteira-franca",
+  "titulo": "Como o Brasil faz fronteira com a França?",
+  "gancho": "O Brasil faz fronteira com a França?",
+  "piadas": [
+   "Fui procurar a fronteira do Brasil com a França. Abri o mapa da Europa. Comecei muito longe.",
+   "Então alguém arrastou a Europa até a Amazônia? Meu caderninho pede uma hipótese melhor."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "detetive"
+  ],
+  "imagens": [
+   "França?",
+   "Aqui no Brasil!",
+   "Amapá · fronteira",
+   "Rio Oiapoque",
+   "Ponte sobre o Oiapoque",
+   "Em funcionamento: 2017",
+   "Oiapoque",
+   "Vizinhança amazônica",
+   "Uma fronteira no rio",
+   "Uma ponte entre vizinhos"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual vizinho do Brasil você quer investigar agora?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "curiosidades-lencois",
+  "titulo": "Quem enche as lagoas dos Lençóis Maranhenses?",
+  "gancho": "Quem enche essas lagoas no meio das dunas?",
+  "piadas": [
+   "Areia até perder de vista. Subi uma duna... e achei uma lagoa. Quem esqueceu de avisar que aqui tinha água?",
+   "O melhor jeito de entender a lagoa é imaginar o mesmo lugar em duas estações. O postal também tem calendário."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "detetive",
+   "dunas-lagoas"
+  ],
+  "imagens": [
+   "Areia por todo lado",
+   "De onde veio a água?",
+   "O postal muda",
+   "Acompanhe as estações"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você iria na época das lagoas cheias?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "curiosidades-brasilia-aviao",
+  "titulo": "Brasília foi desenhada para parecer um avião?",
+  "gancho": "Brasília nasceu do desenho de um avião?",
+  "piadas": [
+   "Minha primeira teoria era um aeroporto gigante. Eu já estava procurando o portão de embarque no Congresso."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "urbanismo-piloto"
+  ],
+  "imagens": [
+   "Lucio Costa",
+   "Cadê o embarque?",
+   "Era outra pista",
+   "Urbanismo · traçado da cidade",
+   "Arquitetura · edifícios"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você via um avião ou outra coisa?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "curiosidades-caburai",
+  "titulo": "O Brasil continua depois do Oiapoque?",
+  "gancho": "O Brasil continua depois do Oiapoque?",
+  "piadas": [
+   "Primeira suspeita: o mapa foi esticado. Eu ia culpar a impressora. A impressora foi inocentada.",
+   "A expressão ficou na memória popular. Só que uma frase famosa não muda a posição de um lugar."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "detetive",
+   "quadro-negro"
+  ],
+  "imagens": [
+   "Do Oiapoque…",
+   "…até onde vai Roraima?"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você já conhecia o Caburaí?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "curiosidades-fronteira-10-paises",
+  "titulo": "O Brasil faz fronteira com 10 vizinhos: quais 2 países ficaram de fora?",
+  "gancho": "Caso aberto: o Brasil faz fronteira com dez vizinhos na América do Sul. Mas dois países do continente ficaram de fora. Quais?",
+  "piadas": [
+   "Meu primeiro palpite: os dois que faltam estão no Caribe. Caso resolvido! Não, espera. O Caribe nem é América do Sul."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual vizinho do Brasil você já visitou? Manda nos comentários!",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "curiosidades-brasil-sem-terremoto",
+  "titulo": "Por que o Brasil não tem terremoto forte nem furacão?",
+  "gancho": "Caso aberto: o Brasil quase nunca tem terremoto forte. E furacão? Só um registrado desde que existem satélites.",
+  "piadas": [
+   "Minha primeira teoria: o Brasil nasceu com sorte. Anotei no caderninho. Mas sorte não deixa pista."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "detetive",
+   "tempestade"
+  ],
+  "imagens": [
+   "Terremoto?",
+   "Furacão?",
+   "Placas tectônicas",
+   "Placa Sul-Americana",
+   "Uma placa mergulha",
+   "Valdívia, Chile, 1960",
+   "João Câmara (RN)",
+   "João Câmara, 1986"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você já sentiu a terra tremer aqui no Brasil?",
+  "data": "2026-12-01"
  }
 ]

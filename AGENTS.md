@@ -17,6 +17,13 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
 - Se mudou o ponto de retomada, atualize o `CHECKPOINT.md`.
 - Memórias privadas de um harness (ex.: `~/.claude/.../memory`) não valem como fonte: o que importa vai para o
   `MEMORY.md`.
+- **Ao retomar a evolução audiovisual:** ler `PLANO_EVOLUCAO_AUDIOVISUAL.md` e executar
+  `studio evolucao status`. Preservar o objetivo `evolucao-audiovisual-2026-11`, as decisões e as evidências
+  anteriores; continuar pelo próximo bloco registrado. Perguntas/correções orientam esse trabalho, salvo
+  substituição/cancelamento explícitos. Não reinicializar a matriz para contornar pendências.
+- **Fechamento dessa recuperação:** não declarar o conjunto das etapas 1/2 recuperado nem iniciar a etapa 3 sem
+  `studio evolucao status --verificar-fechamento` com sucesso e revisão independente da cobertura inteira.
+  Atualizar estado/provas após cada bloco; testes de montagem ou amostras isoladas não aprovam o conjunto.
 
 ## Como executar
 - Host é Windows (PowerShell). Sempre via o wrapper na raiz: `.\studio <comando>`
@@ -56,13 +63,22 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
 11. Não renderizar vídeos sem pedido do usuário. **Modo autônomo (usuário, 2026-11-24):** o usuário aprova os TEMAS;
     prévia, revisão (`studio revisar` + skill [qualidade-palito](agent-skills/qualidade-palito/SKILL.md)), correção e
     aprovação do final ficam com o agente, que usa a fila (`studio fila`). Publicar continua só com o ok dele. Fluxo:
+    - o roteiro do processo inteiro, do tema ao pacote, está na skill [producao-video](agent-skills/producao-video/SKILL.md);
     - canal definido (`studio brief --canal`) e persona lida com `studio canais show <canal>`;
+    - direção com a skill [direcao-audiovisual](agent-skills/direcao-audiovisual/SKILL.md): receitas, ações observáveis,
+      composição, som e lacunas do motor em `plan/direction.json`; `studio direcao <slug>` valida o plano,
+      sem renderizar ou aprovar estética. É complemento editorial, não substituto do roteiro/plano de edição;
+      consultar `studio repertorio` antes de selecionar/criar cenas: antigos e novos usam a mesma fonte;
+      comparar ações reais e limites dos candidatos. `motion list` mostra exemplos, não todo o acervo;
     - roteiro em batidas (uma ideia por frase, um visual por ideia), na voz da persona do canal;
     - para shorts sociais, use [engajamento-shorts](agent-skills/engajamento-shorts/SKILL.md) para planejar e revisar o gancho, a entrega da promessa e a chamada à ação;
     - `narrate` → storyboard, com `layout_problems` vazio e `safe_zones.ok` no vertical;
     - `studio broll` para planejar cobertura e `studio sync` sem alertas. Confira com o storyboard se o assunto das
       imagens corresponde à fala. Reenquadramento ou gesto decorativo não substitui um visual de outra ideia;
     - use [revisao-visual](agent-skills/revisao-visual/SKILL.md) para comparar os quadros com a fala na lapidação e revisar a prévia antes de entregá-la;
+    - **skills + revisão independente (usuário, 2026-11-27):** o agente principal dirige/produz com skills por função;
+      um agente independente revisa o escopo entregue conforme `direcao-audiovisual/references/revisao.md`.
+      Sem equipe paralela permanente. Revisão de plano não aprova imagem/áudio ainda não examinados;
     - `produce --preview`;
     - final quando o `studio revisar` sai limpo e o agente confere a folha de quadros (modo autônomo); sem
       veredito limpo em 3 rodadas, o vídeo espera o usuário;

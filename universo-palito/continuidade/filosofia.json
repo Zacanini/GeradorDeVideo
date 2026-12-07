@@ -165,5 +165,30 @@
   ],
   "cta": "Pensa comigo: qual é a sua pedra? Esse foi mais um vídeo do Universo Palito! Você consegue imaginar Sísifo feliz? Me conta nos comentários.",
   "data": "2026-11-25"
+ },
+ {
+  "slug": "filosofia-maquina-experiencias",
+  "titulo": "A máquina de experiências: você entraria?",
+  "gancho": "Pensa comigo. Uma máquina te dá a vida perfeita, e você nunca vai saber que é falsa. Você entraria?",
+  "piadas": [
+   "E eu? Fico aqui fora. Pelo menos... acho que é fora. Esse foi mais um vídeo do Universo Palito! Você entraria na máquina? Me conta nos comentários."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "biblioteca",
+   "balanca",
+   "quadro-negro",
+   "palco",
+   "mente",
+   "parlamento",
+   "acampamento"
+  ],
+  "imagens": [
+   "Robert Nozick"
+  ],
+  "cta": "E eu? Fico aqui fora. Pelo menos... acho que é fora. Esse foi mais um vídeo do Universo Palito! Você entraria na máquina? Me conta nos comentários.",
+  "data": "2026-12-01"
  }
 ]

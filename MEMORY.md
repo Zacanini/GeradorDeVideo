@@ -35,6 +35,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   e espere o ok; depois vendorize no repo. Nada de HeyGen, logins, APIs pagas.
   - **Autorizado em 2026-11-23:** download das 11 imagens do Wikimedia Commons listadas em `projects/brasil-em-dois-minutos/plan/picks.json`, para o B-roll do short sobre a história do Brasil.
   - **Autorizado em 2026-11-24:** download das dez imagens do Wikimedia Commons listadas em `projects/roma-engenharia-da-agua/plan/acervo-lapidacao-serie.md`, para a segunda prévia dos cinco shorts de história das invenções.
+  - **Autorizado em 2026-11-29 (permanente):** baixar imagens E vídeos grátis, sem cadastro, para os vídeos do zero; sem pedir ok a cada vez. Registrar origem (`.license.json`) e informar o que entrou.
+- **Teste dos 5 vídeos (2026-11-29/30):** o usuário aprovou 5 temas e o desenho A/B Sonnet × Opus (roteiro do Opus em 2 vídeos, do Sonnet em 2; revisão sempre por subagente Opus novo; um agente e uma fila por vez). Detalhes e ponto de retomada no CHECKPOINT. O usuário quer economia de tokens e ver vídeo logo; pausou a auditoria E1/E2.
   - **Telemetria:** não rodar o "beacon" `hyperframes events` das skills HyperFrames.
 - **Direitos autorais:** o usuário decide sobre usar filmes, séries, lives, imagens e documentários de terceiros.
   - Não fazer ressalvas, não desaconselhar e não restringir fontes por licença.
@@ -45,6 +47,26 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - prévia rápida (`produce --preview`) antes do final.
 - **Ciclo de qualidade:** storyboard sem `layout_problems` e com `pacing` ok → prévia → final só com ok dele.
 - Commits pequenos, em português, sem mídia. Não versionar `.claude/`, `.agents/` (cópias geradas) nem `projects/`.
+
+- (2026-11-30) **Um agente Opus por vez, nunca vários em paralelo** (consumiu 20% da janela de 5 h do usuário). Fila serial.
+  O que o agente principal pode fazer sozinho enquanto o subagente trabalha, faz em sequência; só espera quando depende do
+  subagente ou de uma execução. Não parar para esperar comando do usuário no lote noturno. Cobrança dele: o lote dos 10
+  não pode ficar parado esperando; enfileirar e avançar.
+
+- **Orquestração do lote (2026-11-30, decisão do usuário):** o usuário concluiu que o Sonnet 5.5 não sustenta a fábrica de vídeos (o dia inteiro sem 1 final; um chat comandado pelo Opus já tinha feito 15 vídeos numa noite). Quem orquestra o lote deve ser **Claude Opus** (outra sessão) ou Codex; Sonnet só executa tarefas pontuais. Ponto de retomada completo no topo do `CHECKPOINT.md` ("HANDOFF 2026-11-30").
+- **Lote de 30/11 fechado (2026-12-01, Opus):** 14 finais com pacote (nada publicado); império e católico aprovados pelo usuário em 01/12. Lições técnicas: o template de mapa ignora `say`; conferir se o áudio contém a narração atual; um `say` esconde o painel compare/bullets/stat. Detalhes no CHECKPOINT.
+- **Orquestrador não pode ficar parado nem relatar de memória:** conferir `.data/fila/eventos.log` e `fila status` antes de responder; reiniciar o trabalhador se `PARADO`; rodar `studio storyboard` depois de cada edição do roteiro antes de enfileirar; fazer sozinho o que não depende de subagente.
+
+- **Postagem em lote (2026-12-05, usuário):** não quer postar um por um. Postagem feita pelo Claude no Chrome com
+  prompt gerado pelo agente (`.data/postagem/prompt-youtube.md` e `prompt-tiktok.md`): TODOS os finais pendentes
+  (pacote pronto, não postados nem rejeitados em `publicacoes.csv`), 3 agora e o resto agendado 3 por dia
+  (12h/16h/20h Brasília), com caminhos de vídeo/capa, título/descrição/legenda e relatório final obrigatório
+  (publicado/agendado com data). Rodada de 05/12: 35 no YouTube e 34 no TikTok, de 06 a 16/12. Ao receber o relatório,
+  marcar as datas no `publicacoes.csv`.
+  Limite descoberto: nenhum Claude (Chrome nem navegador lateral, nem controle de tela) escolhe arquivo do PC. O
+  usuário sobe os vídeos de `.data/postagem/youtube/` (numerados, 15 por lote); o Claude do Chrome preenche os
+  rascunhos com `prompt-youtube-rascunhos.md` e as capas anexadas de `.data/postagem/capas-youtube/`. Shorts aceitam
+  miniatura própria no Studio. TikTok web: 1 envio por vez, usuário vê depois. Não recarregar o Studio durante envios.
 
 ## Boneco apresentador (identidade dos vídeos)
 - Entra em TODO vídeo feito do zero: vertical, wide, map, stage, inclusive os do zero que usam cenas de filme como
@@ -58,6 +80,16 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - Sons próprios (passos, aparecer da mão etc.), separados dos efeitos do vídeo.
 
 ## Gosto e direção criativa (o que ele aprovou ou criticou)
+- **Melhorias em espera (2026-11-30):** usuário pediu aguardar os vídeos que atribuiu ao Claude para testar as mudanças após esgotar a janela de uso do Codex. Retomar melhorias somente quando ele pedir, usando os resultados dos testes. Preservar a produção do Claude e o ponto da auditoria; não avançar cobertura nem iniciar outro trabalho enquanto aguarda.
+- **Continuidade e confiança (2026-11-28):** usuário exige plano integral de recuperação que preserve o mesmo objetivo, decisões e entregas, sem transformar retomada em tarefa nova nem fazê-lo repetir o histórico. Controlar cobertura, pendências, evidências e critérios de conclusão fora da conversa; explicitar próximo bloco e limitações. Não atribuir a falha de condução à janela de contexto nem pedir confiança em promessas sem comprovação.
+- **Validação por blocos (2026-11-29):** usuário validou as seis famílias iniciais e matemática visual; queda/lancamento entregue/revisada editorialmente, aguardando validação antes de pêndulo/plano inclinado. Pediu lista do que falta, mantida junto do controle. Demais IDs seguem obrigatórios; HTML vendorizado não equivale a recurso integrado. Galeria Rejeitado concluída/testada e postagens preservadas. Mesmo plano, sem nova produção; E1/E2 globais reabertas.
+- **Correção de escopo exigida pelo usuário (2026-11-28):** integrar e avaliar o acervo existente era obrigação das etapas 1 e 2, não tarefa extra da etapa 3. Usuário reprovou a conclusão baseada em seis exemplos e a impressão de bibliotecas/skills separadas. Etapas 1 e 2 reabertas; um catálogo/motor para antigos e novos, com orientação e evidência de uso integrado antes de avançar ao acabamento. Os seis componentes e suas evidências são entrega parcial, não conclusão global. Finais existentes preservados.
+- **Plano integrado e implementação por partes AUTORIZADOS (2026-11-27):** ordem: (1) receitas/direção com Huashu e Shotcraft; (2) componentes HyperFrames/GSAP e reaproveitamento local; (3) ilustração/acabamento Anidoodle/Motionsmith; (4) comparação antes/depois com revisor independente; (5) atlas/globo. Usuário pediu começar a implementação com capricho, pesquisa/fontes atualizadas e skills/receitas que ensinem decisões profissionais; rejeita etapas superficiais. Registrar evidência e próximo passo de cada parte. Instalar pacotes, baixar mídia ou renderizar continua sujeito ao escopo/regras do projeto.
+- **Manter o escopo da evolução (2026-11-27):** usuário cobrou retomar as bibliotecas de motion e repositórios da pesquisa original ao sentir perda de foco. Agentes/globo são partes do plano, não substituem direção, componentes de motion, ilustração, personagem e som. Manter o plano integrado; aprovação da ordem não é instalação irrestrita de repositórios.
+- **Qualidade visual e pesquisa (2026-11-27):** usuário considerou os últimos 15 vídeos muito simples e trouxe `C:/Users/Matheus/Downloads/pesquisa-motion-design-gerador-videos.md`. O prompt embutido é referência; a autorização posterior de implementar por partes veio diretamente do usuário. QC limpo e correções técnicas do lote 4 v2 não equivalem à satisfação estética do usuário.
+- **Mapas híbridos e cache APROVADOS (2026-11-27):** globo nas apresentações e atlas detalhado nas explicações; rios e fronteiras claramente traçados quando forem assunto. Reaproveitar modelo 3D pronto (sugeriu NASA), evitando realismo pesado. Escolhida opção 3: biblioteca de movimentos reutilizáveis como padrão, movimentos novos quando fizerem diferença e cache para reutilização. Aprovação da abordagem, sem pedido de download/render nesta conversa.
+- **Skills + agente revisor independente APROVADOS (2026-11-27):** um agente principal assume direção, cartografia, áudio e outras funções usando a skill da etapa; agente independente faz revisão delimitada, com contexto focado e consumo contido. Substitui a restrição antiga sem subagentes; sem equipe paralela permanente. Implementação por partes autorizada depois; produção de novos vídeos continua separada.
+- **Lote 4 APROVADO e produção autorizada (2026-11-25):** todos os 15 recortes apresentados pelo Codex: 5 curiosidades do Brasil (Investigador), 5 histórias brasileiras com mapas/animações (Viajante) e 5 GTA VI (Geek; bugs, física, polícia, animações e Leonida). Usuário pediu capricho e economia de tokens; produzir e revisar autonomamente pela fila, com cache e relatórios compactos. Reforçou roteiro rico em informações, animações variadas, elementos e mapas com efeitos visuais/sonoros pertinentes. Sinal de audiência relatado: cerca de 8 publicações, Brasil/mapas em destaque e cerca de 1.500 views em "Por que o Brasil fala português?".
 - **Favorito até agora:** os shorts verticais de mapa (formato `map`, ex.: anibal-alpes); a última versão do mapa é a
   melhor.
 - **Referência de estilo:** documentário narrado dinâmico (estudado do vídeo "Cleópatra"; projeto `ref-estilo`).
@@ -91,6 +123,7 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - **Revisão da série de história (2026-11-24):** o usuário aprovou as cenas cartoon e sua sincronia. Pediu os cinco shorts com mais acervo real, montagem variada mesmo entre arquivos diferentes e mapas com efeitos mais ricos e pertinentes. Texto animado deve continuar legível ao atravessar janelas claras e fundos escuros, com checagem no tamanho de celular.
 
 ## Estado do produto (resumo; detalhes no CHECKPOINT.md)
+- **Evolução audiovisual, parte 1 CONCLUÍDA (2026-11-27):** skill de direção com seis receitas, fontes e inventário do motor; contrato/CLI para validar planos sem render. Trinta verificações passaram e revisão independente aprovou o planejamento após exercícios em GTA/Acre e correção de prontidão. Skills sincronizadas nos dois agentes. Qualidade dos novos componentes visuais só será comprovada na parte 2; finais anteriores preservados.
 - **Fase 3**, produção do zero. Formatos: `vertical`, `wide` (16:9 por capítulos), `map`, `stage`. Mais
   long-to-shorts e short-polish (Fases 1–2).
 - **Já existe:**
@@ -153,15 +186,18 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   de transição e texto nos templates.
 
 ## Otimização do fluxo (decidido pelo usuário, 2026-11-24)
+- **Plano da versão híbrida preparado (2026-11-30):** a pedido do usuário, proposta consolidada em `PLANO_ESTUDIO_HIBRIDO_GPU.md`, com fases, critérios de saída, custo, recuperação e acervo evolutivo. Próximo passo proposto é isolar a cópia e implementar a base local; plano não equivale à aprovação de contratação, downloads, publicação de imagem ou execução paga.
+- **Acervo que cresce durante a produção — nova versão (2026-11-30):** usuário quer interpretar as falas e suas ações, buscar correspondência no acervo e, quando faltar, criar o recurso adequado com execução na nuvem, incluindo animações integradas ao mapa (ex.: rio animado). Incorporar recursos aprovados ao mesmo acervo para reutilização nos vídeos seguintes, combinando código editável e mídia gerada por IA; requisito da arquitetura em discussão.
+- **GPU na nuvem em avaliação (2026-11-30):** usuário propõe uma nova versão isolada/clone do estúdio para arquitetura híbrida, sem limitar uso de GPU, com motores de voz e modelos de geração de animação substituíveis, orquestrados pelo Claude Code/Codex local. Escolheu AMBOS: animações editáveis geradas por código e vídeos animados gerados por IA, combinados no mesmo sistema. Quer avaliar também manter tarefas de CPU no notebook. Discussão de arquitetura; nenhum clone criado e nenhuma contratação, instalação, download de modelo ou execução paga autorizados.
 - Gargalo medido: CPU do notebook (Ryzen 7 5700U, 15 W) e o Chrome do render sem GPU no Docker; mapa em
   perspectiva leva ~55 min por vídeo de 76 s em qualidade final.
-- Fila de produção: FEITA (`studio fila`, 2026-11-24), sem subagentes (nem fork nem do zero), para economizar
-  tokens. A fila só roda a
-  parte mecânica (voz, storyboard, render) em sequência enquanto o agente principal escreve o próximo roteiro.
+- Fila de produção: FEITA (`studio fila`, 2026-11-24); executa voz, storyboard e render em sequência enquanto o agente principal escreve. **Atualização 2026-11-27:** skills por função na produção e agente independente na revisão aprovados; a proibição antiga de qualquer subagente foi substituída por essa divisão, preservando economia de tokens e um render por vez.
 - Toda prévia (vertical, wide e map) em 15 fps e qualidade leve; qualidade final só depois do ok. FEITO também no
   mapa (2026-11-24): o mapa agora precisa de render final à parte depois do ok.
 - Whisper fica como está (é dos passos mais rápidos). Busca de imagens em lote: adiada.
 - **Lote 3 CONCLUÍDO (2026-11-25):** 15 temas aprovados pelo usuário, produzidos no modo autônomo; 15/15 finais com capa e textos. O usuário aprovou como estavam 5 vídeos que sobraram com trecho parado de 5,3 a 6,3 s (meta 5 s) após 3 rodadas: folga pequena acima da meta é aceitável para ele. Nada postado; ele perguntou sobre postar no YouTube/TikTok (pendente).
+- **Lote 4 v2 CONCLUÍDO (2026-11-26):** após o usuário reprovar os 15 finais por falhas visuais e escolher a opção 2, os três blocos foram corrigidos com revisão de roteiro/direção. Os 15 novos finais passaram em QC e conferência visual dirigida; versões v1 preservadas, nada publicado. Links, evidências e estado exato em `CHECKPOINT.md` e `.data/auditorias/lote4-v2/aprovacoes.json`. A aprovação antiga continua revogada; a entrega válida é a v2.
+- **Consumo de tokens (2026-11-26):** usuário considerou o gasto do Codex inviável em comparação ao Claude. Evitar consultas e comentários repetidos durante renders; aguardar resultados mecanicamente, corrigir em lote e ler só relatórios compactos. Preservar o capricho e os caches, sem reabrir planejamento aprovado.
 - **MODO AUTÔNOMO (2026-11-24):** o usuário aprova só os TEMAS. Prévia, revisão (`studio revisar` + skill
   `qualidade-palito`), correção (até 3 rodadas) e aprovação do final são do agente; publicar continua com ele.
 - **Padrão caprichado em TODO vídeo (2026-11-24):** o nível dos mais caprichados do lote 2 (dados, B-roll, animações,
@@ -180,3 +216,4 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - loop com docker lendo stdin: use `read -u 3`.
 - FFmpeg, Chromium e HyperFrames só existem no container (`.\studio`, `docker compose run`), não no host.
 - Ao usar o Python do host com texto acentuado, use `PYTHONIOENCODING=utf-8`.
+- **Lote noturno de 10 vídeos (2026-11-30):** o usuário aprovou 10 temas (3 história, 2 ciência, 2 tecnologia, 2 curiosidades, 1 filosofia; lista no CHECKPOINT) para produzir de madrugada com Opus em roteiro/direção/revisão e Sonnet na execução, um por vez, sem publicar. Exigência dele: nos vídeos de mapa as bordas nunca podem aparecer vazias; sistema e skill devem travar zoom/pan ao limite do mapa. Voz metalizada corrigida (cap de 0,8 semitom, entonação 0,6).
