@@ -134,6 +134,17 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   ações por palavra; o boneco atua dentro deles.
 - **Revisão da série de história (2026-11-24):** o usuário aprovou as cenas cartoon e sua sincronia. Pediu os cinco shorts com mais acervo real, montagem variada mesmo entre arquivos diferentes e mapas com efeitos mais ricos e pertinentes. Texto animado deve continuar legível ao atravessar janelas claras e fundos escuros, com checagem no tamanho de celular.
 
+## Métricas do canal (YouTube, 24/nov–6/dez/2026)
+- Leitura de 2026-12-07 (11,7 mil views, 93 inscritos, 89% Feed do Shorts). Amostra pequena e misturada com a data de postagem: trate como tendência. (2026-12-07, Claude Opus 5.5 — Claude Code)
+  - Vencedor claro: "Por que o Brasil… (e os vizinhos não)?" em mapa de história: português 1.436 views, católico 1.234, não se dividiu 1.042. Esses vídeos também foram os únicos compartilhados (4–11 cada). A mediana do resto ficou em ~200.
+  - Ciência com número surpreendente (nuvem = 500 t) e "por que o Brasil não tem…" (terremoto: 67% assistido) seguram bem.
+  - Tecnologia do dia a dia converte inscrito: GPS de Einstein 11/mil views, senha 6/mil.
+  - Fracos: GTA VI, filósofo como personagem (Diógenes), curiosidade de geografia sem pergunta forte (Brasília, Oiapoque, fronteira com a França).
+  - Vídeos de 100–125 s não perdem para os de 60–80 s: tiveram mediana de 55% assistido contra 45%.
+  - Postar 12 vídeos em 2 dias diluiu o alcance. Os dias sem postagem (2–4/dez) zeraram o feed. Prefira constância diária.
+  - Todas as curvas caem forte no fim: o final ainda vaza audiência, então o encerramento em loop é prioridade.
+- Mix aprovado para os próximos 15 vídeos (usuário, 2026-12-07): 7 de História (Brasil × vizinhos, no mapa v2), 3 "Por que o Brasil (não) tem…?", 3 de Ciência com conta surpreendente e 2 de Tecnologia. A Tecnologia agora trata de assuntos atuais e fofocas das big techs de IA (Nvidia, Anthropic, OpenAI, Meta, Grok), checados em fontes primárias. Notícia envelhece: produzir e postar estes primeiro. Evitar escândalos de conteúdo sexual (ex.: deepfakes do Grok). (2026-12-07, Claude Opus 5.5 — Claude Code)
+
 ## Estado do produto (resumo; detalhes no CHECKPOINT.md)
 - **Evolução audiovisual, parte 1 CONCLUÍDA (2026-11-27):** skill de direção com seis receitas, fontes e inventário do motor; contrato/CLI para validar planos sem render. Trinta verificações passaram e revisão independente aprovou o planejamento após exercícios em GTA/Acre e correção de prontidão. Skills sincronizadas nos dois agentes. Qualidade dos novos componentes visuais só será comprovada na parte 2; finais anteriores preservados.
 - **Fase 3**, produção do zero. Formatos: `vertical`, `wide` (16:9 por capítulos), `map`, `stage`. Mais

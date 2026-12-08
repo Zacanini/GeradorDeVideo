@@ -5,6 +5,7 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
 > Este bloco vale mais que todos os de baixo, que são histórico.
 
 ## Situação
+- **Próximo lote (2026-12-07, Claude Opus 5.5 — Claude Code):** mix de 15 vídeos aprovado a partir das métricas do canal (ver `MEMORY.md` › Métricas do canal). A lista exata de temas foi proposta e aguarda o ok do usuário. Os 2 de Tecnologia são notícia atual e saem primeiro.
 - **Produção:** lote de 30/11 fechado (14 finais com pacote). Postagem em lote de 05/12 agendada até 16/12
   (YouTube/TikTok); `universo-palito/publicacoes.csv` é a fonte do que saiu. Nenhum vídeo em andamento.
 - **Evolução audiovisual:** o método do GPT (auditoria por ID das etapas 1/2, matriz `EVOLUCAO_AUDIOVISUAL.json`,
