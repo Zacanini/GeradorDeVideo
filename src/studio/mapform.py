@@ -984,7 +984,7 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
         from types import SimpleNamespace
 
         swell = data["finale"][0]["s"] if data["finale"] else None
-        mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
+        mix = SimpleNamespace(audio_cleanup="off", music_duck="leve", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp,
                               music_swell_at=swell)
         audio = project.scratch(step, "audio.m4a")

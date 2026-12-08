@@ -131,6 +131,25 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
                 ev += [(round(t0 + j * dur / n - 350), "swish") for j in range(1, n)]
         elif k:
             ev.append((t0, "swish"))
+        # passagens da etapa 3 (mesma escolha do template): chicote = whoosh, meio-tom = pop na entrada
+        from studio.brief import shot_times, transitions
+
+        vert = getattr(script, "format", "vertical") == "vertical"   # o template vertical (explainer-v1) desenha isso
+        tr = transitions(script)[k] if vert else ""
+        if tr == "whip" and not bleed:
+            ev.append((max(0, t0 - 250), "whoosh"))
+        elif tr == "halftone":
+            ev.append((t0, "pop"))
+        if vert and k == len(script.scenes) - 1 and getattr(script, "cta_box", ""):   # chamada encenada
+            from studio.brief import cta_box
+
+            cb = cta_box(script, timeline, words)
+            if cb:
+                tp = cb["t"] + 0.5 + min(0.09, 0.9 / max(1, len(cb["text"]))) * len(cb["text"]) + 0.25
+                ev += ([(round((cb["t"] + 0.5) * 1000), "tick"), (round(tp * 1000), "pop")] if cb["kind"] == "comentario"
+                       else [(round((cb["t"] + 0.9) * 1000), "pop")])
+        if vert and v.kind == "image" and v.shots and v.layout == "full" and words:   # cada foto que cai na pilha
+            ev += [(round(a * 1000 - 40), "pop") for a, _ in shot_times(v, t, words)[1:]]
         if v.kind == "set":   # ações do cenário (a maçã que cai, o canhão, o raio...)
             from studio.sets import sfx_events
 

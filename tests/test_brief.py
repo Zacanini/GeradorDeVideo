@@ -86,7 +86,7 @@ def test_vertical_timeline_shots_say_and_embedded_geo(vertical_project, monkeypa
     probe = """
 <script>
 const timeline = window.__timelines.main;
-const shots = document.querySelectorAll(".shot");
+const shots = document.querySelectorAll(".print");   // etapa 3: cada foto é uma impressão que cai na pilha
 const opacity = (element) => +getComputedStyle(element).opacity;
 const result = [1.2, 1.9, 4.8].map((t) => {
   timeline.seek(t, false);
@@ -105,7 +105,7 @@ document.body.append(pre);
                                       "--window-size=1080,1920", index.as_uri()], text=True)
     states = json.loads(html.unescape(re.search(r'<pre id="states">(.*?)</pre>', output)[1]))
     assert states[0] == [1, 0, 0, 0]
-    assert states[1][:2] == [0, 1] and states[1][2] > 0.9 and states[1][3] == 0
+    assert states[1][:2] == [1, 1] and states[1][2] > 0.9 and states[1][3] == 0   # a anterior fica embaixo
     assert states[2][2:] == [0, 1]
 
     collision = "<style>#caption {top: 630px; left: 110px; right: 154px;}</style>"

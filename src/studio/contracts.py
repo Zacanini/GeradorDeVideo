@@ -565,6 +565,11 @@ class Script(_Model):
     publicacao: Publish = Field(default_factory=Publish, description="textos de publicação e capa (studio pacote); nada é postado")
     guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")
     outro: str = Field("", description="chamada final embaixo da última frase no fechamento (ex.: siga para mais)")
+    cta_box: Literal["", "comentario", "seguir"] = Field(
+        "", description="vertical: chamada para ação ENCENADA no fechamento (refs. de edição): comentario = caixa de "
+                        "comentário digitando `cta_text` e respostas em cascata; seguir = botão SEGUIR clicado")
+    cta_text: str = Field("", max_length=28, description="comentario: palavra-chave digitada na caixa (ex.: 'NUVEM')")
+    cta_at: str = Field("", description="palavra da última cena em que a caixa entra (vazio = 0,8 s após o início dela)")
     caption_style: Literal["word-highlight", "karaoke", "minimal", "none"] = "karaoke"
     backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
     sfx: bool = Field(True, description="wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio")

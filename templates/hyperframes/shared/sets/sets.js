@@ -287,6 +287,8 @@
         frontRoot.appendChild(fsvg);
         const back = el("g", { class: "L-back" }, world), mid = el("g", { class: "L-mid" }, world), front = el("g", { class: "L-front" }, fsvg);
         const overlay = el("g", { class: "L-overlay" }, world); // títulos/notas fora da câmera do mundo
+        // material comum de todos os cenários (etapa 3): luz quente do alto à esquerda + chão mais escuro, grão e vinheta
+        const light = document.createElement("div"); light.className = "setlight"; root.appendChild(light);
         const grain = document.createElement("div"); grain.className = "setgrain"; root.appendChild(grain);
         const vign = document.createElement("div"); vign.className = "setvign"; root.appendChild(vign);
         const { k, frames, postFrames, shakes } = kit(s, fmt, { back, mid, front }, tl, root);

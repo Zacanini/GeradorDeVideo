@@ -575,9 +575,13 @@
         else B(x.ta + O - 0.1, "present", { hold: 1.2 });
       });
       // fotos que entram na palavra: a cada duas, ele aponta para a nova foto (olha para a cena)
+      // opts.everyShot (vertical, foto como objeto): reage a TODA foto que cai, alternando apontar e alcançar a impressão
       (s.shots || []).forEach((sh, k) => {
-        if (k % 2 === 1 && !(s.say || []).some((x) => Math.abs(x.t - sh.start) < 1.5) &&
-            !(s.beats || []).some((b) => Math.abs(b.t - O - sh.start) < 1.5)) B(sh.start + O + 0.2, "point", { target: () => P.shot || [1150, 430], hold: 0.9 });
+        if (!k || (!opts.everyShot && k % 2 !== 1)) return;
+        if ((s.say || []).some((x) => Math.abs(x.t - sh.start) < 1.5) || (s.beats || []).some((b) => Math.abs(b.t - O - sh.start) < 1.5)) return;
+        const pr = opts.everyShot && s.printEls && s.printEls[k];
+        const target = pr ? center(pr) : () => P.shot || [1150, 430];
+        B(sh.start + O + (opts.everyShot ? 0.35 : 0.2), opts.everyShot && k % 2 === 0 ? "reach" : "point", { target, hold: 0.9 });
       });
       if ((s.beats || []).length) {           // o roteiro mandou: segue o roteiro
         s.beats.forEach((b) => {

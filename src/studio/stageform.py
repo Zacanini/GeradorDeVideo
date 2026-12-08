@@ -129,7 +129,7 @@ def produce_stage(project: Project, script: Script, nar: dict, quality: str, wor
         comp = prepare_composition(TEMPLATE, project.scratch("produce", "composition"))
         data = stage_data(project, script, nar["scenes"], nar["words"])
         _write(comp, data)
-        mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
+        mix = SimpleNamespace(audio_cleanup="off", music_duck="leve", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
         voice, sfx_info = narration, None
         if script.guide_sfx:   # palco: só os sons do boneco

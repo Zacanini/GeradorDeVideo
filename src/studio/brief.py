@@ -307,6 +307,64 @@ def _media(project: Project, rel: str, comp: Path) -> str:
     return f"assets/media/{name}"
 
 
+def _ambient(comp: Path, rel: str) -> str:
+    """Fundo da cena de foto: a própria foto reduzida a 36x64 (9:16, recorte central). Ampliada na tela ela fica
+    naturalmente desfocada, sem `filter: blur` (caro no render por software). Devolve o caminho na composição."""
+    import cv2
+
+    src = comp / rel
+    out = src.with_name(src.stem + "-amb.jpg")
+    if not out.exists():
+        img = cv2.imread(str(src), cv2.IMREAD_COLOR)
+        if img is None:
+            return rel
+        h, w = img.shape[:2]
+        tw = min(w, int(h * 9 / 16))
+        th = min(h, int(w * 16 / 9))
+        x0, y0 = (w - tw) // 2, (h - th) // 2
+        small = cv2.resize(img[y0:y0 + th, x0:x0 + tw], (36, 64), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(str(out), cv2.GaussianBlur(small, (5, 5), 0), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    return str(Path(rel).with_name(out.name)).replace("\\", "/")
+
+
+def cta_box(script, timeline: list[dict], words: list[dict]) -> dict | None:
+    """Chamada para ação encenada no fechamento (`Script.cta_box`): tipo, texto e instante (s) em que a caixa entra."""
+    if not script.cta_box or not timeline:
+        return None
+    if script.cta_box == "comentario" and not script.cta_text.strip():
+        raise StudioError("cta_box 'comentario' precisa de `cta_text` (a palavra-chave que o espectador comenta)")
+    last = timeline[-1]
+    a, b = last["start_ms"], last["start_ms"] + last["dur_ms"]
+    t = word_cue(words, a, b, script.cta_at) if script.cta_at and words else None
+    return {"kind": script.cta_box, "text": script.cta_text.strip().upper(),
+            "t": round(t if t is not None else a / 1000 + 0.8, 3), "end": round(b / 1000, 3)}
+
+
+def _transition_base(prev, sc) -> str:
+    if prev is None:
+        return ""
+    a, b = prev.visual.kind, sc.visual.kind
+    if (a == "set") != (b == "set") and "geo" not in (a, b):
+        return "whip"
+    if b == "stat" or any(x.style in ("big", "date") for x in sc.say):
+        return "halftone"
+    return "slide"
+
+
+def transitions(script) -> list[str]:
+    """Passagem de cada cena no vertical (etapa 3, a partir das referências de edição): chicote quando muda de
+    mundo (cenário desenhado <-> foto/texto), meio-tom na cor de destaque quando a cena revela (número grande,
+    ênfase), deslize no resto. O meio-tom não se repete nas duas passagens seguintes (vira deslize): efeito
+    repetido deixa de ser efeito. O som segue a mesma lista (`sfx.events`)."""
+    out: list[str] = []
+    for i, sc in enumerate(script.scenes):
+        k = _transition_base(script.scenes[i - 1] if i else None, sc)
+        if k == "halftone" and "halftone" in out[-2:]:
+            k = "slide"
+        out.append(k)
+    return out
+
+
 MOTIONS = ("in", "left", "out", "right")
 TRANSITIONS = ("fade", "zoom", "fade", "zoom", "flash")  # entrada das cenas de imagem/mapa, em rodízio
 WIDE_KINDS = {"chapter", "timeline", "chart", "map"}
@@ -361,7 +419,8 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
             "heading": v.heading, "text": v.text, "items": v.items, "items_right": v.items_right,
             "left": v.left, "right": v.right, "value": v.value, "decimals": v.decimals, "prefix": v.prefix,
             "suffix": v.suffix, "author": v.author, "credit": v.credit, "dates": v.dates, "values": v.values,
-            "layout": v.layout, "focus": list(v.focus) if v.focus else None, "route": v.route}
+            "layout": v.layout, "focus": list(v.focus) if v.focus else None, "route": v.route,
+            "tr": transitions(script)[i]}
     if i == 0 and script.hook and v.kind == "title":
         item["kicker"] = script.hook
     if v.kind == "chapter":
@@ -378,6 +437,7 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
         item["say"] = [{"text": s.text, "style": s.style, "hold": s.hold, "t": round(c - t_shift, 4)}
                        for s, c in zip(sc.say, say_times(sc, t, words))]
     if v.kind == "image":
+        item["amb"] = _ambient(comp, item["image"])
         n = counters.get("image", 0)
         counters["image"] = n + 1
         item["motion"] = MOTIONS[n % len(MOTIONS)] if v.motion == "auto" else v.motion
@@ -385,7 +445,8 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
             item["shots"] = []
             for j, (sh, (a, d)) in enumerate(zip(v.shots, shot_times(v, t, words))):
                 m = sh.motion if sh.motion != "auto" else (item["motion"] if j == 0 else MOTIONS[(n + j) % len(MOTIONS)])
-                item["shots"].append({"image": item["image"] if j == 0 else _media(project, sh.file, comp),
+                img = item["image"] if j == 0 else _media(project, sh.file, comp)
+                item["shots"].append({"image": img, "amb": _ambient(comp, img),
                                       "start": round(a - t_shift, 4), "dur": d, "motion": m,
                                       "focus": list(sh.focus) if sh.focus else (item["focus"] if j == 0 else None),
                                       "credit": (v.credit or _auto_credit(sh.file)) if j == 0 else _auto_credit(sh.file),
@@ -400,7 +461,8 @@ def scene_item(project: Project, script: Script, i: int, t: dict, words: list[di
             item["shots"] = []
             for j, f in enumerate(files):
                 m = item["motion"] if j == 0 else MOTIONS[(n + j) % len(MOTIONS)]
-                item["shots"].append({"image": item["image"] if j == 0 else _media(project, f, comp),
+                img = item["image"] if j == 0 else _media(project, f, comp)
+                item["shots"].append({"image": img, "amb": _ambient(comp, img),
                                       "start": round(start + j * step / 1000, 4), "dur": round(step / 1000, 4),
                                       "motion": m, "focus": item["focus"] if j == 0 else None,
                                       "credit": (v.credit or _auto_credit(f)) if j == 0 else _auto_credit(f)})
@@ -448,7 +510,8 @@ def video_data(project: Project, script: Script, timeline: list[dict], words: li
 
     data = {"duration": total / 1000, "style": script.caption_style, "brand": brand, "scenes": scenes,
             "groups": groups, "title": script.title, "guide": script.guide, "outro": script.outro, "look": script.look,
-            "finale": finale_words(script, timeline, shown) if shown else []}
+            "finale": finale_words(script, timeline, shown) if shown else [],
+            "cta_box": cta_box(script, timeline, words)}
     from studio.mapform import selo_data
 
     data["selo"] = selo_data(script, timeline, shown)
@@ -715,7 +778,7 @@ def produce(slug: str, quality: str = "standard", workers: int = 4, force: bool 
         work = project.scratch(step)
         comp = prepare_composition(TEMPLATE, work / "composition")
         (comp / "assets").mkdir(exist_ok=True)
-        mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
+        mix = SimpleNamespace(audio_cleanup="off", music_duck="leve", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
         data = video_data(project, script, nar["scenes"], nar["words"], comp, brand)
         write_comp(comp, data)

@@ -98,6 +98,35 @@
       .qauthor::before { content: ""; display: inline-block; width: 60px; height: 6px; background: var(--accent);
                          vertical-align: middle; margin-right: 18px; border-radius: 3px; }
 
+      /* passagens (etapa 3): meio-tom na cor de destaque varrendo a tela; chicote = rastros de velocidade */
+      #trfx { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+      #tr-dots { position: absolute; inset: 0; opacity: 0; clip-path: inset(0 100% 0 0);
+                 background: radial-gradient(circle, var(--accent) 0 9px, transparent 10px) 0 0 / 34px 34px,
+                             linear-gradient(90deg, transparent, rgba(255,212,0,0.35) 40%, rgba(255,212,0,0.35) 60%, transparent); }
+      #tr-whip { position: absolute; left: -1080px; top: 0; width: 3240px; height: 100%; opacity: 0;
+                 background: repeating-linear-gradient(180deg, rgba(255,255,255,0) 0 22px, rgba(255,255,255,0.22) 22px 26px,
+                                                       rgba(255,255,255,0) 26px 61px, rgba(255,255,255,0.12) 61px 63px),
+                             linear-gradient(90deg, rgba(5,8,18,0), rgba(5,8,18,0.85) 45%, rgba(5,8,18,0.85) 55%, rgba(5,8,18,0)); }
+      /* foto como objeto (etapa 3, 2026-12-07): impressão com borda, faixa de legenda escrita e fitas, que cai
+         sobre a anterior (a pilha fica); fundo da cena = a própria foto desfocada (miniatura ampliada) */
+      .ambimg { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover;
+                opacity: 0; }
+      #ambshade { position: absolute; inset: 0; opacity: 0;
+                  background: radial-gradient(90% 60% at 50% 40%, rgba(5,8,18,0.25), rgba(5,8,18,0.78)),
+                              linear-gradient(rgba(5,8,18,0.35), rgba(5,8,18,0.1) 30%, rgba(5,8,18,0.55)); }
+      .pile { position: relative; height: 900px; }
+      .print { position: absolute; inset: 0; background: #f6f1e6; border-radius: 6px; padding: 18px 18px 112px;
+               box-shadow: 0 34px 70px rgba(0,0,0,0.55), 0 4px 10px rgba(0,0,0,0.35); }
+      .print .ph { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 2px; background: #111; }
+      .print .note { position: absolute; left: 26px; right: 26px; bottom: 14px; height: 86px; display: flex;
+                     align-items: center; justify-content: center; text-align: center; color: #1d1b2a;
+                     font-size: 50px; font-weight: 900; line-height: 1.02; letter-spacing: -0.01em; }
+      .print .note .nt { display: block; }
+      .print.nonote { padding-bottom: 18px; }
+      .print .tape { position: absolute; top: -22px; width: 150px; height: 46px; background: rgba(244,232,196,0.82);
+                     box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+      .print .tape.l { left: 40px; transform: rotate(-7deg); } .print .tape.r { right: 40px; transform: rotate(6deg); }
+      .print .dim { position: absolute; inset: 0; border-radius: 6px; background: #05070f; opacity: 0; pointer-events: none; }
       .card { position: relative; height: 960px; border-radius: 36px; overflow: hidden;
               box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
       .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -170,6 +199,29 @@
                     text-shadow: 0 6px 22px rgba(0,0,0,0.7); }
       #finale .fw.on, #finale .fw.hl { color: var(--accent); }
       #finale .fin-outro { margin-top: 30px; opacity: 0; font-size: 50px; line-height: 1.1; }
+      /* chamada para ação ENCENADA (etapa 3, refs. de edição): caixa de comentário digitando / botão seguir */
+      .ctabox { position: relative; margin: 34px auto 0; width: 820px; opacity: 0; text-align: left; -webkit-text-stroke: 0; }
+      .ctabox .card2 { background: #fff; border-radius: 26px; padding: 20px 24px 22px; color: #1b1d2a;
+                       box-shadow: 0 18px 40px rgba(0,0,0,0.5); }
+      .ctabox .hd { font-size: 26px; font-weight: 800; color: #7a7f8f; margin-bottom: 12px; }
+      .ctabox .row { display: flex; align-items: center; gap: 16px; }
+      .ctabox .av { width: 62px; height: 62px; border-radius: 50%; background: var(--accent); flex: none;
+                    display: flex; align-items: center; justify-content: center; font-size: 34px; }
+      .ctabox .inp { flex: 1; height: 66px; border-radius: 33px; border: 3px solid #d9dbe3; padding: 0 22px;
+                     display: flex; align-items: center; font-size: 38px; font-weight: 900; color: #1b1d2a; white-space: pre; }
+      .ctabox .inp .ch { opacity: 0; }
+      .ctabox .caret { display: inline-block; width: 4px; height: 40px; background: #1b1d2a; margin-left: 3px; }
+      .ctabox .btn { flex: none; height: 66px; padding: 0 26px; border-radius: 33px; background: #e9ebf1; color: #9aa0ae;
+                     font-size: 30px; font-weight: 900; display: flex; align-items: center; }
+      .ctabox .btn.on { background: var(--accent); color: #111; }
+      .ctabox .echo { position: absolute; right: -10px; display: flex; align-items: center; gap: 8px; opacity: 0;
+                      background: #fff; color: #1b1d2a; border-radius: 22px; padding: 6px 16px 6px 8px; font-size: 26px;
+                      font-weight: 900; box-shadow: 0 8px 18px rgba(0,0,0,0.45); }
+      .ctabox .echo i { width: 34px; height: 34px; border-radius: 50%; display: inline-block; }
+      .ctabox .follow { display: flex; align-items: center; gap: 18px; }
+      .ctabox .follow .nm { flex: 1; font-size: 40px; font-weight: 900; }
+      .ctabox .follow .btn2 { height: 70px; padding: 0 34px; border-radius: 35px; background: #ff2d55; color: #fff;
+                              font-size: 34px; font-weight: 900; display: flex; align-items: center; }
 
 
       #bar { position: absolute; left: 0; top: 0; height: 10px; width: 1080px; background: var(--accent); z-index: 5;
@@ -183,6 +235,8 @@
         <div id="blob1" class="blob"></div>
         <div id="blob2" class="blob"></div>
         <div id="dots"></div>
+        <div id="ambl"></div>
+        <div id="ambshade"></div>
       </div>
       <audio id="voice" src="assets/audio.m4a" data-start="0" data-duration="__DURATION__"
              data-track-index="1" data-volume="1"></audio>
@@ -191,6 +245,7 @@
       <div id="stage" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
       <div id="sayl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="9"><div class="saydim"></div><div class="sayflash"></div></div>
       <div id="ctal" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="10"></div>
+      <div id="trfx" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="20"><div id="tr-dots"></div><div id="tr-whip"></div></div>
       <div id="caption" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"></div>
       <div id="bar" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="4"></div>
       <div id="finale" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="6"></div>
@@ -347,21 +402,47 @@
             tl.fromTo(a, { opacity: 0, x: -40 }, { opacity: 0.8, x: 0, duration: 0.5, ease: "power3.out" }, t0 + 1.0);
           }
         } else if (s.kind === "image") {
-          const card = s.cardEl = mk("div", "card", sc);
-          if (idx > 0) tl.fromTo(card, { opacity: 0, y: 80, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }, t0 + 0.05);
-          const shots = s.shots || [{ image: s.image, start: t0, focus: s.focus, credit: s.credit, points: s.points }];
-          let previous = null;
-          shots.filter((shot) => shot.start < t1).forEach((shot, i, visibleShots) => {
+          // pilha de impressões: cada foto cai por cima; a anterior fica embaixo, deslocada e escurecida
+          const pile = s.cardEl = mk("div", "pile", sc);
+          const shots = s.shots || [{ image: s.image, amb: s.amb, start: t0, focus: s.focus, credit: s.credit, points: s.points }];
+          const vis = shots.filter((shot) => shot.start < t1);
+          const prints = [];
+          vis.forEach((shot, i) => {
             const start = Math.max(t0, shot.start);
-            const next = i + 1 < visibleShots.length ? visibleShots[i + 1].start : t1;
-            const transition = i ? Math.min(0.18, (next - start) / 2) : 0;
-            const layer = photo(card, shot, start, next, i === 0 ? s.text : "", transition > 0);
-            if (previous) {
-              tl.set(previous.querySelectorAll('.cap,.credit,.plabel'), {visibility:'hidden'}, start);
-              tl.set(previous, { opacity: 0 }, start + transition);
+            const next = i + 1 < vis.length ? vis[i + 1].start : t1;
+            const pr = mk("div", "print", pile);
+            const ph = mk("div", "ph", pr);
+            const caption = shot.heading || (i === 0 ? s.text : "");
+            const layer = photo(ph, { ...shot, heading: "" }, start, next, "", false);
+            if (caption) words(mk("span", "nt", mk("div", "note", pr)), caption);
+            else pr.classList.add("nonote");
+            mk("div", "tape l", pr); mk("div", "tape r", pr);
+            const dim = mk("div", "dim", pr);
+            const rot = (i % 2 ? 1.6 : -1.4) + (i ? (i % 3) * 0.5 : 0);
+            // entrada: cai de cima girando e assenta (a 1ª foto da cena entra com a cena)
+            tl.set(pr, { opacity: 0 }, 0);
+            tl.fromTo(pr, { opacity: 0, y: -260, rotation: rot - 9, scale: 1.06 },
+                      { opacity: 1, y: 0, rotation: rot, scale: 1, duration: 0.55, ease: "back.out(1.4)", immediateRender: false }, i ? start - 0.08 : t0 + 0.05);
+            // as de baixo vão para o lado e escurecem; só as duas últimas continuam visíveis
+            prints.forEach((old, k) => {
+              const depth = prints.length - k;
+              tl.to(old, { x: (depth % 2 ? -1 : 1) * 46 * depth, y: 34 * depth, rotation: (depth % 2 ? -5 : 4) * depth,
+                           scale: 1 - 0.04 * depth, duration: 0.5, ease: "power3.out" }, start - 0.08);
+              tl.to(old.querySelector(".dim"), { opacity: Math.min(0.7, 0.35 * depth), duration: 0.5 }, start - 0.08);
+              if (depth >= 3) tl.to(old, { opacity: 0, duration: 0.3 }, start);
+            });
+            prints.push(pr);
+            s.printEls = prints;
+            // fundo: a própria foto, desfocada, em fusão
+            if (shot.amb) {
+              const a = mk("img", "ambimg", document.getElementById("ambl")); a.src = shot.amb;
+              tl.fromTo(a, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1.0, duration: 0.5, ease: "power2.out", immediateRender: false }, start - 0.1);
+              tl.to(a, { opacity: 0, duration: 0.35, ease: "power2.in" }, i + 1 < vis.length ? next + 0.3 : t1 - 0.3);
             }
-            previous = layer;
           });
+          const sh = document.getElementById("ambshade");
+          tl.to(sh, { opacity: 1, duration: 0.4 }, t0 - 0.05);
+          tl.to(sh, { opacity: 0, duration: 0.35 }, t1 - 0.3);
         } else if (s.kind === "compare") {
           if (s.heading) revealWords(words(mk("div", "h-l", sc), s.heading), t0 + 0.1, 0.06);
           const cols = mk("div", "cols", sc);
@@ -385,6 +466,22 @@
           tl.to(sc, { opacity: 0, duration: 0.4, ease: "power2.in" }, t1 - 0.4);
         }
       });
+
+      // passagens escolhidas pelo studio (brief.transition_kind): o som (sfx.events) usa a mesma escolha
+      { const dots = document.getElementById("tr-dots"), whip = document.getElementById("tr-whip");
+        V.scenes.forEach((s) => {
+          const b = s.start;
+          if (s.tr === "halftone") {
+            tl.fromTo(dots, { opacity: 1, clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.2, ease: "power2.in", immediateRender: false }, b - 0.2);
+            tl.to(dots, { clipPath: "inset(0 0% 0 100%)", duration: 0.24, ease: "power2.out" }, b);
+            tl.set(dots, { opacity: 0 }, b + 0.25);
+          } else if (s.tr === "whip") {
+            tl.fromTo(whip, { opacity: 1, x: 1080 }, { x: -1080, duration: 0.42, ease: "power2.inOut", immediateRender: false }, b - 0.24);
+            tl.set(whip, { opacity: 0 }, b + 0.19);
+            if (s.sceneEl) tl.fromTo(s.sceneEl, { x: 420 }, { x: 0, duration: 0.45, ease: "expo.out", immediateRender: false }, b);
+          }
+        });
+      }
 
       // cenas geo: o clipe do mapa entra e sai em fusão (o tempo é o do próprio <video>)
       document.querySelectorAll(".geoclip").forEach((v) => {
@@ -447,6 +544,40 @@
 
       // ── fechamento sincronizado: a última frase no centro enquanto é falada; palco esmaece, legenda sai ──
       const fin = Guide.finale(document.getElementById("finale"), V.finale, { outro: V.outro });
+      // chamada para ação encenada (brief.cta_box): entra na palavra `cta_at` e fica até o fim do vídeo
+      if (V.cta_box && V.cta_box.kind) {
+        const C = V.cta_box, box = mk("div", "ctabox", document.getElementById("finale"));
+        const t0 = C.t;
+        tl.fromTo(box, { opacity: 0, y: 60, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.6)", immediateRender: false }, t0);
+        if (C.kind === "comentario") {
+          box.innerHTML = '<div class="card2"><div class="hd">Comentários</div><div class="row"><div class="av">🙂</div>' +
+            '<div class="inp"></div><div class="btn">Publicar</div></div></div>';
+          const inp = box.querySelector(".inp"), btn = box.querySelector(".btn");
+          const chars = [...C.text].map((c) => mk("span", "ch", inp, c));
+          const caret = mk("span", "caret", inp);
+          const tt = t0 + 0.5, step = Math.min(0.09, 0.9 / Math.max(1, chars.length));
+          chars.forEach((c, i) => tl.set(c, { opacity: 1 }, tt + i * step));
+          const tp = tt + chars.length * step + 0.25;   // publica: botão acende, texto sobe, ecos em cascata
+          for (let k = 0; t0 + 0.25 * k < tp; k++) tl.set(caret, { opacity: k % 2 ? 1 : 0 }, t0 + 0.25 * k);   // pisca até publicar
+          tl.set(btn, { attr: { class: "btn on" } }, tp - 0.15);
+          tl.fromTo(btn, { scale: 1 }, { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false }, tp);
+          tl.set(caret, { opacity: 0 }, tp);
+          const cols = ["#4d9bff", "#ff6b6b", "#3ee07a", "#b37dff"];
+          cols.forEach((c, i) => {
+            const e = mk("div", "echo", box); e.innerHTML = '<i style="background:' + c + '"></i>'; e.append(C.text);
+            e.style.top = (150 + i * 52) + "px"; e.style.right = (-10 + (i % 2) * 70) + "px";
+            tl.fromTo(e, { opacity: 0, x: 40, scale: 0.7 }, { opacity: 1, x: 0, scale: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }, tp + 0.25 + i * 0.18);
+          });
+        } else {
+          box.innerHTML = '<div class="card2"><div class="follow"><div class="av">🧍</div><div class="nm">Universo Palito</div>' +
+            '<div class="btn2"><span class="a">SEGUIR</span><span class="b" style="display:none">SEGUINDO ✓</span></div></div></div>';
+          const b2 = box.querySelector(".btn2"), tc = t0 + 0.9;
+          tl.fromTo(b2, { scale: 1 }, { scale: 0.86, duration: 0.09, yoyo: true, repeat: 1, immediateRender: false }, tc);
+          tl.set(b2, { backgroundColor: "#e9ebf1", color: "#4b5060" }, tc + 0.1);
+          tl.set(b2.querySelector(".a"), { display: "none" }, tc + 0.1);
+          tl.set(b2.querySelector(".b"), { display: "inline" }, tc + 0.1);
+        }
+      }
       const capEl = document.getElementById("caption");
       const setsEl = document.getElementById("sets");
       const finEl = document.getElementById("finale"), ctaLayer = document.getElementById("ctal");
@@ -481,9 +612,10 @@
       // ── apresentador ─────────────────────────────────────────────────────────────────────────────────
       if (V.guide) {
         document.body.classList.add("has-guide");
-        const HOME = { x: 150, y: 1510, s: 1.95 };
+        const HOME = { x: 150, y: 1510, s: 2.25 };   // etapa 3: maior (era 1,95), atua sobre a foto
         Sets.prepare(V, "vertical");
         const beats = Guide.direct(V, { home: HOME, fmt, start: true, placeScale: 0.5, finalPlace: { x: 540, y: 1500, s: 2.4 },
+                                        everyShot: true,
                                         pointAt: { up: [300, 300], left: [0, 900], right: [760, 760], shot: [675, 675] } });
         const guide = Guide(document.getElementById("guide"), { home: HOME, beats, fxLayer: document.getElementById("gfx"),
                                                                 bounds: {left:90,right:930}, rest: "talk", ...Guide.speech(V) });
@@ -530,6 +662,12 @@
         });
         drawSets(t);
         drawGuide(t);
+        // faixa de legenda da impressão de foto (a de cima da pilha) também é obstáculo
+        document.querySelectorAll(".scene .print .note").forEach((n) => {
+          const pr = n.closest(".print"), r = n.getBoundingClientRect();
+          if (r.width > 2 && parseFloat(getComputedStyle(pr).opacity) > 0.5 && parseFloat(getComputedStyle(pr.querySelector(".dim")).opacity) < 0.1
+              && parseFloat(getComputedStyle(n.closest(".scene")).opacity) > 0.5) fronts.push(r);
+        });
         const obstacles = poses.concat(fronts, calls.filter((x) => x.ta < group.end && x.end > group.start)
           .map((x) => x.el.querySelector(".say-in").getBoundingClientRect()));
         const transform = group.el.style.transform;
@@ -603,10 +741,14 @@
         box.querySelectorAll(".cw").forEach((el) => add("legenda", el, false));
         document.querySelectorAll(".scene .h-xl .w, .scene .h-l .w, .scene .kin .w, .scene .qtext .w, .scene .kicker, .scene .sub, .scene .item > :last-child, .scene .num, .scene .label .w, .scene .qauthor, .scene .col h3, .scene .col p")
           .forEach((el) => add("texto da cena", el));
-        document.querySelectorAll(".scene .cap, .scene .plabel, .scene .credit").forEach((el) => add("texto da foto", el));
+        // pilha de fotos: só a impressão de cima conta (as de baixo estão escurecidas, cobertas de propósito)
+        const under = (el) => { const pr = el.closest(".print"); return pr && parseFloat(getComputedStyle(pr.querySelector(".dim")).opacity) > 0.1; };
+        document.querySelectorAll(".scene .cap, .scene .plabel, .scene .credit, .scene .print .note")
+          .forEach((el) => { if (!under(el)) add("texto da foto", el); });
         (s.say || []).forEach((x) => add(x.style === "cta" ? "chamada à ação" : "ênfase", x.el?.querySelector(".say-in")));
         document.querySelectorAll("#sets text, #setfronts text").forEach((el) => add("texto do cenário", el));
         document.querySelectorAll("#finale .fw, #finale .fin-outro").forEach((el) => add("fechamento", el));
+        document.querySelectorAll("#finale .ctabox .card2").forEach((el) => add("chamada encenada", el, false));
         if (selo.el && parseFloat(selo.el.style.opacity) > 0.5) add("selo", selo.el);
         // Cenário que desenha o próprio Palito (ex.: elevador-cabine) estaciona o apresentador abaixo do quadro: não é erro.
         const gEl = V.guide ? document.querySelector("#guide > g") : null;

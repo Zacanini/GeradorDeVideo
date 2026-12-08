@@ -382,7 +382,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         work = project.scratch("produce")
         work.mkdir(parents=True, exist_ok=True)
         audio = work / "audio.m4a"
-        mix = SimpleNamespace(audio_cleanup="off", music=script.music, music_db=script.music_db,
+        mix = SimpleNamespace(audio_cleanup="off", music_duck="leve", music=script.music, music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
         from studio import sfx
         from studio.mapform import speech_data

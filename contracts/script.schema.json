@@ -2014,6 +2014,30 @@
       "title": "Outro",
       "type": "string"
     },
+    "cta_box": {
+      "default": "",
+      "description": "vertical: chamada para ação ENCENADA no fechamento (refs. de edição): comentario = caixa de comentário digitando `cta_text` e respostas em cascata; seguir = botão SEGUIR clicado",
+      "enum": [
+        "",
+        "comentario",
+        "seguir"
+      ],
+      "title": "Cta Box",
+      "type": "string"
+    },
+    "cta_text": {
+      "default": "",
+      "description": "comentario: palavra-chave digitada na caixa (ex.: 'NUVEM')",
+      "maxLength": 28,
+      "title": "Cta Text",
+      "type": "string"
+    },
+    "cta_at": {
+      "default": "",
+      "description": "palavra da última cena em que a caixa entra (vazio = 0,8 s após o início dela)",
+      "title": "Cta At",
+      "type": "string"
+    },
     "caption_style": {
       "default": "karaoke",
       "enum": [
