@@ -93,6 +93,59 @@ FAMILY_GUIDES = {
 }
 
 
+# Mapa novo (map-v2). Os campos e descrições vêm do contrato (GeoStep/Script); aqui só a ponte ideia da fala -> campo.
+MAPA_V2_TERMOS = """mapa mapas globo pais paises estado estados territorio territorios fronteira divisa regiao invasao
+    invadiu conquista conquistou expansao espalhou espalha contagio praga epidemia migracao exportacao rota rotas viagem
+    viajou navegou voo bandeira bandeiras ranking podio maior maiores primeiro lugar campeao populacao exercito tropas
+    guerra imperio colonia colonizacao comercio distancia quilometros"""
+MAPA_V2_USOS = [
+    {"ideia": "lugar ou país citado / em foco", "campos": ["pins", "fill", "states", "fill_labels", "fill_at"]},
+    {"ideia": "vários estados/países entrando um a um", "campos": ["fill_cascade", "fill_flag"]},
+    {"ideia": "identidade do território (qual é qual)", "campos": ["fill_flag"]},
+    {"ideia": "um território em destaque entre vários", "campos": ["focus", "focus_at"]},
+    {"ideia": "território disputado / ocupado", "campos": ["fill_style: listrado", "fill_anim: relogio"]},
+    {"ideia": "ataque, invasão, influência (ação de A sobre B)", "campos": ["arrows", "arrow_color"]},
+    {"ideia": "saída de um lugar para vários (exportação, migração, voos)", "campos": ["arrows", "arrow_style: tracejado"]},
+    {"ideia": "expansão, contágio, ocupação crescendo", "campos": ["spread (km, toward, label de velocidade)"]},
+    {"ideia": "quantidade que cresce (população, exército, praga)", "campos": ["swarm + counter"]},
+    {"ideia": "ranking, comparação de valores", "campos": ["markers (value, crown)", "podium"]},
+    {"ideia": "suspense: quem será?", "campos": ["markers (mystery, reveal_at)"]},
+    {"ideia": "o que não vale / foi descartado", "campos": ["markers (cross_at)"]},
+    {"ideia": "algo/alguém viajando", "campos": ["route + token / token_image (recorte) + token_halo"]},
+    {"ideia": "estado normal x problema", "campos": ["halo/token_halo verde x vermelho"]},
+    {"ideia": "distância", "campos": ["link + tag '{km}'"]},
+    {"ideia": "pessoa ou lugar com rosto/foto", "campos": ["photos"]},
+    {"ideia": "ano/época", "campos": ["date (ano grande com régua)"]},
+]
+
+
+def mapa_v2() -> dict:
+    from studio.contracts import GeoStep, MapMarker, MapSpread, MapSwarm, PodiumEntry, Script
+
+    geo = {k: f.description for k, f in GeoStep.model_fields.items()}
+    return {"id": "mapa:v2", "tipo": "formato", "titulo": "Mapa novo: Terra inteira, territórios em peça e ações no mapa",
+            "formatos": ["map"], "como_ligar": {"map_engine": "v2", **{k: Script.model_fields[k].description
+                                                                     for k in ("map_borders", "map_motion_blur")}},
+            "quando_usar": MAPA_V2_USOS,
+            "campos_contrato": geo,
+            "subcampos": {"markers": {k: f.description for k, f in MapMarker.model_fields.items()},
+                          "podium": {k: f.description for k, f in PodiumEntry.model_fields.items()},
+                          "spread": {k: f.description for k, f in MapSpread.model_fields.items()},
+                          "swarm": {k: f.description for k, f in MapSwarm.model_fields.items()}},
+            "regras": ["Uma novidade no mapa a cada 1,5–2,5 s: `mapa_parado` acima de 2,5 s PARA a fila.",
+                       "País/estado em foco (alfinete de região, look) precisa estar pintado (fill/states): senão "
+                       "`mapa_direcao.bloqueios` PARA a fila.",
+                       "Bandeiras iguais (Colômbia/Equador/Venezuela) viram uma cor por território sozinhas em cenas "
+                       "com até 8 territórios (`bandeiras_parecidas`).",
+                       "Cor tem significado e não muda de sentido no vídeo.",
+                       "Pódio ocupa o topo: não combinar com `heading`/`counter` nas mesmas cenas.",
+                       "Imagens (marcador, pódio, clones, recorte na rota) precisam de .license.json; PNG transparente "
+                       "anda solto, foto comum vira figurinha redonda.",
+                       "Bandeiras são baixadas do Commons na 1ª vez e ficam no projeto; sem rede o território usa a cor."],
+            "estilo": "agent-skills/direcao-audiovisual/references/mapa-estilo-referencias.md",
+            "fonte": "src/studio/contracts.py:GeoStep · templates/hyperframes/map-v2/"}
+
+
 def family_guides(name: str) -> list[dict]:
     return [{"id": key, "path": value["ficha"], "escopo": value["escopo"]}
             for key, value in FAMILY_GUIDES.items() if name in value["recursos"]]
@@ -152,6 +205,8 @@ def ficha(name: str) -> dict:
                 "pronto_para_roteiro": False,
                 "limites": ["Arquivo instalado não equivale a campo/ação aceito pelo roteiro.",
                             "Requer montagem/adaptação, assets locais e validação antes de uso em produção."]}
+    if name == "mapa:v2":
+        return mapa_v2()
     if name == "apresentador:reach":
         return {"id": name, "tipo": "apresentador", "acao": "reach",
                 "campos_contrato": {key: value.description for key, value in GuideBeat.model_fields.items()},
@@ -228,6 +283,11 @@ def query(recipe: str | None = None, text: str = "", fmt: str | None = None, nam
                            "receitas": ["palito-experimento"], "acoes": ["reach"], "coincidencias": reach_score,
                            "fichas_familia": family_guides("apresentador:reach"),
                            "revisao_visual": "sem_nova_auditoria_nesta_evolucao"})
+    map_score = len(words & set(sets._norm(MAPA_V2_TERMOS).split()))
+    if not recipe and (not fmt or fmt == "map") and (not words or map_score):
+        candidates.append({"id": "mapa:v2", "titulo": "Mapa novo (formato map, map_engine v2)", "receitas": [],
+                           "acoes": [u["ideia"] for u in MAPA_V2_USOS], "coincidencias": map_score,
+                           "fichas_familia": [], "revisao_visual": "previa_teste_mapa_v2"})
     references = []
     family = FAMILY_GUIDES["continuidade-transicoes"]
     ref_score = len(words & set(sets._norm(family["termos"]).split()))

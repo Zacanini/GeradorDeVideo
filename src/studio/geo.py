@@ -3,7 +3,8 @@
 - `studio geo pull` baixa uma vez para `/models/geo` (volume, fora do repo):
   * NASA Blue Marble Next Generation, julho/2004, relevo sem batimetria (domínio público, crédito "NASA Earth
     Observatory"): blocos 500 m/px de 90°x90° (21600 px) e a versão mundial de 2 km/px.
-  * Natural Earth (domínio público): países, terra, litoral, mares e cidades (shapefiles).
+  * Natural Earth (domínio público): países, terra, litoral, mares, cidades, estados/províncias e rios (shapefiles).
+  * NASA Black Marble 2016 (domínio público, crédito "NASA Earth Observatory"): Terra à noite, 3 km/px.
   O sha256 de cada arquivo fica em `/models/geo/manifest.json` (fixado na 1ª baixa, conferido depois).
 - `basemap()` recorta a região do roteiro, escurece, pinta o mar quase preto (máscara da terra do Natural Earth) e
   corrige a projeção (equiretangular com paralelo padrão no centro: 1 grau de longitude = cos(lat) graus de latitude).
@@ -34,20 +35,29 @@ TILE_DEG = 90
 TILES = {f"{c}{r}": (-180 + TILE_DEG * i, 90 - TILE_DEG * (r - 1))   # nome -> (lon oeste, lat norte)
          for i, c in enumerate("ABCD") for r in (1, 2)}
 WORLD = "world.topo.200407.3x21600x10800.jpg"                       # 2 km/px, mundo todo
+# Versão com batimetria (relevo do fundo do mar, oceano claro): usada pelo map-v2 quando baixada (`geo pull --bathy`).
+BATHY = "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/july/"
+WORLD_BATHY = "world.topo.bathy.200407.3x21600x10800.jpg"
 NE_FILES = {
     "countries": "10m/cultural/ne_10m_admin_0_countries.zip",
     "land": "10m/physical/ne_10m_land.zip",
     "coastline": "10m/physical/ne_10m_coastline.zip",
     "marine": "10m/physical/ne_10m_geography_marine_polys.zip",
     "places": "10m/cultural/ne_10m_populated_places_simple.zip",
+    "states": "10m/cultural/ne_10m_admin_1_states_provinces.zip",      # estados/províncias (mapa novo)
+    "rivers": "10m/physical/ne_10m_rivers_lake_centerlines.zip",       # rios e lagos (mapa novo)
 }
+# NASA Black Marble 2016 (Terra à noite, 3 km/px, domínio público), variante noturna do mapa novo.
+NIGHT_URL = ("https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/"
+             "BlackMarble_2016_3km.jpg")
+NIGHT = "BlackMarble_2016_3km.jpg"
 DEFAULT_TILES = ("B1", "C1")         # Europa, África do Norte, Oriente Médio, Atlântico Norte
 OCEAN = (15, 7, 5)                   # BGR do mar (#05070f)
 CREDIT = "Mapa: NASA Earth Observatory (Blue Marble) · Natural Earth"
 
 
-def tile_name(t: str) -> str:
-    return f"world.topo.200407.3x21600x21600.{t}.jpg"
+def tile_name(t: str, bathy: bool = False) -> str:
+    return f"world.topo.{'bathy.' if bathy else ''}200407.3x21600x21600.{t}.jpg"
 
 
 def _download(url: str, dst: Path, manifest: dict, log: list) -> None:
@@ -68,7 +78,7 @@ def _download(url: str, dst: Path, manifest: dict, log: list) -> None:
     log.append(dst.name)
 
 
-def pull(tiles: list[str] | None = None) -> dict:
+def pull(tiles: list[str] | None = None, bathy: bool = False) -> dict:
     """Baixa o que faltar (blocos pedidos + mundo + Natural Earth) e confere o sha256 do que já existe."""
     GEO_DIR.mkdir(parents=True, exist_ok=True)
     mpath = GEO_DIR / "manifest.json"
@@ -78,9 +88,13 @@ def pull(tiles: list[str] | None = None) -> dict:
     if bad:
         raise StudioError(f"bloco desconhecido: {bad} (use {sorted(TILES)})")
     got: list[str] = []
+    base = BATHY if bathy else BMNG
     for t in tiles:
-        _download(BMNG + tile_name(t), GEO_DIR / tile_name(t), manifest, got)
+        _download(base + tile_name(t, bathy), GEO_DIR / tile_name(t, bathy), manifest, got)
     _download(BMNG + WORLD, GEO_DIR / WORLD, manifest, got)
+    if bathy:
+        _download(BATHY + WORLD_BATHY, GEO_DIR / WORLD_BATHY, manifest, got)
+    _download(NIGHT_URL, GEO_DIR / NIGHT, manifest, got)
     for key, rel in NE_FILES.items():
         z = GEO_DIR / Path(rel).name
         _download(NE + rel, z, manifest, got)
@@ -98,6 +112,7 @@ def pull(tiles: list[str] | None = None) -> dict:
             raise StudioError(f"{name}: tamanho diferente do manifest; apague e rode geo pull de novo")
     return {"dir": str(GEO_DIR), "baixados": got,
             "blocos": sorted(t for t in TILES if (GEO_DIR / tile_name(t)).exists()),
+            "blocos_batimetria": sorted(t for t in TILES if (GEO_DIR / tile_name(t, True)).exists()),
             "total_mb": round(sum(v["bytes"] for v in manifest.values()) / 1e6, 1)}
 
 
@@ -177,7 +192,7 @@ class Frame:
         return 111.32 / self.scale
 
 
-def _crop_native(bbox: tuple[float, float, float, float], reduction: int = 1):
+def _crop_native(bbox: tuple[float, float, float, float], reduction: int = 1, bathy: bool = False):
     """Recorte equiretangular na resolução solicitada, juntando os blocos necessários."""
     import cv2
     import numpy as np
@@ -196,9 +211,10 @@ def _crop_native(bbox: tuple[float, float, float, float], reduction: int = 1):
         te, ts = tw + TILE_DEG, tn - TILE_DEG
         if te <= w or tw >= e or ts >= n or tn <= s:
             continue
-        p = GEO_DIR / tile_name(t)
+        p = GEO_DIR / tile_name(t, bathy)
         if not p.exists():
-            raise StudioError(f"bloco {t} da NASA ausente para esta região: rode `studio geo pull --tiles {t}`")
+            flag = " --bathy" if bathy else ""
+            raise StudioError(f"bloco {t} da NASA ausente para esta região: rode `studio geo pull --tiles {t}{flag}`")
         img = cv2.imread(str(p), color_mode)
         tile_x, tile_y = round((tw + 180) * density), round((90 - tn) * density)
         x0, x1 = max(left, tile_x), min(right, tile_x + img.shape[1])
@@ -260,12 +276,193 @@ def basemap(bbox: tuple[float, float, float, float], out_dir: Path, max_side: in
     return meta
 
 
+def vivid(img, sat: float = 1.3, gain: float = 1.12):
+    """Satélite mais vivo (map-v2): satura e clareia um pouco, como nas referências de mapa."""
+    import cv2
+    import numpy as np
+
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
+    hsv[..., 1] = np.clip(hsv[..., 1] * sat, 0, 255)
+    hsv[..., 2] = np.clip(hsv[..., 2] * gain, 0, 255)
+    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
+
+
+def turquoise(img, k: float = 0.75):
+    """Oceano mais turquesa e claro (ref. Mapa Que Mexe): onde o azul domina, puxa o verde e clareia.
+    A terra (verde/marrom) fica como está."""
+    import numpy as np
+
+    f = img.astype(np.float32)
+    b, g, r = f[..., 0], f[..., 1], f[..., 2]
+    w = np.clip((b - np.maximum(r, g) * 1.05) / 40.0, 0, 1)           # 0 na terra, 1 no mar aberto
+    g2 = g + (b - g) * 0.55 * k * w
+    b2 = b * (1 + 0.12 * k * w) + 14 * k * w
+    r2 = r + 6 * k * w
+    return np.clip(np.stack([b2, g2, r2], -1), 0, 255).astype(np.uint8)
+
+
+GLOBE_VERSION = 4   # 2: oceano com batimetria; 3-4: oceano turquesa
+
+
+def globe_textures(bbox: tuple[float, float, float, float], out_dir: Path, max_side: int = 5000) -> list[dict]:
+    """Texturas do map-v2 em níveis (tipo mipmap), equiretangulares e sem escurecer:
+    mundo inteiro (4096/2048/1024 px de largura) + a região do vídeo (até `max_side` px, 1/2 e 1/4).
+    Devolve [{file, lonW, latN, ppd}] (ppd = pixels por grau). Cache por recorte em `out_dir`."""
+    import cv2
+
+    meta_p = out_dir / "levels.json"
+    if meta_p.exists():
+        return json.loads(meta_p.read_text(encoding="utf-8"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    levels = []
+    wfile = WORLD_BATHY if (GEO_DIR / WORLD_BATHY).exists() else WORLD
+    world = cv2.resize(cv2.imread(str(GEO_DIR / wfile), cv2.IMREAD_REDUCED_COLOR_2), (4096, 2048),
+                       interpolation=cv2.INTER_AREA)                    # reduz antes de tratar a cor (memória)
+    world = turquoise(vivid(world)) if wfile == WORLD_BATHY else vivid(world)
+    for w in (4096, 2048, 1024):
+        f = f"world_{w}.jpg"
+        cv2.imwrite(str(out_dir / f), cv2.resize(world, (w, w // 2), interpolation=cv2.INTER_AREA),
+                    [cv2.IMWRITE_JPEG_QUALITY, 88])
+        levels.append({"file": f, "lonW": -180.0, "latN": 90.0, "ppd": w / 360})
+    del world
+    w, s, e, n = bbox
+    ppd = min(120.0, max_side / max(e - w, n - s))
+    reduction = next(r for r in (8, 4, 2, 1) if PX_PER_DEG / r >= ppd)
+    size = (round((e - w) * ppd), round((n - s) * ppd))
+    try:   # oceano claro (batimetria) se os blocos da região foram baixados; senão a textura antiga
+        reg = turquoise(vivid(cv2.resize(_crop_native(bbox, reduction, bathy=True), size, interpolation=cv2.INTER_AREA)))
+    except StudioError:
+        reg = vivid(cv2.resize(_crop_native(bbox, reduction), size, interpolation=cv2.INTER_AREA))
+    for f_ in (1, 2, 4):
+        f = f"region_{f_}.jpg"
+        im = reg if f_ == 1 else cv2.resize(reg, (size[0] // f_, size[1] // f_), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(str(out_dir / f), im, [cv2.IMWRITE_JPEG_QUALITY, 88])
+        levels.append({"file": f, "lonW": w, "latN": n, "ppd": round(ppd / f_, 4)})
+    meta_p.write_text(json.dumps(levels, indent=2), encoding="utf-8")
+    return levels
+
+
 GROUPS = {  # atalhos: um nome -> as partes do Natural Earth
     "mediterraneo": ["Mediterranean Sea", "Tyrrhenian Sea", "Golfe du Lion", "Adriatic Sea", "Ionian Sea",
                      "Balearic Sea", "Aegean Sea", "Gulf of Gabès", "Gulf of Sidra", "Sea of Crete", "Ligurian Sea",
                      "Alboran Sea", "Strait of Gibraltar"],
 }
 NAME_FIELDS = ("NAME", "NAME_LONG", "ADMIN", "NAME_PT", "ISO_A3", "ADM0_A3", "name", "name_en", "name_pt")
+
+
+def _attr(attrs: dict, name: str) -> str:
+    """Atributo do .dbf sem depender de maiúsculas (o Natural Earth usa as duas formas entre camadas)."""
+    for k, v in attrs.items():
+        if k.lower() == name.lower():
+            return str(v or "")
+    return ""
+
+
+def _norm(x: str) -> str:
+    import unicodedata
+
+    return unicodedata.normalize("NFKD", str(x)).encode("ascii", "ignore").decode().lower().strip()
+
+
+def _ring_area_centroid(r) -> tuple[float, float, float]:
+    """(área com sinal, cx, cy) de um anel lon/lat pela fórmula do cadarço."""
+    a = cx = cy = 0.0
+    for (x0, y0), (x1, y1) in zip(r, r[1:] + r[:1]):
+        f = x0 * y1 - x1 * y0
+        a += f
+        cx += (x0 + x1) * f
+        cy += (y0 + y1) * f
+    if abs(a) < 1e-12:
+        return 0.0, r[0][0], r[0][1]
+    return a / 2, cx / (3 * a), cy / (3 * a)
+
+
+def vector_shapes(key: str, names: list[str] | None = None, country: str | None = None,
+                  tol: float = 0.012, min_area: float = 0.015) -> list[dict]:
+    """Polígonos VETORIAIS do Natural Earth em lon/lat, simplificados (map-v2: bordas lisas em qualquer zoom).
+
+    `key`: countries | states. `names` por qualquer campo de nome (sem acento/maiúsculas); `country` (ISO3) filtra
+    estados. Devolve [{name, label, en, rings: [[[lon, lat], ...]], c: [lon, lat]}]; ilhotas menores que `min_area`
+    (graus²) saem, exceto o maior anel. `label` usa o nome em português quando o Natural Earth tem."""
+    import cv2
+    import numpy as np
+
+    groups = {_norm(x) for n in (names or []) for x in GROUPS.get(_norm(n), [n])}
+    missing = set(groups)
+    out = []
+    for attrs, rings in read_shapes(key):
+        if country and _attr(attrs, "adm0_a3").upper() != country.upper():
+            continue
+        vals = {_norm(v) for k, v in attrs.items() if k.lower() in {f.lower() for f in NAME_FIELDS} and v}
+        hit = groups & vals
+        if groups and not hit:
+            continue
+        missing -= hit
+        keep = []
+        areas = [abs(_ring_area_centroid(r)[0]) for r in rings]
+        big = max(range(len(rings)), key=lambda k: areas[k]) if rings else -1
+        for k, r in enumerate(rings):
+            if len(r) < 3 or (k != big and areas[k] < min_area):
+                continue
+            arr = np.array(r, np.float32).reshape(-1, 1, 2)
+            simp = cv2.approxPolyDP(arr, tol, True).reshape(-1, 2)
+            if len(simp) >= 3:
+                keep.append([[round(float(x), 4), round(float(y), 4)] for x, y in simp])
+        if not keep:
+            continue
+        _, cx, cy = _ring_area_centroid([tuple(q) for q in rings[big]]) if big >= 0 else (0, 0, 0)
+        name = _attr(attrs, "name") or _attr(attrs, "NAME")
+        label = _attr(attrs, "name_pt") or name
+        en = _attr(attrs, "name_en") if key == "states" else (_attr(attrs, "ADMIN") or _attr(attrs, "NAME_EN"))
+        out.append({"name": name, "label": label, "en": en or name, "kind": key, "rings": keep,
+                    "c": [round(cx, 3), round(cy, 3)]})
+    if missing:
+        raise StudioError(f"não achei no Natural Earth ({key}): {sorted(missing)}")
+    return out
+
+
+def states(country: str, frame: Frame, names: list[str] | None = None, down: int = 2) -> dict[str, list[str]]:
+    """Estados/províncias (Natural Earth admin-1) de um país (ISO3, ex. BRA), cada um SEPARADO (com as divisas):
+    {nome: [caminhos SVG em px do mapa base]}. `names` filtra (sem acento/maiúsculas); vazio = todos."""
+    import cv2
+    import numpy as np
+    import unicodedata
+
+    def norm(x: str) -> str:
+        return unicodedata.normalize("NFKD", x).encode("ascii", "ignore").decode().lower().strip()
+
+    wanted = {norm(n): n for n in (names or [])}
+    missing = dict(wanted)
+    out: dict[str, list[str]] = {}
+    for attrs, rings in read_shapes("states"):
+        if _attr(attrs, "adm0_a3").upper() != country.upper():
+            continue
+        nm = _attr(attrs, "name")
+        if wanted and norm(nm) not in wanted:
+            continue
+        pts = [np.array([frame.xy(lon, lat) for lon, lat in ring], np.float32) for ring in rings if len(ring) >= 3]
+        if not pts:
+            continue
+        allp = np.concatenate(pts)
+        x0, y0 = np.floor(allp.min(0)) - 4
+        x1, y1 = np.ceil(allp.max(0)) + 4
+        w, h = int((x1 - x0) / down) + 2, int((y1 - y0) / down) + 2
+        if w * h > 40_000_000:
+            raise StudioError(f"estado grande demais para o recorte: {nm}")
+        mask = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(mask, [np.round((q - [x0, y0]) / down).astype(np.int32) for q in pts], 255)
+        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        paths = []
+        for c in contours:
+            if cv2.contourArea(c) < 6:
+                continue
+            c = cv2.approxPolyDP(c, 0.6, True).reshape(-1, 2) * down + [x0, y0]
+            paths.append("M" + "L".join(f"{x:.0f},{y:.0f}" for x, y in c.tolist()) + "Z")
+        out[nm] = paths
+        missing.pop(norm(nm), None)
+    if missing:
+        raise StudioError(f"estado/província não achado em {country} (Natural Earth): {sorted(missing.values())}")
+    return out
 
 
 def outline(key: str, names: list[str], frame: Frame, down: int = 3) -> list[str]:

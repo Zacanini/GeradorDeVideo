@@ -162,7 +162,7 @@ def guide_events(comp: Path, log: Path, size: tuple[int, int]) -> list[tuple[int
     probe = comp / "_sounds.html"
     probe.write_text((comp / "index.html").read_text(encoding="utf-8").replace("</body>", GUIDE_JS + "</body>"),
                      encoding="utf-8")
-    cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", f"--window-size={size[0]},{size[1]}",
+    cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files", f"--window-size={size[0]},{size[1]}",
            "--virtual-time-budget=8000", "--dump-dom", probe.as_uri()]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
     probe.unlink(missing_ok=True)

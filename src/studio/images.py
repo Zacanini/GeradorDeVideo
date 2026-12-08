@@ -213,7 +213,7 @@ def get(slug: str, title: str, name: str, width: int = WIDTH) -> dict:
         data = _api({"titles": title, "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
                      "iiurlwidth": str(sw), "iiextmetadatafilter": META, "iiextmetadatalanguage": "pt"})
         e = _entry(data["query"]["pages"][0]) or e
-    ext = {"image/png": ".png", "image/webp": ".webp"}.get(e["mime"], ".jpg")
+    ext = {"image/png": ".png", "image/webp": ".webp", "image/svg+xml": ".png"}.get(e["mime"], ".jpg")   # SVG: miniatura PNG
     if e["mime"] == "image/tiff":  # o Commons entrega a miniatura em JPEG
         ext = ".jpg"
     out = project.path("assets", "media", name + ext)

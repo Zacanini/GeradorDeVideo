@@ -27,7 +27,7 @@ def test_editorial_coverage_uses_all_registered_sets_and_actions():
 def test_queries_include_existing_and_new_resources_without_new_only_bias():
     ids = {r["id"] for r in repertorio.query(recipe="comparacao-controlada")["candidatos"]}
     assert {"set:balanca", "set:queda-livre", "set:motion-comparacao"} <= ids
-    assert not repertorio.query(fmt="map")["candidatos"]
+    assert [c["id"] for c in repertorio.query(fmt="map")["candidatos"]] == ["mapa:v2"]   # formato map: só a ficha do mapa novo
     assert repertorio.ficha("pendulo")["revisao_visual"] == "sem_nova_auditoria_nesta_evolucao"
     assert repertorio.query(name="set:geometria@circulo")["exemplo"]["visual"]["set"]["params"]["tipo"] == "circulo"
 

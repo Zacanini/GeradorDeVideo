@@ -506,7 +506,11 @@ SEEK_JS = """
 <script>
 (function () {
   var t = parseFloat((location.hash.match(/t=([\\d.]+)/) || [0, 0])[1]);
-  if (window.__timelines && window.__timelines.main) window.__timelines.main.seek(t, false);
+  var go = function () { var tl = window.__timelines && window.__timelines.main; if (tl) { tl.seek(0, false); tl.seek(t, false); } };
+  go();
+  // imagens/texturas que decodificam depois (bandeiras, globo): busca de novo quando todas estiverem prontas
+  var br = window.__hf && window.__hf.buildReady;
+  if (br) Promise.all(Object.keys(br).map(function (k) { return br[k]; })).then(go, go);
 })();
 </script>
 """

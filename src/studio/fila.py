@@ -109,7 +109,11 @@ def _resumo(etapa: str, d: dict) -> tuple[dict, str | None]:
         sz = d.get("safe_zones") or {}
         r = {"duracao_s": d.get("duration_s"), "layout": d.get("layout_problems") or [],
              "zona_segura_ok": sz.get("ok", True), "sync": (d.get("sync") or {}).get("alertas") or [],
-             "persona": d.get("persona_alertas") or [], "storyboard": d.get("storyboard") or d.get("output")}
+             "persona": d.get("persona_alertas") or [], "storyboard": d.get("storyboard") or d.get("output"),
+             # mapa novo: trecho parado, território em foco sem pintura, bandeira que não baixou
+             "mapa_parado": d.get("mapa_parado") or [],
+             "mapa_bloqueios": (d.get("mapa_direcao") or {}).get("bloqueios") or [],
+             "bandeiras_faltando": (d.get("bandeiras_faltando") or {}).get("itens") or []}
         motivo = []
         if r["layout"]:
             motivo.append(f"{len(r['layout'])} problema(s) de layout")
@@ -117,6 +121,12 @@ def _resumo(etapa: str, d: dict) -> tuple[dict, str | None]:
             motivo.append("zona segura")
         if r["sync"]:
             motivo.append(f"{len(r['sync'])} alerta(s) de sincronia")
+        if r["mapa_parado"]:
+            motivo.append(f"{len(r['mapa_parado'])} trecho(s) de mapa parado")
+        if r["mapa_bloqueios"]:
+            motivo.append(f"{len(r['mapa_bloqueios'])} território(s) em foco sem pintura")
+        if r["bandeiras_faltando"]:
+            motivo.append("bandeiras faltando (studio geo flags com rede)")
         return r, ("; ".join(motivo) or None)
     if etapa in ("preview", "final"):
         r = {k: d.get(k) for k in ("output", "qc_ok", "failed_checks", "notes", "cached")}

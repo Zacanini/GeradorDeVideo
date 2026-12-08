@@ -198,6 +198,10 @@ def build_parser() -> argparse.ArgumentParser:
     gsub = p.add_subparsers(dest="geo_cmd", required=True)
     q = gsub.add_parser("pull", help="Baixa blocos 500 m/px (padrão B1,C1), mundo 2 km/px e Natural Earth (rede).")
     q.add_argument("--tiles", default=None, help="blocos A1..D2 separados por vírgula")
+    q.add_argument("--bathy", action="store_true", help="versão com relevo do fundo do mar (oceano claro, map-v2)")
+    q = gsub.add_parser("flags", help="Baixa do Commons as bandeiras das cenas com `fill_flag` (rede: "
+                                      "$env:STUDIO_NETWORK_MODE='bridge'); storyboard/render usam offline.")
+    q.add_argument("slug")
     p = sub.add_parser("narrate", help="Narração local Kokoro (pt-br) por cena + tempos das palavras.")
     p.add_argument("slug")
     p.add_argument("--force", action="store_true")
@@ -410,7 +414,12 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "geo":
             from studio import geo
 
-            _emit(geo.pull(args.tiles.split(",") if args.tiles else None))
+            if args.geo_cmd == "flags":
+                from studio.flags import prefetch
+
+                _emit(prefetch(args.slug))
+            else:
+                _emit(geo.pull(args.tiles.split(",") if args.tiles else None, bathy=args.bathy))
         elif args.command == "images":
             from studio import images
 

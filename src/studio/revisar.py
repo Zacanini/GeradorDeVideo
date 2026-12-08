@@ -168,7 +168,10 @@ def _capricho(script, timeline, words) -> tuple[dict, list[dict], list[dict]]:
     if fmt == "map":
         planos = [sc.id for sc in script.scenes if sc.visual.kind == "geo" and not any(
             [sc.visual.geo.route, sc.visual.geo.photos, sc.visual.geo.counter, sc.visual.geo.tag, sc.visual.geo.guide_action,
-             sc.visual.geo.weather, sc.visual.geo.link, sc.visual.geo.card])]
+             sc.visual.geo.weather, sc.visual.geo.link, sc.visual.geo.card,
+             # mapa novo (map-v2): ações próprias do mapa também tiram a cena do "só alfinete"
+             sc.visual.geo.arrows, sc.visual.geo.markers, sc.visual.geo.podium, sc.visual.geo.spread, sc.visual.geo.swarm,
+             sc.visual.geo.fill_cascade, sc.visual.geo.focus])]
         if planos:
             avisos.append(f"mapa parado (só alfinete) nas cenas: {', '.join(planos)}; use rota, foto, contador, gesto ou clima")
         if not any(sc.visual.geo.token == "guide" for sc in script.scenes if sc.visual.kind == "geo"):

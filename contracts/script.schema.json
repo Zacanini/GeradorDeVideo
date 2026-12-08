@@ -160,7 +160,7 @@
         },
         "tag": {
           "default": "",
-          "description": "etiqueta amarela no meio do link (ou da rota)",
+          "description": "etiqueta amarela no meio do link (ou da rota); '{km}' = distância calculada",
           "title": "Tag",
           "type": "string"
         },
@@ -350,6 +350,210 @@
           "default": null,
           "description": "câmera em perspectiva nesta cena (graus; vazio = `map_tilt` do roteiro)",
           "title": "Tilt"
+        },
+        "states": {
+          "default": [],
+          "description": "map v2: estados/províncias pintados, cada um com sua divisa (Natural Earth admin-1, nomes como 'Pará', 'Rio Grande do Sul'), do país `states_country`; [\"*\"] = todos",
+          "items": {
+            "type": "string"
+          },
+          "title": "States",
+          "type": "array"
+        },
+        "states_country": {
+          "default": "BRA",
+          "description": "map v2: país (ISO3) dos `states`",
+          "title": "States Country",
+          "type": "string"
+        },
+        "fill_color": {
+          "default": "",
+          "description": "map v2: cor de `fill`/`states`; cor tem significado e não muda de sentido no vídeo (vazio = amarelo)",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Fill Color",
+          "type": "string"
+        },
+        "fill_style": {
+          "default": "solido",
+          "description": "map v2: listrado = território disputado",
+          "enum": [
+            "solido",
+            "listrado"
+          ],
+          "title": "Fill Style",
+          "type": "string"
+        },
+        "fill_anim": {
+          "default": "pulo",
+          "description": "map v2: entrada do território: pulo de mola ou varredura de relógio",
+          "enum": [
+            "pulo",
+            "relogio"
+          ],
+          "title": "Fill Anim",
+          "type": "string"
+        },
+        "fill_labels": {
+          "default": true,
+          "description": "map v2: escreve o nome dentro de cada território pintado (estados; países sem rótulo de região)",
+          "title": "Fill Labels",
+          "type": "boolean"
+        },
+        "arrows": {
+          "default": [],
+          "description": "map v2: setas grossas e curvas de ação (invasão, tropas, influência): [[de, para], ...] com lugares de `places` ou @lat,lon",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Arrows",
+          "type": "array"
+        },
+        "arrow_at": {
+          "default": "",
+          "description": "map v2: palavra da narração em que as setas começam (vazio = início da cena)",
+          "title": "Arrow At",
+          "type": "string"
+        },
+        "arrow_color": {
+          "default": "azul",
+          "description": "map v2: cor das setas",
+          "enum": [
+            "azul",
+            "vermelho",
+            "amarelo",
+            "verde",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Arrow Color",
+          "type": "string"
+        },
+        "arrow_style": {
+          "default": "seta",
+          "description": "map v2: seta = seta grossa de ação; tracejado = leque de rotas finas tracejadas (exportação, migração, voos saindo de um lugar para vários)",
+          "enum": [
+            "seta",
+            "tracejado"
+          ],
+          "title": "Arrow Style",
+          "type": "string"
+        },
+        "fill_flag": {
+          "default": false,
+          "description": "map v2: cada território pintado com a PRÓPRIA bandeira, desbotada (baixada do Commons; sem rede cai na cor `fill_color`)",
+          "title": "Fill Flag",
+          "type": "boolean"
+        },
+        "fill_at": {
+          "default": "",
+          "description": "map v2: palavra em que os territórios (fill/states) começam a entrar (vazio = início da cena)",
+          "title": "Fill At",
+          "type": "string"
+        },
+        "fill_cascade": {
+          "default": false,
+          "description": "map v2: os territórios entram um após o outro; cada um quando o nome é falado, os não falados em sequência rápida",
+          "title": "Fill Cascade",
+          "type": "boolean"
+        },
+        "focus": {
+          "default": [],
+          "description": "map v2: territórios (de `fill`/`states`) em foco: ficam saturados e mais altos, os outros apagam",
+          "items": {
+            "type": "string"
+          },
+          "title": "Focus",
+          "type": "array"
+        },
+        "focus_at": {
+          "default": "",
+          "description": "map v2: palavra em que o foco acontece (vazio = 1 s após entrarem)",
+          "title": "Focus At",
+          "type": "string"
+        },
+        "markers": {
+          "default": [],
+          "description": "map v2: marcadores com imagem/valor/coroa/caixa \"?\"/X",
+          "items": {
+            "$ref": "#/$defs/MapMarker"
+          },
+          "title": "Markers",
+          "type": "array"
+        },
+        "podium": {
+          "default": [],
+          "description": "map v2: pódio no topo (fica nas cenas seguintes até `clear`)",
+          "items": {
+            "$ref": "#/$defs/PodiumEntry"
+          },
+          "title": "Podium",
+          "type": "array"
+        },
+        "spread": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MapSpread"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "map v2: mancha que se espalha com seta de velocidade"
+        },
+        "swarm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MapSwarm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "map v2: recortes que se clonam junto com o `counter`"
+        },
+        "token_image": {
+          "default": "",
+          "description": "map v2: recorte licenciado (PNG transparente) que anda na ponta da rota no lugar do emoji do `token`",
+          "title": "Token Image",
+          "type": "string"
+        },
+        "token_halo": {
+          "default": "",
+          "description": "map v2: anel colorido sob o que anda na rota",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Token Halo",
+          "type": "string"
         }
       },
       "title": "GeoStep",
@@ -481,6 +685,86 @@
       "title": "GuideBeat",
       "type": "object"
     },
+    "MapMarker": {
+      "additionalProperties": false,
+      "description": "map v2: marcador de destaque preso a um lugar (ranking, comparação, quem é quem): disco com imagem (logo,\nrosto ou recorte) ou emoji, pílula com o valor, coroa do 1º, caixa \"?\" que segura o suspense e X do que não vale.",
+      "properties": {
+        "place": {
+          "description": "lugar do marcador (chave de `places` ou \"@lat,lon\")",
+          "title": "Place",
+          "type": "string"
+        },
+        "image": {
+          "default": "",
+          "description": "imagem licenciada (logo, rosto, recorte PNG transparente); vazio = usa `icon`",
+          "title": "Image",
+          "type": "string"
+        },
+        "icon": {
+          "default": "",
+          "description": "emoji ou 1–3 letras no disco quando não há imagem",
+          "title": "Icon",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "description": "valor na pílula sob o disco (ex.: '19,6 mi', '1º')",
+          "title": "Value",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra em que o marcador entra, num círculo de luz (vazio = quando o lugar é falado)",
+          "title": "At",
+          "type": "string"
+        },
+        "crown": {
+          "default": false,
+          "description": "coroa dourada em cima (o 1º colocado, o vencedor)",
+          "title": "Crown",
+          "type": "boolean"
+        },
+        "mystery": {
+          "default": false,
+          "description": "entra como caixa \"?\" e só mostra a imagem/valor em `reveal_at`",
+          "title": "Mystery",
+          "type": "boolean"
+        },
+        "reveal_at": {
+          "default": "",
+          "description": "palavra que revela a caixa \"?\" (vazio = 1,5 s depois de entrar)",
+          "title": "Reveal At",
+          "type": "string"
+        },
+        "cross_at": {
+          "default": "",
+          "description": "palavra em que ganha um X vermelho (descartado, não vale)",
+          "title": "Cross At",
+          "type": "string"
+        },
+        "halo": {
+          "default": "",
+          "description": "anel colorido sob o marcador: verde = normal/em casa, vermelho = problema",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Halo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "place"
+      ],
+      "title": "MapMarker",
+      "type": "object"
+    },
     "MapPhoto": {
       "additionalProperties": false,
       "description": "Foto redonda presa a um lugar do mapa (retrato de quem estava ali, ou o próprio lugar).",
@@ -594,6 +878,138 @@
       "title": "MapPoint",
       "type": "object"
     },
+    "MapSpread": {
+      "additionalProperties": false,
+      "description": "map v2: mancha que se espalha a partir de um lugar (expansão, contágio, influência, ocupação).",
+      "properties": {
+        "place": {
+          "description": "lugar de origem da mancha",
+          "title": "Place",
+          "type": "string"
+        },
+        "km": {
+          "description": "raio final da mancha em km",
+          "maximum": 9000,
+          "minimum": 20,
+          "title": "Km",
+          "type": "number"
+        },
+        "toward": {
+          "default": "",
+          "description": "lugar para onde ela cresce mais (e a seta de velocidade aponta)",
+          "title": "Toward",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "texto da seta de velocidade (ex.: '50 KM/ANO')",
+          "title": "Label",
+          "type": "string"
+        },
+        "color": {
+          "default": "vermelho",
+          "description": "cor da mancha",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Color",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra em que começa a crescer (vazio = início da cena)",
+          "title": "At",
+          "type": "string"
+        },
+        "grow_s": {
+          "default": 2.5,
+          "description": "segundos até o raio final",
+          "maximum": 10,
+          "minimum": 0.6,
+          "title": "Grow S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "place",
+        "km"
+      ],
+      "title": "MapSpread",
+      "type": "object"
+    },
+    "MapSwarm": {
+      "additionalProperties": false,
+      "description": "map v2: recortes que se clonam em volta de um lugar enquanto o número sobe (população, exército, invasores).",
+      "properties": {
+        "place": {
+          "description": "lugar central",
+          "title": "Place",
+          "type": "string"
+        },
+        "image": {
+          "default": "",
+          "description": "recorte licenciado (PNG com fundo transparente; foto comum vira figurinha redonda)",
+          "title": "Image",
+          "type": "string"
+        },
+        "emoji": {
+          "default": "",
+          "description": "emoji usado quando não há imagem (ex.: '🐇')",
+          "title": "Emoji",
+          "type": "string"
+        },
+        "n": {
+          "default": 12,
+          "description": "quantos clones aparecem",
+          "maximum": 40,
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "km": {
+          "default": 250,
+          "description": "raio em km da área que eles ocupam",
+          "maximum": 5000,
+          "minimum": 10,
+          "title": "Km",
+          "type": "number"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra em que começam a aparecer (vazio = início da cena); acompanha o `counter`",
+          "title": "At",
+          "type": "string"
+        },
+        "halo": {
+          "default": "",
+          "description": "anel sob cada clone: verde = em casa, vermelho = praga/problema",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Halo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "place"
+      ],
+      "title": "MapSwarm",
+      "type": "object"
+    },
     "Place": {
       "additionalProperties": false,
       "description": "Lugar do roteiro no formato map: coordenadas reais; o rótulo aparece em caixa alta com LAT/LON.",
@@ -645,6 +1061,48 @@
         "lon"
       ],
       "title": "Place",
+      "type": "object"
+    },
+    "PodiumEntry": {
+      "additionalProperties": false,
+      "description": "map v2: um degrau do pódio fixo no topo (2º, 1º, 3º), preenchido quando `at` é falado.",
+      "properties": {
+        "rank": {
+          "description": "colocação: 1, 2 ou 3",
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "label": {
+          "description": "nome curto (país, estado, pessoa)",
+          "title": "Label",
+          "type": "string"
+        },
+        "image": {
+          "default": "",
+          "description": "imagem licenciada (bandeira, logo, rosto); vazio = só o nome",
+          "title": "Image",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "description": "valor curto sob o nome",
+          "title": "Value",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra que preenche o degrau (vazio = em sequência no início da cena)",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "label"
+      ],
+      "title": "PodiumEntry",
       "type": "object"
     },
     "Publish": {
@@ -1514,6 +1972,31 @@
       "minimum": 1,
       "title": "Map Max Zoom",
       "type": "number"
+    },
+    "map_borders": {
+      "default": [],
+      "description": "map v2: países (ISO3, ex. BRA) com as divisas dos estados sempre desenhadas, finas",
+      "items": {
+        "type": "string"
+      },
+      "title": "Map Borders",
+      "type": "array"
+    },
+    "map_engine": {
+      "default": "v1",
+      "description": "map: v1 = mapa plano escuro (atual); v2 = Terra inteira colorida: abre no globo, mergulha na região, viagens longas pelo globo, territórios em peça com nome, bandeiras, setas, marcadores, pódio, mancha e clones (campos 'map v2' das cenas geo; ficha: `studio repertorio --id mapa:v2`)",
+      "enum": [
+        "v1",
+        "v2"
+      ],
+      "title": "Map Engine",
+      "type": "string"
+    },
+    "map_motion_blur": {
+      "default": true,
+      "description": "map v2: borrão de movimento automático nos voos rápidos da câmera",
+      "title": "Map Motion Blur",
+      "type": "boolean"
     },
     "publicacao": {
       "$ref": "#/$defs/Publish",

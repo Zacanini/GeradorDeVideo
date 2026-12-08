@@ -217,6 +217,55 @@ class MapPhoto(_Model):
     dx: float = Field(0.0, ge=-1.5, le=1.5, description="desvio lateral (-1 esquerda .. 1 direita) para não cobrir outra foto")
 
 
+MapColor = Literal["", "amarelo", "verde", "vermelho", "azul", "laranja", "roxo", "branco"]
+
+
+class MapMarker(_Model):
+    """map v2: marcador de destaque preso a um lugar (ranking, comparação, quem é quem): disco com imagem (logo,
+    rosto ou recorte) ou emoji, pílula com o valor, coroa do 1º, caixa "?" que segura o suspense e X do que não vale."""
+    place: str = Field(description="lugar do marcador (chave de `places` ou \"@lat,lon\")")
+    image: str = Field("", description="imagem licenciada (logo, rosto, recorte PNG transparente); vazio = usa `icon`")
+    icon: str = Field("", description="emoji ou 1–3 letras no disco quando não há imagem")
+    value: str = Field("", description="valor na pílula sob o disco (ex.: '19,6 mi', '1º')")
+    at: str = Field("", description="palavra em que o marcador entra, num círculo de luz (vazio = quando o lugar é falado)")
+    crown: bool = Field(False, description="coroa dourada em cima (o 1º colocado, o vencedor)")
+    mystery: bool = Field(False, description="entra como caixa \"?\" e só mostra a imagem/valor em `reveal_at`")
+    reveal_at: str = Field("", description="palavra que revela a caixa \"?\" (vazio = 1,5 s depois de entrar)")
+    cross_at: str = Field("", description="palavra em que ganha um X vermelho (descartado, não vale)")
+    halo: MapColor = Field("", description="anel colorido sob o marcador: verde = normal/em casa, vermelho = problema")
+
+
+class PodiumEntry(_Model):
+    """map v2: um degrau do pódio fixo no topo (2º, 1º, 3º), preenchido quando `at` é falado."""
+    rank: int = Field(ge=1, le=3, description="colocação: 1, 2 ou 3")
+    label: str = Field(description="nome curto (país, estado, pessoa)")
+    image: str = Field("", description="imagem licenciada (bandeira, logo, rosto); vazio = só o nome")
+    value: str = Field("", description="valor curto sob o nome")
+    at: str = Field("", description="palavra que preenche o degrau (vazio = em sequência no início da cena)")
+
+
+class MapSpread(_Model):
+    """map v2: mancha que se espalha a partir de um lugar (expansão, contágio, influência, ocupação)."""
+    place: str = Field(description="lugar de origem da mancha")
+    km: float = Field(ge=20, le=9000, description="raio final da mancha em km")
+    toward: str = Field("", description="lugar para onde ela cresce mais (e a seta de velocidade aponta)")
+    label: str = Field("", description="texto da seta de velocidade (ex.: '50 KM/ANO')")
+    color: MapColor = Field("vermelho", description="cor da mancha")
+    at: str = Field("", description="palavra em que começa a crescer (vazio = início da cena)")
+    grow_s: float = Field(2.5, ge=0.6, le=10, description="segundos até o raio final")
+
+
+class MapSwarm(_Model):
+    """map v2: recortes que se clonam em volta de um lugar enquanto o número sobe (população, exército, invasores)."""
+    place: str = Field(description="lugar central")
+    image: str = Field("", description="recorte licenciado (PNG com fundo transparente; foto comum vira figurinha redonda)")
+    emoji: str = Field("", description="emoji usado quando não há imagem (ex.: '🐇')")
+    n: int = Field(12, ge=1, le=40, description="quantos clones aparecem")
+    km: float = Field(250, ge=10, le=5000, description="raio em km da área que eles ocupam")
+    at: str = Field("", description="palavra em que começam a aparecer (vazio = início da cena); acompanha o `counter`")
+    halo: MapColor = Field("", description="anel sob cada clone: verde = em casa, vermelho = praga/problema")
+
+
 class GeoStep(_Model):
     """Uma cena do formato map (template map-v1): o que a câmera mostra e o que se desenha no mapa.
     Lugares são chaves de `Script.places` ou "@lat,lon" (ponto de passagem sem rótulo, p/ desviar de terra)."""
@@ -232,7 +281,7 @@ class GeoStep(_Model):
                                           "é falado e começa ~2,5 s antes, ou no 1º lugar falado da rota)")
     link: list[str] = Field([], description="[a, b]: linha pontilhada reta entre dois lugares (distância/comparação)")
     link_at: str = Field("", description="palavra da narração que inicia a linha de comparação")
-    tag: str = Field("", description="etiqueta amarela no meio do link (ou da rota)")
+    tag: str = Field("", description="etiqueta amarela no meio do link (ou da rota); '{km}' = distância calculada")
     card: str | None = Field(None, description="imagem do cartão (arquivo com .license.json)")
     card_at: str | None = Field(None, description="lugar do cartão (vazio = último alfinete ou fim da rota)")
     card_word: str = Field('', description='palavra falada que abre o documento; independente do lugar card_at')
@@ -256,6 +305,39 @@ class GeoStep(_Model):
     card_caption: str = Field("", description="legenda curta sob o cartão")
     photos: list[MapPhoto] = Field([], description="fotos redondas presas aos lugares (pessoas e lugares citados), entram na fala")
     tilt: int | None = Field(None, ge=0, le=50, description="câmera em perspectiva nesta cena (graus; vazio = `map_tilt` do roteiro)")
+    # ── map v2 (map_engine: v2) ──
+    states: list[str] = Field([], description="map v2: estados/províncias pintados, cada um com sua divisa (Natural Earth "
+                                              "admin-1, nomes como 'Pará', 'Rio Grande do Sul'), do país `states_country`; [\"*\"] = todos")
+    states_country: str = Field("BRA", description="map v2: país (ISO3) dos `states`")
+    fill_color: Literal["", "amarelo", "verde", "vermelho", "azul", "laranja", "roxo", "branco"] = Field(
+        "", description="map v2: cor de `fill`/`states`; cor tem significado e não muda de sentido no vídeo (vazio = amarelo)")
+    fill_style: Literal["solido", "listrado"] = Field("solido", description="map v2: listrado = território disputado")
+    fill_anim: Literal["pulo", "relogio"] = Field("pulo", description="map v2: entrada do território: pulo de mola ou varredura de relógio")
+    fill_labels: bool = Field(True, description="map v2: escreve o nome dentro de cada território pintado (estados; países sem rótulo de região)")
+    arrows: list[tuple[str, str]] = Field([], description="map v2: setas grossas e curvas de ação (invasão, tropas, influência): "
+                                                          "[[de, para], ...] com lugares de `places` ou @lat,lon")
+    arrow_at: str = Field("", description="map v2: palavra da narração em que as setas começam (vazio = início da cena)")
+    arrow_color: Literal["azul", "vermelho", "amarelo", "verde", "laranja", "roxo", "branco"] = Field(
+        "azul", description="map v2: cor das setas")
+    arrow_style: Literal["seta", "tracejado"] = Field(
+        "seta", description="map v2: seta = seta grossa de ação; tracejado = leque de rotas finas tracejadas "
+                            "(exportação, migração, voos saindo de um lugar para vários)")
+    fill_flag: bool = Field(False, description="map v2: cada território pintado com a PRÓPRIA bandeira, desbotada "
+                                               "(baixada do Commons; sem rede cai na cor `fill_color`)")
+    fill_at: str = Field("", description="map v2: palavra em que os territórios (fill/states) começam a entrar "
+                                         "(vazio = início da cena)")
+    fill_cascade: bool = Field(False, description="map v2: os territórios entram um após o outro; cada um quando o "
+                                                  "nome é falado, os não falados em sequência rápida")
+    focus: list[str] = Field([], description="map v2: territórios (de `fill`/`states`) em foco: ficam saturados e "
+                                             "mais altos, os outros apagam")
+    focus_at: str = Field("", description="map v2: palavra em que o foco acontece (vazio = 1 s após entrarem)")
+    markers: list[MapMarker] = Field([], description="map v2: marcadores com imagem/valor/coroa/caixa \"?\"/X")
+    podium: list[PodiumEntry] = Field([], description="map v2: pódio no topo (fica nas cenas seguintes até `clear`)")
+    spread: MapSpread | None = Field(None, description="map v2: mancha que se espalha com seta de velocidade")
+    swarm: MapSwarm | None = Field(None, description="map v2: recortes que se clonam junto com o `counter`")
+    token_image: str = Field("", description="map v2: recorte licenciado (PNG transparente) que anda na ponta da rota "
+                                             "no lugar do emoji do `token`")
+    token_halo: MapColor = Field("", description="map v2: anel colorido sob o que anda na rota")
 
 
 class Shot(_Model):
@@ -474,6 +556,12 @@ class Script(_Model):
     vehicle: Literal["ship", "plane", "army", "dot", "none"] = Field("ship", description="map: ícone na ponta da rota")
     map_tilt: int = Field(0, ge=0, le=50, description="formato map: câmera em perspectiva (graus, ~30–40): o mapa inclina e o boneco anda grande sobre ele")
     map_max_zoom: float = Field(1.6, ge=1, le=20, description="map: ampliação máxima do mapa base. Aumente para enquadrar cidades próximas em episódios com travessias continentais; a imagem de satélite fica mais suave no zoom")
+    map_borders: list[str] = Field([], description="map v2: países (ISO3, ex. BRA) com as divisas dos estados sempre desenhadas, finas")
+    map_engine: Literal["v1", "v2"] = Field("v1", description="map: v1 = mapa plano escuro (atual); v2 = Terra inteira colorida: abre no "
+                                                               "globo, mergulha na região, viagens longas pelo globo, territórios em peça com nome, bandeiras, setas, "
+                                                               "marcadores, pódio, mancha e clones (campos 'map v2' das cenas geo; ficha: "
+                                                               "`studio repertorio --id mapa:v2`)")
+    map_motion_blur: bool = Field(True, description="map v2: borrão de movimento automático nos voos rápidos da câmera")
     publicacao: Publish = Field(default_factory=Publish, description="textos de publicação e capa (studio pacote); nada é postado")
     guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")
     outro: str = Field("", description="chamada final embaixo da última frase no fechamento (ex.: siga para mais)")
