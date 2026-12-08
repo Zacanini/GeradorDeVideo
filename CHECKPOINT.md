@@ -122,6 +122,42 @@ Testes: 74 ok (mapv2, repertório, mapform, contracts, sync, fila). Sem render n
 sprites desenhados (tropas/prédios) não feitos; mancha não respeita litoral (cobre mar); `map_engine` padrão segue
 v1. **Próximo:** retorno do usuário sobre as prévias; depois etapa 3 (acabamento geral) e etapa 1 enxuta.
 
+## Etapa 3 — acabamento (iniciada 2026-12-07, Claude Opus 5.5 — Claude Code)
+Mapa novo commitado no branch `mapa-v2` (6f74835 código, e91fba9 docs); não juntado à main.
+Diagnóstico pelas folhas dos finais verticais (nuvem, senha, máquina de experiências):
+(1) cena de foto = sempre o mesmo cartão arredondado no terço de cima sobre fundo azul-escuro liso; a metade de
+baixo da tela fica vazia (só legenda) — parece slide; (2) Palito pequeno (~80 px) e parado no canto, sem
+interagir com a foto; (3) cenários 2D chapados (cor lisa, sem luz/sombra/textura) e de estilos diferentes entre si
+(palco, fábrica, sala, parlamento); (4) transições e fundo iguais em todas as cenas.
+**Referências de edição e blocos (a)–(d) FEITOS (2026-12-07/08, Claude Opus 5.5 — Claude Code):** usuário mandou 4
+shorts (estilo de edição, sons, engajamento; NÃO layout/tema) e pediu os blocos junto. Baixados em
+`projects/ref-edicao-1..4` (test-only; VPN do usuário bloqueava a rede do Docker — ele desligou). Ficha:
+`agent-skills/direcao-audiovisual/references/edicao-estilo-referencias.md` (mundo que se acumula, texto falado,
+foto como objeto, protagonista, transições, CTA encenado, loop; som medido: fala 3,0–3,2 pal/s contra nossos
+2,4–2,8; efeitos parecidos; nossas pausas quase mudas, as deles com cama 15–24 dB abaixo). Implementado no
+`explainer-v1` (ADR-067): (a) pilha de impressões + fundo da própria foto desfocado; (b) Palito 2,25 reagindo a
+cada foto; (c) `.setlight` comum + grão/vinheta; (d) passagens chicote/meio-tom/deslize com som igual.
+Prova: `projects/teste-acabamento` (cópia da nuvem), storyboard sem problema, prévia QC ok (294 s de render),
+`previews/antes-depois-acabamento.mp4` (0–45 s) e `teste-acabamento_remoto.mp4` enviados.
+**Usuário APROVOU os blocos (a)–(d) (2026-12-08) e mandou seguir. FEITOS (Claude Opus 5.5 — Claude Code):**
+trilha nas pausas = `finish.DUCK["leve"]` (ratio 3, release 250 ms) em todos os vídeos do zero (`music_duck`); cortes
+seguem "forte"; com `music_db` −19 as pausas foram de −37 a −32 dB (refs −25 a −34); skills mandam −18 a −20.
+CTA encenado = `Script.cta_box` (comentario/seguir) + `cta_text` + `cta_at` (`brief.cta_box`, som tick/pop em
+`sfx.events`); conferido no teste ("500 TONELADAS" digitado, publicar, respostas em cascata).
+**Falta da etapa 3 (balanço 2026-12-08, Claude Opus 5.5 — Claude Code):** (1) cenas de texto do vertical (title,
+kinetic, bullets, stat, quote, compare, timeline, chart) ainda são "slides" sobre fundo liso — levar a elas o "mundo que
+se acumula"; (2) formato wide (documentary-v1) não recebeu foto como objeto/passagens; (3) revisão visual dos 63
+cenários com a luz nova (só os do vídeo da nuvem foram vistos); (4) fim que volta ao começo, frase do topo escrita com
+a voz, riscar/corrigir; (5) `map_engine` padrão ainda v1. Recomendação dada ao usuário: produzir 2–3 vídeos reais
+agora (um de mapa v2, um vertical) como prova da etapa e para achar lacunas reais, antes de mais motor.
+**Pendente (lista antiga):** fim que volta ao começo; frase do topo escrita junto com a voz; riscar/corrigir; ritmo de fala é da
+persona (só com o usuário). Testes: `test_galeria` já falhava antes desta etapa (UI da galeria, não investigado);
+`test_evolucao` acusa "fontes mudaram" (matriz do método descontinuado). Commit não feito (branch `mapa-v2`).
+Proposta ao usuário (antiga): blocos (a) composição da cena de foto (tela cheia, Ken Burns, recortes, foto
+"na mão" do Palito, legenda integrada), (b) Palito maior e atuando sobre a imagem, (c) passe de luz/sombra/textura
+comum nos cenários, (d) transições variadas — com storyboard antes/depois de um vídeo publicado. Pedi vídeos de
+referência do estilo não-mapa (o mapa só ficou bom com as referências dele).
+
 ---
 # (Histórico) HANDOFF 2026-11-30 (noite, ~19h30 local): lote dos 10 em revisão
 > **Quem retomar (Claude Opus, Codex ou outro): leia este bloco primeiro; ele vale mais que os blocos antigos abaixo.**

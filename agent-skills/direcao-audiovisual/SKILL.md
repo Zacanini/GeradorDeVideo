@@ -43,6 +43,7 @@ Leia o mínimo. Abra só a ficha da família que o tema pede; as demais ficam fe
 | queda, projéteis | [queda e lançamento](references/familias/fisica-queda-lancamento.md) |
 | elevador em queda, flutuar na cabine, pulo contra o teto, parada brusca | [cabine de elevador](references/familias/elevador-queda.md) |
 | período, energia, forças numa rampa | [pêndulo e plano inclinado](references/familias/fisica-pendulo-rampa.md) |
+| cenas fora do mapa: edição, som, foto como objeto, CTA encenado | [estilo de edição das referências](references/edicao-estilo-referencias.md) |
 | cenas de mapa: câmera, globo, territórios, retratos, ano, ritmo | [estilo de mapa das referências](references/mapa-estilo-referencias.md) + `studio repertorio --id mapa:v2` (campos do mapa novo) |
 
 Tema fora do índice (globo/atlas ainda sem motor, módulos de visual comuns): sem ficha própria. Consulte

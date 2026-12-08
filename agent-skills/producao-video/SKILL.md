@@ -44,6 +44,12 @@ aqui o que elas dizem. Regras e limites vêm do `AGENTS.md` (regras 5, 8, 10, 11
   se faltar alguma, o storyboard avisa em `bandeiras_faltando`. A fila PARA no storyboard com `mapa_parado`
   (> 2,5 s sem novidade no mapa), com `mapa_direcao.bloqueios` (país/estado em foco sem estar pintado) e com
   bandeira faltando. Bandeiras iguais (Colômbia/Equador/Venezuela) viram cores sozinhas (`bandeiras_parecidas`).
+- **Acabamento do vertical (etapa 3, 2026-12-07; ficha `direcao-audiovisual/references/edicao-estilo-referencias.md`):**
+  fotos viram impressões empilhadas sobre o fundo da própria foto, o Palito reage a cada uma, as passagens
+  (chicote/meio-tom) e os sons saem sozinhos. O roteiro decide duas coisas: (1) **trilha**: `music_db` entre −18 e
+  −20 (a trilha volta nas pausas; −24/−25 deixa o vídeo mudo a cada respiro); (2) **chamada encenada** no fim:
+  `cta_box: "comentario"` + `cta_text` (palavra-chave curta que a fala pede para comentar) + `cta_at` (a palavra
+  "comenta"), ou `cta_box: "seguir"`.
 - **Recurso sem ficha de família:** use o `studio repertorio` por intenção, leia a ação real e deixe
   explícito na revisão que o recurso não teve auditoria. Não presuma que "está no catálogo" é "está validado".
 - **Economia de tokens:** não leia transcrições, logs ou vídeos inteiros; use `--json`, resumos e as folhas

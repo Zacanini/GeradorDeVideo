@@ -15,3 +15,9 @@ dele. Confira o último segundo da prévia: frase, cartão e boneco não podem s
 fechamento.
 4. Quando a mesma cópia vai para as três plataformas, use perguntas que funcionem em qualquer uma ou uma expressão neutra como “acompanhe a série”. Use “inscreva-se” em versões de YouTube e “siga” em versões de Instagram e TikTok.
 5. No storyboard e na prévia, confira o início com o som desligado, a promessa entregue e a chamada junto da fala. Verifique a leitura no celular com a animação em andamento, inclusive se o fundo mudar. Confira o espaço da legenda, do boneco e das interfaces das plataformas. Para uma pergunta, o público deve conseguir entender o que comentar ao ver ou ouvir a batida.
+
+## CTA encenado (vertical, 2026-12-07)
+Nas referências de edição do usuário, a chamada para ação é mostrada, não só falada. Use `cta_box: "comentario"`
+com `cta_text` = a palavra-chave que a fala pede para comentar (curta, até 28 caracteres) e `cta_at` = a palavra
+"comenta" da última cena: a caixa digita a palavra, publica e respostas aparecem em cascata. Para pedir que sigam,
+`cta_box: "seguir"`.
