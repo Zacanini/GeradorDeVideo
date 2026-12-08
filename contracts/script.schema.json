@@ -1,9 +1,94 @@
 {
   "$defs": {
+    "Cover": {
+      "additionalProperties": false,
+      "properties": {
+        "texto": {
+          "default": "",
+          "description": "texto grande da capa (2 a 6 palavras); vazio = título",
+          "title": "Texto",
+          "type": "string"
+        },
+        "destaque": {
+          "default": "",
+          "description": "palavra(s) do texto em amarelo",
+          "title": "Destaque",
+          "type": "string"
+        },
+        "imagem": {
+          "default": "",
+          "description": "imagem de fundo (caminho no repositório); vazio = 1ª imagem do roteiro, ou cenário escuro na cor do canal",
+          "title": "Imagem",
+          "type": "string"
+        },
+        "foco": {
+          "default": [
+            0.5,
+            0.4
+          ],
+          "description": "ponto da imagem que fica no centro da capa (0..1)",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Foco",
+          "type": "array"
+        },
+        "acao": {
+          "default": "",
+          "description": "gesto do boneco na capa (point, wave, think, present, cheer, surprise, shrug); vazio = o da persona",
+          "title": "Acao",
+          "type": "string"
+        },
+        "clima": {
+          "default": "",
+          "description": "rosto do boneco na capa (happy, excited, curious, playful...); vazio = excited",
+          "title": "Clima",
+          "type": "string"
+        }
+      },
+      "title": "Cover",
+      "type": "object"
+    },
     "GeoStep": {
       "additionalProperties": false,
       "description": "Uma cena do formato map (template map-v1): o que a câmera mostra e o que se desenha no mapa.\nLugares são chaves de `Script.places` ou \"@lat,lon\" (ponto de passagem sem rótulo, p/ desviar de terra).",
       "properties": {
+        "region": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "cena geo dentro de wide/vertical: recorte oeste, sul, leste, norte (vazio = automático pelos lugares citados)",
+          "title": "Region"
+        },
         "look": {
           "default": [],
           "description": "lugares a enquadrar; vazio = segue a rota/alfinetes da cena",
@@ -52,6 +137,12 @@
           "title": "Route",
           "type": "array"
         },
+        "route_at": {
+          "default": "",
+          "description": "palavra em que a viagem COMEÇA (vazio = automático: termina quando o destino é falado e começa ~2,5 s antes, ou no 1º lugar falado da rota)",
+          "title": "Route At",
+          "type": "string"
+        },
         "link": {
           "default": [],
           "description": "[a, b]: linha pontilhada reta entre dois lugares (distância/comparação)",
@@ -61,9 +152,15 @@
           "title": "Link",
           "type": "array"
         },
+        "link_at": {
+          "default": "",
+          "description": "palavra da narração que inicia a linha de comparação",
+          "title": "Link At",
+          "type": "string"
+        },
         "tag": {
           "default": "",
-          "description": "etiqueta amarela no meio do link (ou da rota)",
+          "description": "etiqueta amarela no meio do link (ou da rota); '{km}' = distância calculada",
           "title": "Tag",
           "type": "string"
         },
@@ -92,6 +189,22 @@
           "default": null,
           "description": "lugar do cartão (vazio = último alfinete ou fim da rota)",
           "title": "Card At"
+        },
+        "card_word": {
+          "default": "",
+          "description": "palavra falada que abre o documento; independente do lugar card_at",
+          "title": "Card Word",
+          "type": "string"
+        },
+        "card_layout": {
+          "default": "anchored",
+          "description": "document: documento grande e legível, em área reservada, sobre o mapa",
+          "enum": [
+            "anchored",
+            "document"
+          ],
+          "title": "Card Layout",
+          "type": "string"
         },
         "counter": {
           "default": "",
@@ -213,6 +326,234 @@
           "description": "legenda curta sob o cartão",
           "title": "Card Caption",
           "type": "string"
+        },
+        "photos": {
+          "default": [],
+          "description": "fotos redondas presas aos lugares (pessoas e lugares citados), entram na fala",
+          "items": {
+            "$ref": "#/$defs/MapPhoto"
+          },
+          "title": "Photos",
+          "type": "array"
+        },
+        "tilt": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "câmera em perspectiva nesta cena (graus; vazio = `map_tilt` do roteiro)",
+          "title": "Tilt"
+        },
+        "states": {
+          "default": [],
+          "description": "map v2: estados/províncias pintados, cada um com sua divisa (Natural Earth admin-1, nomes como 'Pará', 'Rio Grande do Sul'), do país `states_country`; [\"*\"] = todos",
+          "items": {
+            "type": "string"
+          },
+          "title": "States",
+          "type": "array"
+        },
+        "states_country": {
+          "default": "BRA",
+          "description": "map v2: país (ISO3) dos `states`",
+          "title": "States Country",
+          "type": "string"
+        },
+        "fill_color": {
+          "default": "",
+          "description": "map v2: cor de `fill`/`states`; cor tem significado e não muda de sentido no vídeo (vazio = amarelo)",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Fill Color",
+          "type": "string"
+        },
+        "fill_style": {
+          "default": "solido",
+          "description": "map v2: listrado = território disputado",
+          "enum": [
+            "solido",
+            "listrado"
+          ],
+          "title": "Fill Style",
+          "type": "string"
+        },
+        "fill_anim": {
+          "default": "pulo",
+          "description": "map v2: entrada do território: pulo de mola ou varredura de relógio",
+          "enum": [
+            "pulo",
+            "relogio"
+          ],
+          "title": "Fill Anim",
+          "type": "string"
+        },
+        "fill_labels": {
+          "default": true,
+          "description": "map v2: escreve o nome dentro de cada território pintado (estados; países sem rótulo de região)",
+          "title": "Fill Labels",
+          "type": "boolean"
+        },
+        "arrows": {
+          "default": [],
+          "description": "map v2: setas grossas e curvas de ação (invasão, tropas, influência): [[de, para], ...] com lugares de `places` ou @lat,lon",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Arrows",
+          "type": "array"
+        },
+        "arrow_at": {
+          "default": "",
+          "description": "map v2: palavra da narração em que as setas começam (vazio = início da cena)",
+          "title": "Arrow At",
+          "type": "string"
+        },
+        "arrow_color": {
+          "default": "azul",
+          "description": "map v2: cor das setas",
+          "enum": [
+            "azul",
+            "vermelho",
+            "amarelo",
+            "verde",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Arrow Color",
+          "type": "string"
+        },
+        "arrow_style": {
+          "default": "seta",
+          "description": "map v2: seta = seta grossa de ação; tracejado = leque de rotas finas tracejadas (exportação, migração, voos saindo de um lugar para vários)",
+          "enum": [
+            "seta",
+            "tracejado"
+          ],
+          "title": "Arrow Style",
+          "type": "string"
+        },
+        "fill_flag": {
+          "default": false,
+          "description": "map v2: cada território pintado com a PRÓPRIA bandeira, desbotada (baixada do Commons; sem rede cai na cor `fill_color`)",
+          "title": "Fill Flag",
+          "type": "boolean"
+        },
+        "fill_at": {
+          "default": "",
+          "description": "map v2: palavra em que os territórios (fill/states) começam a entrar (vazio = início da cena)",
+          "title": "Fill At",
+          "type": "string"
+        },
+        "fill_cascade": {
+          "default": false,
+          "description": "map v2: os territórios entram um após o outro; cada um quando o nome é falado, os não falados em sequência rápida",
+          "title": "Fill Cascade",
+          "type": "boolean"
+        },
+        "focus": {
+          "default": [],
+          "description": "map v2: territórios (de `fill`/`states`) em foco: ficam saturados e mais altos, os outros apagam",
+          "items": {
+            "type": "string"
+          },
+          "title": "Focus",
+          "type": "array"
+        },
+        "focus_at": {
+          "default": "",
+          "description": "map v2: palavra em que o foco acontece (vazio = 1 s após entrarem)",
+          "title": "Focus At",
+          "type": "string"
+        },
+        "markers": {
+          "default": [],
+          "description": "map v2: marcadores com imagem/valor/coroa/caixa \"?\"/X",
+          "items": {
+            "$ref": "#/$defs/MapMarker"
+          },
+          "title": "Markers",
+          "type": "array"
+        },
+        "podium": {
+          "default": [],
+          "description": "map v2: pódio no topo (fica nas cenas seguintes até `clear`)",
+          "items": {
+            "$ref": "#/$defs/PodiumEntry"
+          },
+          "title": "Podium",
+          "type": "array"
+        },
+        "spread": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MapSpread"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "map v2: mancha que se espalha com seta de velocidade"
+        },
+        "swarm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MapSwarm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "map v2: recortes que se clonam junto com o `counter`"
+        },
+        "token_image": {
+          "default": "",
+          "description": "map v2: recorte licenciado (PNG transparente) que anda na ponta da rota no lugar do emoji do `token`",
+          "title": "Token Image",
+          "type": "string"
+        },
+        "token_halo": {
+          "default": "",
+          "description": "map v2: anel colorido sob o que anda na rota",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Token Halo",
+          "type": "string"
         }
       },
       "title": "GeoStep",
@@ -227,6 +568,7 @@
             "talk",
             "idle",
             "point",
+            "reach",
             "wave",
             "think",
             "shrug",
@@ -312,12 +654,157 @@
           ],
           "title": "Point To",
           "type": "string"
+        },
+        "spot": {
+          "default": "",
+          "description": "cena set: anda até esse ponto do cenário (com profundidade)",
+          "title": "Spot",
+          "type": "string"
+        },
+        "sound": {
+          "default": "",
+          "description": "som do boneco nesta ação: vazio = automático pela ação; none = mudo; ou um som específico",
+          "enum": [
+            "",
+            "none",
+            "appear",
+            "poof",
+            "boing",
+            "bubble",
+            "sparkle",
+            "fly",
+            "land"
+          ],
+          "title": "Sound",
+          "type": "string"
         }
       },
       "required": [
         "act"
       ],
       "title": "GuideBeat",
+      "type": "object"
+    },
+    "MapMarker": {
+      "additionalProperties": false,
+      "description": "map v2: marcador de destaque preso a um lugar (ranking, comparação, quem é quem): disco com imagem (logo,\nrosto ou recorte) ou emoji, pílula com o valor, coroa do 1º, caixa \"?\" que segura o suspense e X do que não vale.",
+      "properties": {
+        "place": {
+          "description": "lugar do marcador (chave de `places` ou \"@lat,lon\")",
+          "title": "Place",
+          "type": "string"
+        },
+        "image": {
+          "default": "",
+          "description": "imagem licenciada (logo, rosto, recorte PNG transparente); vazio = usa `icon`",
+          "title": "Image",
+          "type": "string"
+        },
+        "icon": {
+          "default": "",
+          "description": "emoji ou 1–3 letras no disco quando não há imagem",
+          "title": "Icon",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "description": "valor na pílula sob o disco (ex.: '19,6 mi', '1º')",
+          "title": "Value",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra em que o marcador entra, num círculo de luz (vazio = quando o lugar é falado)",
+          "title": "At",
+          "type": "string"
+        },
+        "crown": {
+          "default": false,
+          "description": "coroa dourada em cima (o 1º colocado, o vencedor)",
+          "title": "Crown",
+          "type": "boolean"
+        },
+        "mystery": {
+          "default": false,
+          "description": "entra como caixa \"?\" e só mostra a imagem/valor em `reveal_at`",
+          "title": "Mystery",
+          "type": "boolean"
+        },
+        "reveal_at": {
+          "default": "",
+          "description": "palavra que revela a caixa \"?\" (vazio = 1,5 s depois de entrar)",
+          "title": "Reveal At",
+          "type": "string"
+        },
+        "cross_at": {
+          "default": "",
+          "description": "palavra em que ganha um X vermelho (descartado, não vale)",
+          "title": "Cross At",
+          "type": "string"
+        },
+        "halo": {
+          "default": "",
+          "description": "anel colorido sob o marcador: verde = normal/em casa, vermelho = problema",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Halo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "place"
+      ],
+      "title": "MapMarker",
+      "type": "object"
+    },
+    "MapPhoto": {
+      "additionalProperties": false,
+      "description": "Foto redonda presa a um lugar do mapa (retrato de quem estava ali, ou o próprio lugar).",
+      "properties": {
+        "file": {
+          "description": "imagem licenciada (projects/<slug>/assets/media/...) com .license.json",
+          "title": "File",
+          "type": "string"
+        },
+        "place": {
+          "description": "lugar onde a foto fica presa (chave de `places` ou \"@lat,lon\")",
+          "title": "Place",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra da narração em que a foto entra (vazio = quando o lugar é falado)",
+          "title": "At",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "nome curto sob a foto (pessoa ou lugar)",
+          "title": "Label",
+          "type": "string"
+        },
+        "dx": {
+          "default": 0.0,
+          "description": "desvio lateral (-1 esquerda .. 1 direita) para não cobrir outra foto",
+          "maximum": 1.5,
+          "minimum": -1.5,
+          "title": "Dx",
+          "type": "number"
+        }
+      },
+      "required": [
+        "file",
+        "place"
+      ],
+      "title": "MapPhoto",
       "type": "object"
     },
     "MapPoint": {
@@ -391,6 +878,138 @@
       "title": "MapPoint",
       "type": "object"
     },
+    "MapSpread": {
+      "additionalProperties": false,
+      "description": "map v2: mancha que se espalha a partir de um lugar (expansão, contágio, influência, ocupação).",
+      "properties": {
+        "place": {
+          "description": "lugar de origem da mancha",
+          "title": "Place",
+          "type": "string"
+        },
+        "km": {
+          "description": "raio final da mancha em km",
+          "maximum": 9000,
+          "minimum": 20,
+          "title": "Km",
+          "type": "number"
+        },
+        "toward": {
+          "default": "",
+          "description": "lugar para onde ela cresce mais (e a seta de velocidade aponta)",
+          "title": "Toward",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "texto da seta de velocidade (ex.: '50 KM/ANO')",
+          "title": "Label",
+          "type": "string"
+        },
+        "color": {
+          "default": "vermelho",
+          "description": "cor da mancha",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Color",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra em que começa a crescer (vazio = início da cena)",
+          "title": "At",
+          "type": "string"
+        },
+        "grow_s": {
+          "default": 2.5,
+          "description": "segundos até o raio final",
+          "maximum": 10,
+          "minimum": 0.6,
+          "title": "Grow S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "place",
+        "km"
+      ],
+      "title": "MapSpread",
+      "type": "object"
+    },
+    "MapSwarm": {
+      "additionalProperties": false,
+      "description": "map v2: recortes que se clonam em volta de um lugar enquanto o número sobe (população, exército, invasores).",
+      "properties": {
+        "place": {
+          "description": "lugar central",
+          "title": "Place",
+          "type": "string"
+        },
+        "image": {
+          "default": "",
+          "description": "recorte licenciado (PNG com fundo transparente; foto comum vira figurinha redonda)",
+          "title": "Image",
+          "type": "string"
+        },
+        "emoji": {
+          "default": "",
+          "description": "emoji usado quando não há imagem (ex.: '🐇')",
+          "title": "Emoji",
+          "type": "string"
+        },
+        "n": {
+          "default": 12,
+          "description": "quantos clones aparecem",
+          "maximum": 40,
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "km": {
+          "default": 250,
+          "description": "raio em km da área que eles ocupam",
+          "maximum": 5000,
+          "minimum": 10,
+          "title": "Km",
+          "type": "number"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra em que começam a aparecer (vazio = início da cena); acompanha o `counter`",
+          "title": "At",
+          "type": "string"
+        },
+        "halo": {
+          "default": "",
+          "description": "anel sob cada clone: verde = em casa, vermelho = praga/problema",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Halo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "place"
+      ],
+      "title": "MapSwarm",
+      "type": "object"
+    },
     "Place": {
       "additionalProperties": false,
       "description": "Lugar do roteiro no formato map: coordenadas reais; o rótulo aparece em caixa alta com LAT/LON.",
@@ -444,6 +1063,126 @@
       "title": "Place",
       "type": "object"
     },
+    "PodiumEntry": {
+      "additionalProperties": false,
+      "description": "map v2: um degrau do pódio fixo no topo (2º, 1º, 3º), preenchido quando `at` é falado.",
+      "properties": {
+        "rank": {
+          "description": "colocação: 1, 2 ou 3",
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "label": {
+          "description": "nome curto (país, estado, pessoa)",
+          "title": "Label",
+          "type": "string"
+        },
+        "image": {
+          "default": "",
+          "description": "imagem licenciada (bandeira, logo, rosto); vazio = só o nome",
+          "title": "Image",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "description": "valor curto sob o nome",
+          "title": "Value",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra que preenche o degrau (vazio = em sequência no início da cena)",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "label"
+      ],
+      "title": "PodiumEntry",
+      "type": "object"
+    },
+    "Publish": {
+      "additionalProperties": false,
+      "properties": {
+        "titulo": {
+          "default": "",
+          "description": "título para as redes (até 100 caracteres); vazio = title do roteiro",
+          "title": "Titulo",
+          "type": "string"
+        },
+        "resumo": {
+          "default": "",
+          "description": "1 ou 2 frases sobre o vídeo, para a descrição e a legenda",
+          "title": "Resumo",
+          "type": "string"
+        },
+        "tema": {
+          "default": "",
+          "description": "preenche o {tema} da descrição do canal; vazio = título",
+          "title": "Tema",
+          "type": "string"
+        },
+        "hashtags": {
+          "default": [],
+          "description": "hashtags do assunto, além das do canal",
+          "items": {
+            "type": "string"
+          },
+          "title": "Hashtags",
+          "type": "array"
+        },
+        "capa": {
+          "$ref": "#/$defs/Cover"
+        }
+      },
+      "title": "Publish",
+      "type": "object"
+    },
+    "Say": {
+      "additionalProperties": false,
+      "description": "Texto grande de ênfase no centro da tela, no instante em que a palavra `at` é falada (zoom de impacto + som).",
+      "properties": {
+        "at": {
+          "description": "palavra da narração que dispara (ex.: '1642', 'caneca')",
+          "title": "At",
+          "type": "string"
+        },
+        "text": {
+          "description": "o que aparece (curto: 1–5 palavras; *palavra* = destaque dourado)",
+          "title": "Text",
+          "type": "string"
+        },
+        "style": {
+          "default": "big",
+          "description": "big: frase de impacto | date: data/número enorme | name: nome em versais | cta: chamada à ação",
+          "enum": [
+            "big",
+            "date",
+            "name",
+            "cta"
+          ],
+          "title": "Style",
+          "type": "string"
+        },
+        "hold": {
+          "default": 1.6,
+          "maximum": 6,
+          "minimum": 0.5,
+          "title": "Hold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "at",
+        "text"
+      ],
+      "title": "Say",
+      "type": "object"
+    },
     "Scene": {
       "additionalProperties": false,
       "properties": {
@@ -485,6 +1224,31 @@
           },
           "title": "Guide",
           "type": "array"
+        },
+        "say": {
+          "default": [],
+          "description": "textos grandes de ênfase sincronizados com a fala (abertura, revelações)",
+          "items": {
+            "$ref": "#/$defs/Say"
+          },
+          "title": "Say",
+          "type": "array"
+        },
+        "mood": {
+          "default": "neutral",
+          "description": "clima da cena: ajusta ritmo, pausas e tom da voz e a expressão do boneco (sem exagero). playful = piada/autoironia: mais viva, tom acima e pausa de comédia antes do arremate",
+          "enum": [
+            "neutral",
+            "happy",
+            "excited",
+            "curious",
+            "tense",
+            "serious",
+            "sad",
+            "playful"
+          ],
+          "title": "Mood",
+          "type": "string"
         }
       },
       "required": [
@@ -493,6 +1257,255 @@
         "visual"
       ],
       "title": "Scene",
+      "type": "object"
+    },
+    "SetCameraMove": {
+      "additionalProperties": false,
+      "description": "Alvo no mundo 1920×1080; começo por palavra ou ms locais à cena.",
+      "properties": {
+        "at": {
+          "default": "",
+          "title": "At",
+          "type": "string"
+        },
+        "offset_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset Ms",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "default": 900,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "focus": {
+          "default": [
+            960,
+            500
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Focus",
+          "type": "array"
+        },
+        "zoom": {
+          "default": 1.0,
+          "maximum": 2.5,
+          "minimum": 0.75,
+          "title": "Zoom",
+          "type": "number"
+        }
+      },
+      "title": "SetCameraMove",
+      "type": "object"
+    },
+    "SetEvent": {
+      "additionalProperties": false,
+      "description": "Algo que acontece no cenário quando a palavra `at` é falada (ações de cada cenário: `studio sets`).",
+      "properties": {
+        "do": {
+          "description": "ação do cenário (ex.: cair, disparar, escrever, destacar)",
+          "title": "Do",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra da narração que dispara (vazio = início + offset_s)",
+          "title": "At",
+          "type": "string"
+        },
+        "offset_s": {
+          "default": 0.6,
+          "description": "segundos depois do início da cena (quando `at` vazio)",
+          "maximum": 60,
+          "minimum": 0,
+          "title": "Offset S",
+          "type": "number"
+        },
+        "offset_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "tempo inteiro local; quando informado substitui offset_s",
+          "title": "Offset Ms"
+        },
+        "text": {
+          "default": "",
+          "description": "texto da ação, quando ela usa (frase no quadro, nome do planeta, placa, rótulo)",
+          "title": "Text",
+          "type": "string"
+        },
+        "spot": {
+          "default": "",
+          "description": "onde o boneco fica nesta ação (vazio = o que o cenário pede)",
+          "title": "Spot",
+          "type": "string"
+        }
+      },
+      "required": [
+        "do"
+      ],
+      "title": "SetEvent",
+      "type": "object"
+    },
+    "SetScene": {
+      "additionalProperties": false,
+      "description": "Cenário desenhado em camadas onde o boneco ATUA (templates/hyperframes/shared/sets/).",
+      "properties": {
+        "name": {
+          "description": "cenário do catálogo (`studio sets`): macieira, sistema-solar, quadro-negro...",
+          "title": "Name",
+          "type": "string"
+        },
+        "events": {
+          "default": [],
+          "description": "ações sincronizadas com a fala (1 a cada ~2–4 s)",
+          "items": {
+            "$ref": "#/$defs/SetEvent"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "texts": {
+          "default": [],
+          "description": "textos fixos do cenário (linhas do quadro, cartões, rótulos)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Texts",
+          "type": "array"
+        },
+        "start": {
+          "default": "",
+          "description": "ponto onde o boneco começa (vazio = padrão do cenário)",
+          "title": "Start",
+          "type": "string"
+        },
+        "camera": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "static",
+            "push",
+            "pull",
+            "pan-left",
+            "pan-right"
+          ],
+          "title": "Camera",
+          "type": "string"
+        },
+        "camera_moves": {
+          "default": [],
+          "description": "alvos sequenciais do mundo, sincronizados por palavra; legenda fica fora da câmera",
+          "items": {
+            "$ref": "#/$defs/SetCameraMove"
+          },
+          "title": "Camera Moves",
+          "type": "array"
+        },
+        "params": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "ajustes do cenário (ciências: fórmulas em LaTeX, função do gráfico, ângulo, velocidade, equação química...); ver `studio sets`",
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "SetScene",
+      "type": "object"
+    },
+    "Shot": {
+      "additionalProperties": false,
+      "description": "Uma foto de uma cena image (vertical/wide) que entra na palavra `at`.",
+      "properties": {
+        "file": {
+          "description": "imagem licenciada (projects/<slug>/assets/media/...)",
+          "title": "File",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra da narração da cena em que esta foto entra (vazio = divide o tempo)",
+          "title": "At",
+          "type": "string"
+        },
+        "heading": {
+          "default": "",
+          "description": "palavra-chave grande sobre esta foto (1–3 palavras)",
+          "title": "Heading",
+          "type": "string"
+        },
+        "focus": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Focus"
+        },
+        "motion": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "in",
+            "out",
+            "left",
+            "right",
+            "up",
+            "down"
+          ],
+          "title": "Motion",
+          "type": "string"
+        },
+        "points": {
+          "default": [],
+          "description": "rótulos de nome sobre esta foto (x/y em fração do quadro da foto)",
+          "items": {
+            "$ref": "#/$defs/MapPoint"
+          },
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "Shot",
       "type": "object"
     },
     "Source": {
@@ -547,7 +1560,8 @@
             "timeline",
             "chart",
             "map",
-            "geo"
+            "geo",
+            "set"
           ],
           "title": "Kind",
           "type": "string"
@@ -660,7 +1674,7 @@
         },
         "points": {
           "default": [],
-          "description": "map: pontos na ordem em que aparecem (e são falados)",
+          "description": "map: pontos na ordem em que aparecem (e são falados); image (wide): rótulos de nome sobre a imagem com x/y em fração da TELA, entram quando o nome é falado",
           "items": {
             "$ref": "#/$defs/MapPoint"
           },
@@ -750,9 +1764,18 @@
           "title": "Layout",
           "type": "string"
         },
+        "shots": {
+          "default": [],
+          "description": "image full (vertical/wide): fotos da cena, cada uma entrando na palavra `at` (substitui file/images/heading; a 1ª foto vale também como `file`)",
+          "items": {
+            "$ref": "#/$defs/Shot"
+          },
+          "title": "Shots",
+          "type": "array"
+        },
         "images": {
           "default": [],
-          "description": "image full (wide): fotos extras na mesma fala; a cena vira vários planos de ~3–4 s com fusão (ritmo de documentário)",
+          "description": "image full (vertical/wide): fotos extras na mesma fala; a cena vira vários planos de ~3–4 s com fusão (ritmo de documentário)",
           "items": {
             "type": "string"
           },
@@ -771,6 +1794,18 @@
           "default": null,
           "description": "wide, cenas de texto: foto de fundo escurecida (arquivo licenciado) ou 'none'; vazio = automático (foto mais próxima do capítulo)",
           "title": "Backdrop"
+        },
+        "set": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SetScene"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "kind set: cenário desenhado com ações por palavra e o boneco dentro"
         },
         "geo": {
           "anyOf": [
@@ -813,6 +1848,19 @@
       "title": "Hook",
       "type": "string"
     },
+    "channel": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "canal do Universo Palito (ciencia, historia, filosofia, tecnologia, curiosidades): define a persona do boneco e os padrões de voz, ritmo, look e trilha (universo-palito/canais/<canal>.json; personalidade em universo-palito/biblias.md). Obrigatório em vídeo novo do zero",
+      "title": "Channel"
+    },
     "voice": {
       "default": "pf_dora",
       "description": "voz Kokoro pt-br: pf_dora (fem.), pm_alex, pm_santa (masc.)",
@@ -824,6 +1872,14 @@
       "maximum": 1.4,
       "minimum": 0.7,
       "title": "Speed",
+      "type": "number"
+    },
+    "intonation": {
+      "default": 0.0,
+      "description": "entonação: quanto o tom de cada frase varia com o clima e a pontuação (0 = voz como sai do Kokoro). O canal preenche (voz.entonacao)",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "title": "Intonation",
       "type": "number"
     },
     "brand": {
@@ -901,16 +1957,85 @@
       "title": "Vehicle",
       "type": "string"
     },
+    "map_tilt": {
+      "default": 0,
+      "description": "formato map: câmera em perspectiva (graus, ~30–40): o mapa inclina e o boneco anda grande sobre ele",
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Map Tilt",
+      "type": "integer"
+    },
+    "map_max_zoom": {
+      "default": 1.6,
+      "description": "map: ampliação máxima do mapa base. Aumente para enquadrar cidades próximas em episódios com travessias continentais; a imagem de satélite fica mais suave no zoom",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Map Max Zoom",
+      "type": "number"
+    },
+    "map_borders": {
+      "default": [],
+      "description": "map v2: países (ISO3, ex. BRA) com as divisas dos estados sempre desenhadas, finas",
+      "items": {
+        "type": "string"
+      },
+      "title": "Map Borders",
+      "type": "array"
+    },
+    "map_engine": {
+      "default": "v1",
+      "description": "map: v1 = mapa plano escuro (atual); v2 = Terra inteira colorida: abre no globo, mergulha na região, viagens longas pelo globo, territórios em peça com nome, bandeiras, setas, marcadores, pódio, mancha e clones (campos 'map v2' das cenas geo; ficha: `studio repertorio --id mapa:v2`)",
+      "enum": [
+        "v1",
+        "v2"
+      ],
+      "title": "Map Engine",
+      "type": "string"
+    },
+    "map_motion_blur": {
+      "default": true,
+      "description": "map v2: borrão de movimento automático nos voos rápidos da câmera",
+      "title": "Map Motion Blur",
+      "type": "boolean"
+    },
+    "publicacao": {
+      "$ref": "#/$defs/Publish",
+      "description": "textos de publicação e capa (studio pacote); nada é postado"
+    },
     "guide": {
       "default": true,
-      "description": "map: boneco palito apresentador (fala, aponta, reage, solta objetos da mão)",
+      "description": "boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)",
       "title": "Guide",
       "type": "boolean"
     },
     "outro": {
       "default": "",
-      "description": "map: frase de encerramento grande no final (ex.: chamada para seguir)",
+      "description": "chamada final embaixo da última frase no fechamento (ex.: siga para mais)",
       "title": "Outro",
+      "type": "string"
+    },
+    "cta_box": {
+      "default": "",
+      "description": "vertical: chamada para ação ENCENADA no fechamento (refs. de edição): comentario = caixa de comentário digitando `cta_text` e respostas em cascata; seguir = botão SEGUIR clicado",
+      "enum": [
+        "",
+        "comentario",
+        "seguir"
+      ],
+      "title": "Cta Box",
+      "type": "string"
+    },
+    "cta_text": {
+      "default": "",
+      "description": "comentario: palavra-chave digitada na caixa (ex.: 'NUVEM')",
+      "maxLength": 28,
+      "title": "Cta Text",
+      "type": "string"
+    },
+    "cta_at": {
+      "default": "",
+      "description": "palavra da última cena em que a caixa entra (vazio = 0,8 s após o início dela)",
+      "title": "Cta At",
       "type": "string"
     },
     "caption_style": {
@@ -946,6 +2071,30 @@
       "maximum": 0,
       "minimum": -40,
       "title": "Sfx Db",
+      "type": "number"
+    },
+    "look": {
+      "default": "classic",
+      "description": "identidade visual: classic (sans, marca-texto, fundo azul) ou cinema (documentário histórico: serifa elegante, cor quente/sépia, película, capítulos em itálico + versais)",
+      "enum": [
+        "classic",
+        "cinema"
+      ],
+      "title": "Look",
+      "type": "string"
+    },
+    "guide_sfx": {
+      "default": true,
+      "description": "sons do boneco (passos, objeto surgindo da mão, susto...), canal próprio",
+      "title": "Guide Sfx",
+      "type": "boolean"
+    },
+    "guide_sfx_db": {
+      "default": -20.0,
+      "description": "volume base dos sons do boneco (abaixo dos do vídeo)",
+      "maximum": 0,
+      "minimum": -40,
+      "title": "Guide Sfx Db",
       "type": "number"
     },
     "music": {

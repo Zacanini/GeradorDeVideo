@@ -48,11 +48,55 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("broll", help="Planejador de B-roll: lugares (mapa), datas, números e pessoas da narração")
     p.add_argument("slug")
 
+    p = sub.add_parser("sync", help="Sincronia fala × visual: frase por frase o que entra na tela; alertas -> plan/sync.md")
+    p.add_argument("slug")
+
+    p = sub.add_parser("direcao", help="Valida plano editorial contra o roteiro; não renderiza nem aprova o vídeo")
+    p.add_argument("slug")
+    p.add_argument("--plano", help="JSON de direção relativo ao workspace (padrão: plan/direction.json do projeto)")
+
+    p = sub.add_parser("repertorio", help="Consulta o acervo existente e novo pelo mesmo catálogo")
+    p.add_argument("--receita")
+    p.add_argument("--consulta", default="")
+    p.add_argument("--formato", choices=["vertical", "wide", "map", "stage"])
+    p.add_argument("--id", help="Ficha completa: set:pendulo, set:motion-fluxo etc.")
+
+    p = sub.add_parser("evolucao", help="Estado verificável do plano audiovisual em andamento")
+    p.add_argument("action", choices=["status","iniciar"], nargs="?", default="status")
+    p.add_argument("--verificar-fechamento", action="store_true", help="Sai com erro enquanto etapas 1/2 tiverem cobertura pendente")
+
+    p = sub.add_parser("motion", help="Receitas executáveis e galeria técnica isolada, sem alterar episódios")
+    p.add_argument("action", choices=["demo", "list", "compare"], nargs="?", default="list")
+    p.add_argument("--render", action="store_true", help="Renderiza a galeria técnica com cache")
+    p.add_argument("--format", choices=["vertical", "wide"], default="vertical")
+    p.add_argument("--fps", type=int, choices=[15, 30], default=15)
+    p.add_argument("--workers", type=int, choices=[1, 2, 3, 4], default=2)
+    p.add_argument("--source", default="curiosidades-encontro-aguas", help="compare: projeto com voz já existente")
+    p.add_argument("--scene", default="correntes", help="compare: cena do cenário confluencia-rio")
+
     p = sub.add_parser("sets", help="Cenários desenhados (cena set): catálogo de ações/pontos; `gallery` renderiza a conferência")
     p.add_argument("action", nargs="?", choices=["list", "gallery"], default="list")
     p.add_argument("--names", default="", help="gallery: cenários separados por vírgula (vazio = todos)")
     p.add_argument("--fps", type=int, default=10)
     p.add_argument("--vertical", action="store_true", help="gallery: confere no formato vertical (9:16)")
+
+    p = sub.add_parser("canais", help="Universo Palito: canais e personas (list | show <canal> | suggest \"tema\" | check <slug> | caderno <canal> | avatar | banner)")
+    p.add_argument("action", nargs="?", choices=["list", "show", "suggest", "check", "caderno", "avatar", "banner"], default="list")
+    p.add_argument("arg", nargs="?", default="", help="show/caderno: canal; suggest: texto do tema; check: projeto")
+
+    p = sub.add_parser("revisar", help="Setor de qualidade: relatório curto da prévia (ou --final) + folha de quadros suspeitos.")
+    p.add_argument("slug")
+    p.add_argument("--final", action="store_true", help="revisa output/<slug>.mp4 em vez da prévia")
+
+    p = sub.add_parser("fila", help="Fila de produção: add <slug> [--etapas ...] | run [--esperar s] | status | cancel <id>")
+    p.add_argument("action", choices=["add", "run", "status", "cancel"])
+    p.add_argument("arg", nargs="?", default="", help="add: projeto; cancel: id do trabalho")
+    p.add_argument("--etapas", default="", help="narrate,storyboard,preview,final,pacote,leve (padrão: narrate,storyboard,preview,leve)")
+    p.add_argument("--esperar", type=int, default=300, help="run: segundos ocioso antes de sair")
+
+    p = sub.add_parser("pacote", help="Pacote de publicação (capa + textos para Shorts, Reels e TikTok). Não posta nada.")
+    p.add_argument("slug")
+    p.add_argument("--so", default="", choices=["", "capa", "textos"])
 
     p = sub.add_parser("study", help="Estuda o estilo de um vídeo de referência: cortes, planos em grade, paleta, fala")
     p.add_argument("slug")
@@ -113,6 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--title", required=True)
     p.add_argument("--language", default="pt")
     p.add_argument("--notes", default="")
+    p.add_argument("--canal", default="", help="canal do Universo Palito (ciencia, historia, filosofia, tecnologia, curiosidades)")
 
     p = sub.add_parser("storyboard", help="Um quadro por cena do roteiro -> previews/storyboard*.png (aprovação).")
     p.add_argument("slug")
@@ -124,6 +169,9 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("slug")
     q.add_argument("--text", default=None)
     q.add_argument("--voices", default=None, help="lista motor:voz separada por vírgula (ex.: kokoro:pm_alex,kokoro:pf_dora)")
+    q = vsub.add_parser("personas", help="Universo Palito: a amostra de cada canal na voz, velocidade, clima e pausa da persona")
+    q.add_argument("--slug", default="teste-vozes-personas")
+    q.add_argument("--canais", default="", help="só estes canais (vírgula); vazio = todos")
 
     p = sub.add_parser("images", help="Imagens do Wikimedia Commons com licença livre registrada.")
     isub = p.add_subparsers(dest="images_cmd", required=True)
@@ -150,6 +198,10 @@ def build_parser() -> argparse.ArgumentParser:
     gsub = p.add_subparsers(dest="geo_cmd", required=True)
     q = gsub.add_parser("pull", help="Baixa blocos 500 m/px (padrão B1,C1), mundo 2 km/px e Natural Earth (rede).")
     q.add_argument("--tiles", default=None, help="blocos A1..D2 separados por vírgula")
+    q.add_argument("--bathy", action="store_true", help="versão com relevo do fundo do mar (oceano claro, map-v2)")
+    q = gsub.add_parser("flags", help="Baixa do Commons as bandeiras das cenas com `fill_flag` (rede: "
+                                      "$env:STUDIO_NETWORK_MODE='bridge'); storyboard/render usam offline.")
+    q.add_argument("slug")
     p = sub.add_parser("narrate", help="Narração local Kokoro (pt-br) por cena + tempos das palavras.")
     p.add_argument("slug")
     p.add_argument("--force", action="store_true")
@@ -159,7 +211,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quality", default="standard", choices=["draft", "looks", "standard", "delivery", "high"])
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--force", action="store_true")
-    p.add_argument("--preview", action="store_true", help="prévia rápida: draft a 15 fps em previews/<slug>_previa.mp4")
+    p.add_argument("--preview", action="store_true",
+                   help="prévia rápida (vertical, wide e mapa): draft a 15 fps em previews/<slug>_previa.mp4")
 
     p = sub.add_parser("compare", help="Vídeo antes/depois lado a lado de cada clip renderizado.")
     p.add_argument("slug")
@@ -250,6 +303,35 @@ def main(argv: list[str] | None = None) -> int:
             from studio.broll import broll
 
             _emit(broll(args.slug))
+        elif args.command == "sync":
+            from studio.sync import sync
+
+            _emit(sync(args.slug))
+        elif args.command == "direcao":
+            from studio.direction import check
+
+            report = check(args.slug, args.plano)
+            _emit(report)
+            return 0 if report["estrutura_ok"] else 1
+        elif args.command == "evolucao":
+            from studio import evolucao
+
+            report=evolucao.initialize() if args.action=="iniciar" else evolucao.status()
+            _emit(report)
+            if args.verificar_fechamento and not report["pode_fechar_1_2"]:
+                return 1
+        elif args.command == "repertorio":
+            from studio.repertorio import query
+
+            _emit(query(args.receita, args.consulta, args.formato, args.id))
+        elif args.command == "motion":
+            from studio import motion, sets
+
+            if args.action == "compare":
+                _emit(motion.comparison(args.source, args.scene, args.fps, args.workers, args.render))
+            else:
+                _emit(motion.gallery(args.render, args.format, args.fps, args.workers) if args.action == "demo"
+                      else {k: v for k, v in sets.listing().items() if k in motion.PARAMS})
         elif args.command == "sets":
             from studio import sets
 
@@ -257,6 +339,49 @@ def main(argv: list[str] | None = None) -> int:
                 _emit(sets.gallery([n for n in args.names.split(",") if n] or None, fps=args.fps, vertical=args.vertical))
             else:
                 _emit(sets.listing())
+        elif args.command == "revisar":
+            from studio.revisar import revisar
+
+            _emit(revisar(args.slug, args.final))
+        elif args.command == "fila":
+            from studio import fila
+
+            if args.action == "add":
+                _emit(fila.add(args.arg, [e for e in args.etapas.split(",") if e] or None))
+            elif args.action == "run":
+                _emit(fila.run(args.esperar))
+            elif args.action == "cancel":
+                _emit(fila.cancel(args.arg))
+            else:
+                _emit(fila.status())
+        elif args.command == "canais":
+            from studio import channels
+
+            if args.action == "show":
+                _emit(channels.show(args.arg))
+            elif args.action == "suggest":
+                _emit({"tema": args.arg, "canais": channels.suggest(args.arg)})
+            elif args.action == "check":
+                from studio.brief import load_script
+                from studio.project import Project
+
+                _emit({"project": args.arg, "persona_alertas": channels.check(load_script(Project(args.arg).require()))})
+            elif args.action == "avatar":
+                from studio.marca import avatars
+
+                _emit(avatars())
+            elif args.action == "banner":
+                from studio.marca import banner
+
+                _emit({"banner": banner()})
+            elif args.action == "caderno":
+                _emit({"canal": args.arg, "episodios": channels.notebook(args.arg)})
+            else:
+                _emit(channels.listing())
+        elif args.command == "pacote":
+            from studio.pacote import pacote
+
+            _emit(pacote(args.slug, so=args.so))
         elif args.command == "study":
             from studio.study import study
 
@@ -273,20 +398,28 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "brief":
             from studio.brief import brief_new
 
-            _emit(brief_new(args.slug, args.title, language=args.language, notes=args.notes))
+            _emit(brief_new(args.slug, args.title, language=args.language, notes=args.notes, canal=args.canal))
         elif args.command == "storyboard":
             from studio.brief import storyboard
 
             _emit(storyboard(args.slug, chapter=args.chapter))
         elif args.command == "voices":
-            from studio.voices import DEFAULT_TEXT, voice_test
+            from studio.voices import DEFAULT_TEXT, persona_test, voice_test
 
-            _emit(voice_test(args.slug, text=args.text or DEFAULT_TEXT,
-                             voices=args.voices.split(",") if args.voices else None))
+            if args.voices_cmd == "personas":
+                _emit(persona_test(args.slug, [c for c in args.canais.split(",") if c] or None))
+            else:
+                _emit(voice_test(args.slug, text=args.text or DEFAULT_TEXT,
+                                 voices=args.voices.split(",") if args.voices else None))
         elif args.command == "geo":
             from studio import geo
 
-            _emit(geo.pull(args.tiles.split(",") if args.tiles else None))
+            if args.geo_cmd == "flags":
+                from studio.flags import prefetch
+
+                _emit(prefetch(args.slug))
+            else:
+                _emit(geo.pull(args.tiles.split(",") if args.tiles else None, bathy=args.bathy))
         elif args.command == "images":
             from studio import images
 

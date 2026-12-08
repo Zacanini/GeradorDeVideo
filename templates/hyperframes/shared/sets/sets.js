@@ -23,7 +23,7 @@
   const REG = {};
   const VIEW = {
     wide: { W: 1920, H: 1080, k: 1, ox: 0, oy: 0, x0: 0, x1: 1920 },
-    vertical: { W: 1080, H: 1920, k: 1.2, ox: -612, oy: 312, x0: 600, x1: 1320 },
+    vertical: { W: 1080, H: 1920, k: 1.2, ox: -612, oy: 312, x0: 660, x1: 1260 },
   };
   const view = (fmt) => VIEW[fmt] || VIEW.wide;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -139,7 +139,8 @@
 
   // eventos do roteiro: {do, t, text}; reação do boneco é do diretor (guide.js)
   function kit(s, fmt, layers, tl, root) {
-    const S = s.set, v = view(fmt), frames = [], shakes = [], flashes = [];
+    const S = s.set, v = view(fmt), frames = [], postFrames = [], shakes = [], flashes = [];
+    let writeId = 0;
     const spots = S.spots || {};
     const spot = (n) => { const p = spots[n] || spots[S.start] || [960, 1000, 2]; return [clamp(p[0], v.x0, v.x1), p[1], p[2]]; };
     const k = {
@@ -149,6 +150,8 @@
       has(name) { return k.events.some((e) => e.do === name); },
       spot, head(n) { const p = spot(n); return [p[0], p[1] - 133 * p[2]]; },
       frame(fn) { frames.push(fn); },
+      afterGuide(fn) { postFrames.push(fn); },
+      focus(x, y) { S.focusPage = [v.ox + x * v.k, v.oy + y * v.k]; },
       shake(t, amp = 10, dur = 0.6) { shakes.push({ t, amp, dur }); },
       flash(t, color = "#fff", dur = 0.5, peak = 0.85) {
         const f = el("rect", { x: -400, y: -400, width: 2720, height: 1900, fill: color, opacity: 0 }, layers.front);
@@ -169,7 +172,7 @@
       },
       // texto escrito à mão: revela da esquerda para a direita (retângulo de recorte do tamanho dado)
       write(node, t, dur, x, y, w, h) {
-        const id = "wr" + Math.random().toString(36).slice(2, 9);
+        const id = "wr" + Array.from(s.id).map(c=>c.codePointAt(0).toString(16)).join("_") + "_" + writeId++;
         const cp = el("clipPath", { id }, node.parentNode);
         const r = el("rect", { x, y, width: 0, height: h }, cp);
         node.setAttribute("clip-path", `url(#${id})`);
@@ -181,8 +184,63 @@
       },
       show(node, t, dur = 0.4) { tl.fromTo(node, { opacity: 0 }, { opacity: 1, duration: dur, ease: "power1.out" }, t); },
       hide(node, t, dur = 0.4) { tl.to(node, { opacity: 0, duration: dur, ease: "power1.in" }, t); },
+      // ── ciências ──
+      // fórmula LaTeX (KaTeX) dentro do mundo, centrada em (x, y); `\cl{nome}{...}` marca um termo (destacar/riscar)
+      tex(layer, x, y, latex, o = {}) {
+        const w = o.w || 1400, h = o.h || 260;
+        const fo = el("foreignObject", { x: x - (o.align === "left" ? 0 : w / 2), y: y - h / 2, width: w, height: h }, layer);
+        const div = document.createElementNS("http://www.w3.org/1999/xhtml", "div");
+        div.setAttribute("class", "settex");
+        div.style.cssText = `width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:${o.align === "left" ? "flex-start" : "center"};` +
+                            `font-size:${o.size || 64}px;color:${o.color || "#f4f1e6"};line-height:1.2`;
+        const src = String(latex).replace(/\\cl\{([\w-]+)\}/g, "\\htmlClass{cl-$1}");
+        div.innerHTML = window.katex ? window.katex.renderToString(src, { throwOnError: false, trust: true, strict: "ignore", output: "html" }) : src;
+        fo.appendChild(div);
+        return fo;
+      },
+      // escreve a fórmula termo a termo (cada átomo do KaTeX sobe e aparece)
+      writeTex(fo, t, dur = 0.9) {
+        const parts = [...fo.querySelectorAll(".katex-html .base > *")].filter((e) => !e.classList.contains("strut"));
+        if (!parts.length) return k.show(fo, t, 0.3);
+        tl.set(fo, { opacity: 1 }, t);
+        tl.fromTo(parts, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(2)", stagger: Math.min(0.12, dur / parts.length) }, t);
+      },
+      // termo marcado com \cl{nome}: brilho com caixa / risco vermelho
+      glowTex(fo, name, t) {
+        const e = fo.querySelector(".cl-" + name);
+        if (!e) return;
+        tl.fromTo(e, { backgroundColor: "rgba(255,214,74,0)", boxShadow: "0 0 0 0px rgba(255,214,74,0)" },
+                  { backgroundColor: "rgba(255,214,74,0.28)", boxShadow: "0 0 0 6px rgba(255,214,74,0.9)", duration: 0.25 }, t);
+        tl.fromTo(e, { scale: 1 }, { scale: 1.15, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, t);
+      },
+      strikeTex(fo, name, t) {
+        const e = fo.querySelector(".cl-" + name);
+        if (!e) return;
+        e.style.backgroundImage = "linear-gradient(#ff4a3a, #ff4a3a)";
+        e.style.backgroundRepeat = "no-repeat";
+        e.style.backgroundPosition = "0 55%";
+        tl.fromTo(e, { backgroundSize: "0% 7px" }, { backgroundSize: "100% 7px", duration: 0.35, ease: "power2.out" }, t);
+        tl.to(e, { opacity: 0.45, duration: 0.3 }, t + 0.35);
+      },
+      // seta de vetor (atualizável por quadro): devolve {g, set(x1,y1,x2,y2)}
+      arrow(layer, color, label = "", w = 7) {
+        const g = el("g", {}, layer);
+        const p = el("path", { fill: "none", stroke: color, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+        const tx = label ? svg(g, D.text(0, 0, 36, label, { fill: color, font: "Georgia, serif", extra: 'stroke="#ffffff" stroke-width="8" paint-order="stroke" stroke-linejoin="round" font-style="italic"' })) : null;
+        return { g, set(x1, y1, x2, y2) {
+          const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1), hd = Math.min(26, L * 0.4);
+          p.setAttribute("d", L < 2 ? "" : `M${x1},${y1} L${x2},${y2} M${x2 - hd * Math.cos(a - 0.45)},${y2 - hd * Math.sin(a - 0.45)} L${x2},${y2} L${x2 - hd * Math.cos(a + 0.45)},${y2 - hd * Math.sin(a + 0.45)}`);
+          if (tx) tx.setAttribute("opacity", L < 2 ? 0 : 1);
+          if (tx) {   // além da ponta, afastado pela metade da largura/altura do texto na direção da seta
+            const c = Math.cos(a), sn = Math.sin(a), hw = label.length * 10 + 6, hh = 20;
+            tx.setAttribute("x", x2 + c * (18 + hw * Math.abs(c)) + sn * 4); tx.setAttribute("y", y2 + sn * (18 + hh * Math.abs(sn)) + 12);
+          }
+        } };
+      },
+      // parâmetros do cenário (padrões do catálogo + roteiro)
+      P: s.set.params || {},
     };
-    return { k, frames, shakes, flashes };
+    return { k, frames, postFrames, shakes, flashes };
   }
 
   const CAM = {   // movimento de câmera por cena: [zoom final, deslize em px de mundo]
@@ -228,31 +286,55 @@
         const fsvg = world.cloneNode(false);
         frontRoot.appendChild(fsvg);
         const back = el("g", { class: "L-back" }, world), mid = el("g", { class: "L-mid" }, world), front = el("g", { class: "L-front" }, fsvg);
+        const overlay = el("g", { class: "L-overlay" }, world); // títulos/notas fora da câmera do mundo
+        // material comum de todos os cenários (etapa 3): luz quente do alto à esquerda + chão mais escuro, grão e vinheta
+        const light = document.createElement("div"); light.className = "setlight"; root.appendChild(light);
         const grain = document.createElement("div"); grain.className = "setgrain"; root.appendChild(grain);
         const vign = document.createElement("div"); vign.className = "setvign"; root.appendChild(vign);
-        const { k, frames, shakes } = kit(s, fmt, { back, mid, front }, tl, root);
+        const { k, frames, postFrames, shakes } = kit(s, fmt, { back, mid, front }, tl, root);
+        k.hand = (side = 1) => {
+          const p = o.hand && o.hand();
+          return p && p[side] ? [(p[side][0] - v.ox) / v.k, (p[side][1] - v.oy) / v.k] : null;
+        };
+        k.overlay = overlay;
         build(k);
         // entrada/saída: fusão com leve recuo (o cenário "assenta"); a frente acompanha
         const prev = V.scenes[idx - 1], next = V.scenes[idx + 1];
-        const a = Math.max(0, s.start - (idx > 0 ? 0.45 : 0)), b = s.start + s.dur;
+        const a = s.start, b = s.start + s.dur;
         tl.set([root, frontRoot], { opacity: 0 }, 0);
-        tl.fromTo([root, frontRoot], { opacity: 0 }, { opacity: 1, duration: idx > 0 ? 0.5 : 0.01, ease: "power2.out", immediateRender: false }, a);
-        if (next) tl.to([root, frontRoot], { opacity: 0, duration: 0.45, ease: "power2.in" }, b - (next.kind === "set" ? 0 : 0.35));
+        tl.fromTo([root, frontRoot], { opacity: 0 }, { opacity: 1, duration: idx > 0 ? 0.15 : 0.01, ease: "power2.out", immediateRender: false }, a);
+        tl.to([root, frontRoot], { opacity: 0, duration: 0.15, ease: "power2.in" }, b - 0.15);
+        tl.set([root, frontRoot], { opacity: 0 }, b);
         const cam = CAM[s.set.camera] || CAM.auto;
-        list.push({ s, a, b, frames, shakes, cam, back, mid, front, focus: s.set.focus || [960, 500] });
+        list.push({ s, a, b, frames, postFrames, shakes, cam, back, mid, front, focus: s.set.focus || [960, 500] });
       });
       const gEl = o.guideEl;
       function camAt(e, t) {
+        if (e.s.set.camera_moves && e.s.set.camera_moves.length) {
+          let old = { z: 1, fx: 960, fy: 500 };
+          for (const m of e.s.set.camera_moves) {
+            if (t < m.t) break;
+            const u = ease(clamp((t - m.t) / m.dur, 0, 1));
+            const now = { z: old.z + (m.zoom - old.z) * u,
+                          fx: old.fx + (m.focus[0] - old.fx) * u, fy: old.fy + (m.focus[1] - old.fy) * u,
+                          px: 0, py: 0, aimed: true };
+            if (u < 1) return now;
+            old = now;
+          }
+          return { ...old, px: 0, py: 0, aimed: true };
+        }
         const u = ease(clamp((t - e.s.start) / Math.max(1, e.s.dur), 0, 1));
-        let z = 1 + (e.cam[0] - 1) * u, px = e.cam[1] * (u - 0.5), py = 0;
+        const dm = v.W < v.H ? 0.35 : 1;   // vertical: zoom e pan menores para não cortar as bordas
+        let z = 1 + (e.cam[0] - 1) * u * dm, px = e.cam[1] * (u - 0.5) * dm, py = 0;
         e.shakes.forEach((h) => { const d = t - h.t; if (d >= 0 && d < h.dur) { const f = h.amp * (1 - d / h.dur); px += f * Math.sin(d * 71); py += f * Math.cos(d * 53); } });
         return { z, px, py };
       }
       const tf = (e, c, m) => {   // parallax: m = quanto a camada acompanha a câmera
+        if (c.aimed) return `translate(960,500) scale(${c.z}) translate(${-c.fx},${-c.fy})`;
         const z = 1 + (c.z - 1) * m, [fx, fy] = e.focus;
         return `translate(${fx + c.px * m},${fy + c.py * m}) scale(${z}) translate(${-fx},${-fy})`;
       };
-      return function render(t) {
+      const render = function (t) {
         let active = null;
         for (const e of list) {
           if (t < e.a - 0.1 || t > e.b + 0.6) continue;
@@ -265,12 +347,16 @@
         }
         if (gEl) {   // o boneco recebe a câmera da camada do meio (ele está no cenário)
           if (active) {
-            const { e, c } = active, [fx, fy] = e.focus;
+            const { e, c } = active, [fx, fy] = c.aimed ? [c.fx, c.fy] : e.focus;
             gEl.style.transformOrigin = `${v.ox + fx * v.k}px ${v.oy + fy * v.k}px`;
-            gEl.style.transform = `translate(${c.px * v.k}px,${c.py * v.k}px) scale(${c.z})`;
+            gEl.style.transform = `translate(${(c.px + (c.aimed ? 960-fx : 0)) * v.k}px,${(c.py + (c.aimed ? 500-fy : 0)) * v.k}px) scale(${c.z})`;
           } else gEl.style.transform = "";
         }
       };
+      render.afterGuide = (t) => list.forEach(e => {
+        if (t >= e.a && t < e.b) e.postFrames.forEach(fn => fn(t));
+      });
+      return render;
     },
   };
 })();

@@ -22,7 +22,7 @@ def test_catalog_is_consistent_with_drawings_sounds_and_acts():
     js = "".join(p.read_text(encoding="utf-8") for p in (TEMPLATES / "shared" / "sets").glob("sets-*.js"))
     acts = set(typing.get_args(GuideAct))
     cat = sets.catalog()
-    assert 20 <= len(cat) <= 40
+    assert 40 <= len(cat) <= 80
     for name, m in cat.items():
         assert re.search(r'R(\["%s"\]|\.%s) =' % (re.escape(name), re.escape(name).replace("-", "_")), js), name
         assert m["start"] in m["spots"], name

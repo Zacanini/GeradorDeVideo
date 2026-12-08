@@ -24,12 +24,20 @@
     <script src="vendor/gsap.min.js"></script>
     <script src="video-data.js"></script>
     <script src="shared/guide.js"></script>
+    <link rel="stylesheet" href="shared/vendor/katex/katex.min.css" />
+    <script src="shared/vendor/katex/katex.min.js"></script>
     <link rel="stylesheet" href="shared/sets/sets.css" />
     <script src="shared/sets/sets.js"></script>
     <script src="shared/sets/sets-natureza.js"></script>
     <script src="shared/sets/sets-ciencia.js"></script>
     <script src="shared/sets/sets-historia.js"></script>
     <script src="shared/sets/sets-sociedade.js"></script>
+    <script src="shared/sets/sets-matematica.js"></script>
+    <script src="shared/sets/sets-fisica.js"></script>
+    <script src="shared/sets/sets-quimica.js"></script>
+    <script src="shared/sets/sets-brasil-games.js"></script>
+    <script src="shared/sets/sets-motion.js"></script>
+    <script src="shared/sets/sets-elevador.js"></script>
     <link rel="stylesheet" href="shared/look-cinema.css" />
     <style>
       :root {
@@ -698,15 +706,16 @@
         const guide = Guide(document.getElementById("guide"), { home: HOME, beats, width: 1920,
                                                                 fxLayer: document.getElementById("gfx"), rest: "talk", ...Guide.speech(V) });
         window.__guideSounds = () => guide.sounds(D, OFF);
+        window.__guideHands = () => guide.hand();
         drawGuide = (t) => guide.render(OFF + t);
       }
       // cenários desenhados (cena set): montados depois do diretor, com a câmera aplicada também ao boneco
       if (!V.guide) Sets.prepare(V, "wide");
       const drawSets = Sets.mount(V, "wide", { tl, layer: document.getElementById("sets"),
-                                            front: document.getElementById("setfronts"), guideEl: document.getElementById("guide") });
+                                            front: document.getElementById("setfronts"), guideEl: document.getElementById("guide"), hand: () => window.__guideHands && window.__guideHands() });
       const clock = { t: 0 };
       tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none",
-                                   onUpdate: () => { drawSets(clock.t); drawFinale(clock.t); if (drawGuide) drawGuide(clock.t); } }, 0);
+                                   onUpdate: () => { drawSets(clock.t); drawFinale(clock.t); if (drawGuide) drawGuide(clock.t); drawSets.afterGuide(clock.t); } }, 0);
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;

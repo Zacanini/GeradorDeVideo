@@ -1,0 +1,103 @@
+{
+ "_doc": "Ficha técnica do canal (lida por studio/channels.py). A personalidade está na bíblia: universo-palito/biblias.md.",
+ "canal": "História com Palito",
+ "persona": "O Palito Viajante do Tempo",
+ "secao": "## 2. História com Palito",
+ "temas": [
+  "história",
+  "império",
+  "guerra",
+  "civilização",
+  "rei",
+  "rainha",
+  "batalha",
+  "mitologia",
+  "antiguidade",
+  "idade média",
+  "revolução",
+  "descobrimento",
+  "roma",
+  "egito",
+  "grécia",
+  "invenção",
+  "século"
+ ],
+ "voz": {
+  "voice": "pm_santa",
+  "speed": 1.03,
+  "pausa": 1.05,
+  "entonacao": 0.6
+ },
+ "boneco": {
+  "acessorios": [
+   "chapeu-explorador",
+   "relogio-bolso"
+  ],
+  "cor": "#c98a2b",
+  "energia": 1.1,
+  "climas": [
+   "excited",
+   "serious",
+   "curious"
+  ]
+ },
+ "roteiro": {
+  "look": "cinema",
+  "music": "library/music/heroic-age.mp3",
+  "humor": "médio",
+  "estrutura": [
+   "cena em ação",
+   "volta ao contexto",
+   "causas",
+   "momento-chave",
+   "consequências",
+   "o que isso tem a ver com você hoje"
+  ]
+ },
+ "bordoes": {
+  "abertura": "Ajusta o relógio: ano de …",
+  "revelacao": "E foi aí que a história mudou.",
+  "fechamento": "O passado não volta… mas eu volto. Até a próxima viagem!"
+ },
+ "cenarios": [
+  "estrada-tempo",
+  "relogio",
+  "castelo",
+  "piramides",
+  "navio-mar",
+  "cidade-antiga",
+  "campo-batalha",
+  "acampamento",
+  "parlamento",
+  "pre-historia",
+  "biblioteca",
+  "canal-romano",
+  "aldeia-rio"
+ ],
+ "cta": [
+  "Qual época você quer que eu visite? Comenta!",
+  "Segue para a próxima viagem."
+ ],
+ "publicacao": {
+  "hashtags": [
+   "#historia",
+   "#históriacompalito",
+   "#curiosidadeshistoricas"
+  ],
+  "descricao": "O Palito Viajante do Tempo vai até {tema}. Fontes na descrição. #históriacompalito"
+ },
+ "amostra": [
+  [
+   "serious",
+   "Ajusta o relógio: seis de agosto de mil novecentos e quarenta e cinco. Hiroshima, oito e quinze da manhã."
+  ],
+  [
+   "neutral",
+   "Bondes cheios, crianças a caminho da escola. Lá em cima, um avião solitário."
+  ],
+  [
+   "tense",
+   "Ninguém aqui sabe que o mundo está prestes a mudar para sempre."
+  ]
+ ]
+}

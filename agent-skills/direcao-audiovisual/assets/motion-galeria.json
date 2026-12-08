@@ -1,0 +1,28 @@
+{
+  "project": "motion-gallery",
+  "title": "Seis receitas — demonstração técnica sem narração",
+  "format": "vertical",
+  "channel": "ciencia",
+  "guide": true,
+  "caption_style": "none",
+  "scenes": [
+    {"id":"acervo","narration":"","visual":{"kind":"set",
+      "file":"projects/curiosidades-encontro-aguas/assets/media/encontro.jpg",
+      "set":{"name":"motion-acervo","camera":"static","params":{"roi":[0.25,0.25,0.5,0.5]},
+        "events":[{"do":"selecionar","offset_ms":700},{"do":"aproximar","offset_ms":1600}]}}},
+    {"id":"fluxo","narration":"","visual":{"kind":"set","set":{"name":"motion-fluxo","camera":"static",
+      "params":{"particulas":32,"seed":11},
+      "events":[{"do":"avancar","offset_ms":400},{"do":"trocar","offset_ms":1800}]}}},
+    {"id":"comparacao","narration":"","visual":{"kind":"set","set":{"name":"motion-comparacao","camera":"static",
+      "params":{"amortecimento_a":0.7,"amortecimento_b":3.0},"events":[{"do":"testar","offset_ms":700}]}}},
+    {"id":"escala","narration":"","visual":{"kind":"set","set":{"name":"motion-escala","camera":"static",
+      "camera_moves":[{"offset_ms":1900,"duration_ms":1000,"focus":[998,480],"zoom":1.35}],
+      "events":[{"do":"girar","offset_ms":300},{"do":"destacar","offset_ms":1300}]}}},
+    {"id":"experimento","narration":"","visual":{"kind":"set","set":{"name":"motion-experimento","camera":"static",
+      "params":{"quantidade":0.65},"events":[{"do":"preparar","offset_ms":200},{"do":"pegar","offset_ms":1400},
+        {"do":"transportar","offset_ms":2200},{"do":"verter","offset_ms":4300},{"do":"concluir","offset_ms":6200}]}}},
+    {"id":"transicao","narration":"","visual":{"kind":"set","set":{"name":"motion-transicao","camera":"static",
+      "params":{"origem":"Visão do percurso","destino":"Modelo da confluência"},
+      "events":[{"do":"transformar","offset_ms":1600}]}}}
+  ]
+}

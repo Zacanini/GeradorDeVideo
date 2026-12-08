@@ -1,0 +1,381 @@
+[
+ {
+  "slug": "tecnologia-teclado-qwerty",
+  "titulo": "Por que o teclado não está em ordem alfabética?",
+  "gancho": "Por que o seu teclado começa com QWERTY, e não com ABC?",
+  "piadas": [],
+  "bordoes": [
+   "abertura",
+   "revelacao"
+  ],
+  "cenarios": [
+   "fabrica",
+   "circuito",
+   "palco",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Sholes & Glidden, a primeira Remington",
+   "Christopher Latham Sholes"
+  ],
+  "cta": "Qual tecnologia você quer que eu desmonte agora? Comenta aí!",
+  "data": "2026-11-24"
+ },
+ {
+  "slug": "tecnologia-disquete-salvar",
+  "titulo": "Por que o botão de salvar é um disquete?",
+  "gancho": "Você clica nele todo dia. Mas por que o botão de salvar é um disquete?",
+  "piadas": [
+   "Tem criança que acha que o disquete é uma impressão em três dê do ícone de salvar. Pera aí. Até que faz sentido."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "circuito",
+   "quadro-negro",
+   "laboratorio",
+   "fabrica",
+   "planeta-terra",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Disquete de 3,5 polegadas",
+   "Disquete de 8 polegadas",
+   "8, 5¼ e 3½ polegadas",
+   "O telefone do ícone 📞",
+   "Governo do Japão, Tóquio"
+  ],
+  "cta": "Qual outro ícone você acha que parou no tempo? Comenta aí!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-primeiro-bug",
+  "titulo": "O primeiro bug era uma mariposa de verdade",
+  "gancho": "O primeiro bug de computador registrado era um inseto de verdade.",
+  "piadas": [
+   "Então foi aí que nasceu a palavra bug? Pera aí. Não foi, não."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "biblioteca",
+   "quadro-negro",
+   "laboratorio",
+   "fabrica",
+   "mente",
+   "circuito",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "A mariposa",
+   "Grace Hopper",
+   "Thomas Edison, 1878"
+  ],
+  "cta": "Qual foi o bug mais estranho que já travou o seu celular? Comenta aí!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-gps-einstein",
+  "titulo": "Sem Einstein, o seu GPS erraria 10 km por dia",
+  "gancho": "O seu GPS só acerta o caminho porque Einstein estava certo.",
+  "piadas": [
+   "Você pediria o caminho da padaria e pararia em outro bairro. Pera aí. Talvez até em outra cidade."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "planeta-terra",
+   "quadro-negro",
+   "relogio",
+   "sistema-solar",
+   "formula",
+   "grafico",
+   "cidade-moderna",
+   "circuito"
+  ],
+  "imagens": [
+   "Albert Einstein",
+   "Satélite GPS",
+   "Relógio atômico",
+   "Einstein, 1904",
+   "O artigo de 1905",
+   "Lançamento de um satélite GPS"
+  ],
+  "cta": "Einstein no seu bolso. Que tecnologia eu desmonto agora? Comenta aí!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-cancelamento-ruido",
+  "titulo": "Seu fone faz barulho para você ouvir silêncio",
+  "gancho": "Liguei o cancelamento de ruído e o ronco do ônibus quase sumiu. Mas meu fone fez mais som.",
+  "piadas": [
+   "Aí alguém bateu palma no corredor, e eu ouvi tudo. Pois é."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "circuito",
+   "grafico",
+   "formula",
+   "ondas",
+   "balanca",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Microfone minúsculo",
+   "Voyager, 1986",
+   "Volta ao mundo sem pousar"
+  ],
+  "cta": "Só não usa isso como protetor em show ou obra, combinado? Esse foi mais um vídeo do Universo Palito! Qual tecnologia você quer que eu desmonte? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-ziper",
+  "titulo": "O que tem dentro de um zíper emperrado?",
+  "gancho": "Prendi o forro da mochila no zíper. Puxei com mais força. Agora tenho uma missão lá dentro.",
+  "piadas": [
+   "Prendi o forro da mochila no zíper. Puxei com mais força. Agora tenho uma mochila fechada e uma missão lá dentro.",
+   "E o nome zíper veio de uma bota de borracha, em mil novecentos e vinte e três. Vem do barulhinho que ele faz."
+  ],
+  "bordoes": [
+   "fechamento"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "fabrica",
+   "balanca",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "O cursor",
+   "Gancho + buraco",
+   "Patente do zíper, 1917"
+  ],
+  "cta": "Missão cumprida, mochila aberta. Download concluído! Te vejo na próxima versão! Esse foi mais um vídeo do Universo Palito! Qual tecnologia eu desmonto agora? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-tela-toque",
+  "titulo": "Como o celular sabe onde seu dedo encostou?",
+  "gancho": "Meu dedo abre o aplicativo. A tampa da caneta, no mesmo lugar, não abre nada.",
+  "piadas": [
+   "Por isso a luva grossa não funciona. Na Coreia do Sul, em dois mil e dez, teve gente usando salsicha para mexer no celular no frio. E funciona!"
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "circuito",
+   "laboratorio",
+   "balanca",
+   "relogio",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Celular por dentro",
+   "Controle de tráfego aéreo",
+   "Bent Stumpe",
+   "Tela de toque do CERN"
+  ],
+  "cta": "Testa aí com a tampa de uma caneta. Esse foi mais um vídeo do Universo Palito! Qual tecnologia eu desmonto agora? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "tecnologia-gta-animacoes",
+  "titulo": "O trabalho escondido nos personagens de GTA VI",
+  "gancho": "Quanto trabalho cabe num personagem que você ignora?",
+  "piadas": [
+   "Eu fui investigar o personagem parado. Descobri que o personagem parado era eu, admirando a calçada."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "rotinas-jogo",
+   "detetive"
+  ],
+  "imagens": [
+   "Atividades na praia · imagem oficial",
+   "Atividades de ambiente · imagem oficial",
+   "Ocupação do ambiente · imagem oficial",
+   "Personagens de ambiente · imagem oficial",
+   "Rua movimentada · imagem oficial",
+   "Paisagem costeira · imagem oficial"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você costuma parar para observar os personagens?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "tecnologia-gta-leonida",
+  "titulo": "GTA VI vai além de Vice City: conheça Leonida",
+  "gancho": "GTA VI vai muito além de Vice City?",
+  "piadas": [
+   "Eu ia fazer só um passeio pelo quarteirão. Agora meu roteiro de férias virou um mapa inteiro."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "regioes-jogo"
+  ],
+  "imagens": [
+   "Vice City",
+   "Além da cidade",
+   "Vice City à noite",
+   "Leonida Keys",
+   "Ilhas e caminhos sobre a água",
+   "Grassrivers",
+   "Grassrivers · fauna e vegetação",
+   "Port Gellhorn",
+   "Vida na estrada",
+   "Ambrosia",
+   "Indústria e motociclistas",
+   "Mount Kalaga · vida selvagem",
+   "Mount Kalaga · caminhos",
+   "Mount Kalaga"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual região você quer explorar primeiro?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "tecnologia-gta-clima",
+  "titulo": "Quando o clima de GTA VI parou de mudar",
+  "gancho": "O clima de GTA VI travou de verdade?",
+  "piadas": [
+   "Atualização aplicada. Agora falta corrigir o meu costume de olhar a previsão e sair sem guarda-chuva."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "clima-jogo"
+  ],
+  "imagens": [
+   "Imagem oficial · Vice City",
+   "Imagem oficial · Grassrivers",
+   "Imagem oficial · Leonida Keys",
+   "Imagem oficial · Ambrosia"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual bug mais estranho você já encontrou num jogo?",
+  "data": "2026-11-26"
+ },
+ {
+  "slug": "tecnologia-gta-policia",
+  "titulo": "Como a polícia de GTA VI decide perseguir você?",
+  "gancho": "Quem decide como a polícia persegue você em GTA VI?",
+  "piadas": [
+   "Eu pensei em fugir a pé. Minha barra de fôlego já abriu uma negociação."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "perseguicao-jogo"
+  ],
+  "imagens": [
+   "Imagem oficial · abordagem policial",
+   "Imagem oficial · perseguição",
+   "GTA VI · perseguição"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Qual manobra você quer ver explicada: bloqueio ou cerco?",
+  "data": "2026-11-27"
+ },
+ {
+  "slug": "tecnologia-gta-veiculos",
+  "titulo": "O que mudou na física dos veículos de GTA VI?",
+  "gancho": "Por que um carro, uma moto e um avião precisam de físicas diferentes?",
+  "piadas": [
+   "Eu pedi um carro melhor. Ganhei um laboratório com volante. Agora só falta melhorar o motorista."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "oficina-jogo",
+   "aviao-jogo"
+  ],
+  "imagens": [
+   "Corrida real · imagem ilustrativa",
+   "Trabalho nos boxes · ilustração",
+   "GTA VI · fora do asfalto",
+   "GTA VI · duas rodas"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você quer testar primeiro carro, moto ou avião?",
+  "data": "2026-11-27"
+ },
+ {
+  "slug": "tecnologia-pix-ted",
+  "titulo": "Por que o Pix cai na hora e a TED não?",
+  "gancho": "Atualização disponível: por que o Pix cai em segundos, até de madrugada, e a TED espera o banco abrir?",
+  "piadas": [
+   "Agora tenta uma TED no sábado. Ela só chega na segunda. Até o dinheiro tira folga!",
+   "Só que rapidez cobra um preço. Pix enviado não tem botão de desfazer. Eu testei. Não tem."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "cidade-moderna",
+   "motion-fluxo",
+   "relogio",
+   "fabrica",
+   "planeta-terra",
+   "biblioteca",
+   "estrada-tempo",
+   "laboratorio",
+   "palco"
+  ],
+  "imagens": [
+   "Pix × TED",
+   "Banco Central",
+   "DOC e cheques"
+  ],
+  "cta": "Agora já dá pra entender por que o Pix não espera o banco abrir. Esse foi mais um vídeo do Universo Palito! Você ainda usa TED, ou já é time Pix?",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "tecnologia-celular-apollo",
+  "titulo": "Seu celular é quantas vezes mais potente que o computador da Apollo 11?",
+  "gancho": "Atualização disponível: seu celular é quantas vezes mais potente que o computador da Apollo onze?",
+  "piadas": [
+   "Com vários núcleos, as estimativas passam de cem mil vezes. O celular ganha de lavada."
+  ],
+  "bordoes": [
+   "abertura",
+   "revelacao",
+   "fechamento"
+  ],
+  "cenarios": [
+   "motion-acervo",
+   "fabrica",
+   "cidade-moderna",
+   "palco"
+  ],
+  "imagens": [
+   "Apollo: 4 KB",
+   "Controle da missão"
+  ],
+  "cta": "Download concluído. Te vejo na próxima versão! Esse foi mais um vídeo do Universo Palito! Você levaria o celular ou o computador da Apollo para a Lua?",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "tecnologia-senha-123456",
+  "titulo": "Quanto tempo leva para quebrar a senha 123456?",
+  "gancho": "Sua senha um dois três quatro cinco seis aguenta quanto tempo contra um computador? Spoiler: menos que um piscar de olhos.",
+  "piadas": [
+   "Aí eu pensei em turbinar a minha, indo até o nove. Pera aí. Essa é a segunda da lista."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "detetive",
+   "relogio",
+   "fabrica",
+   "formula",
+   "grafico",
+   "balanca",
+   "palco"
+  ],
+  "imagens": [
+   "Palavras sorteadas",
+   "Gerenciador de senhas"
+  ],
+  "cta": "Troca a sua hoje, combinado? Esse foi mais um vídeo do Universo Palito! Qual tecnologia eu desmonto agora?",
+  "data": "2026-12-01"
+ }
+]

@@ -15,6 +15,24 @@
     return c;
   };
 
+  R["canal-romano"] = (k) => {
+    k.sky(["#a7c7d8", "#f1d2a5"], "#716451", 835);
+    k.svg(k.back, D.hills(670, 220, 1920, "#9d9979", 29));
+    k.svg(k.mid, `<path d="M350 485 L1500 652 L1500 910 L350 910 Z" fill="#88664f" ${ink(5)}/>` +
+      `<path d="M350 485 L1500 652" stroke="#d6b79a" stroke-width="88" stroke-linecap="round"/>` +
+      `<path d="M350 485 L1500 652" stroke="#284b53" stroke-width="52" stroke-linecap="round"/>`);
+    const stream = k.svg(k.mid, `<path d="M350 485 L1500 652" fill="none" stroke="#6de2eb" stroke-width="30" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>`);
+    const arrows = Array.from({ length: 3 }, () => k.svg(k.mid, `<path d="M-25 -16 L0 0 L-25 16" fill="none" stroke="#f4ffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>`));
+    k.on("fluir", (t) => {
+      k.tl.to(stream, { attr: { "stroke-dashoffset": 0 }, duration: 1.25, ease: "none" }, t);
+      arrows.forEach((arrow, i) => {
+        const at = t + 0.55 + i * 0.27;
+        k.tl.fromTo(arrow, { x: 530, y: 511, opacity: 0 }, { x: 1310, y: 624, opacity: 1, duration: 1.8, ease: "none", immediateRender: false }, at);
+        k.tl.to(arrow, { opacity: 0, duration: 0.25 }, at + 1.8);
+      });
+    });
+  };
+
   // ── biblioteca: livro que abre e brilha, livro que despenca, pilha que cresce ───────────────────────────
   R.biblioteca = (k) => {
     k.sky(["#5a3a2a", "#4a2f22"], "#6b4530", 860);
@@ -53,7 +71,7 @@
       k.mid.insertBefore(glow, open);
       k.tl.to(glow, { opacity: 1, duration: 0.4 }, t + 0.2);
       const glyphs = ["A", "Ω", "π", "∑", "§", "α", "∞", "λ"];
-      glyphs.forEach((g, i) => { const n = k.svg(k.mid, D.text(0, 0, 54, g, { fill: "#ffe9a0", font: "Georgia, serif" }));
+      glyphs.forEach((g, i) => { const n = k.svg(k.mid, D.text(0, 0, 54, g, { cls: "livro-glyph", font: "Georgia, serif" }));
         k.tl.fromTo(n, { x: 960 + i * 18, y: 760, opacity: 0 }, { x: 760 + i * 70, y: 420 - (i % 3) * 60, opacity: 1, duration: 1.6, ease: "power2.out" }, t + 0.3 + i * 0.1);
         k.tl.to(n, { opacity: 0, duration: 0.6 }, t + 2.4 + i * 0.05); });
     });
@@ -286,20 +304,20 @@
     k.sky(["#5a3a2a", "#4a2f22"], "#5a3826", 900);
     grad(k, k.back, k.s.id + "-w", "#6a4630", "#4a2f22");
     k.svg(k.back, Array.from({ length: 12 }, (_, i) => `<path d="M-200,${i * 80} L2120,${i * 80}" stroke="#5a3826" stroke-width="4" opacity="0.6"/>`).join(""));
-    const M = [620, 110, 1660, 780], id = k.s.id;
+    const M = [620, 110, 1660, 780], id = k.s.id, SX = k.view.W < k.view.H ? -140 : 0, CX = SX ? 1330 : 1520;
     k.svg(k.mid, `<path d="M${M[0]},${M[1] + 20} Q${M[0] + 40},${M[1] - 10} ${(M[0] + M[2]) / 2},${M[1] + 6} Q${M[2] - 40},${M[1] - 14} ${M[2]},${M[1] + 16} L${M[2] - 10},${M[3]} Q${(M[0] + M[2]) / 2},${M[3] + 20} ${M[0] + 6},${M[3] - 6} Z" fill="#ecd9a8" ${ink(5)}/>` +
       `<path d="${D.blob(880, 380, 170, 14, 41, 0.3)}" fill="#cfe0a0" ${ink(3)}/><path d="${D.blob(1380, 520, 150, 13, 42, 0.32)}" fill="#cfe0a0" ${ink(3)}/>` +
       [[820, 340], [900, 400], [960, 330]].map(([x, y]) => `<path d="M${x - 26},${y + 20} L${x},${y - 20} L${x + 26},${y + 20}" fill="#b8a070" ${ink(3)}/>`).join("") +
       [[1330, 500], [1400, 560]].map(([x, y]) => D.pine(x, y + 30, 0.35, "#5a8a4a")).join("") +
       `<path d="M1100,300 q30,-10 60,0 q30,10 60,0 M1080,640 q30,-10 60,0 q30,10 60,0" stroke="#6a8ab0" stroke-width="3" fill="none"/>` +
-      `<g transform="translate(1520,250)"><circle r="56" fill="none" ${ink(3)}/><path d="M0,-70 L12,0 L0,70 L-12,0Z" fill="#b8402f" ${ink(2)}/><path d="M-70,0 L0,12 L70,0 L0,-12Z" fill="#3a3440" ${ink(2)}/>${D.text(0, -78, 30, "N", { fill: "#1e1b26", font: "Georgia, serif" })}</g>` +
+      `<g transform="translate(${CX},250)"><circle r="56" fill="none" ${ink(3)}/><path d="M0,-70 L12,0 L0,70 L-12,0Z" fill="#b8402f" ${ink(2)}/><path d="M-70,0 L0,12 L70,0 L0,-12Z" fill="#3a3440" ${ink(2)}/>${D.text(0, -78, 30, "N", { fill: "#1e1b26", font: "Georgia, serif" })}</g>` +
       [[640, 120], [1640, 120], [640, 770], [1640, 770]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#c9a24a" ${ink(2)}/>`).join(""));
     const pathD = `M800,470 C900,560 1000,600 1100,560 S1260,420 1330,480 S1400,560 1420,560`;
-    const route = k.svg(k.mid, `<g><defs><mask id="${id}-rm" maskUnits="userSpaceOnUse"><path class="rv" d="${pathD}" stroke="#fff" stroke-width="20" fill="none"/></mask></defs><path d="${pathD}" stroke="#b8402f" stroke-width="7" stroke-dasharray="18 14" fill="none" stroke-linecap="round" mask="url(#${id}-rm)"/></g>`);
+    const route = k.svg(k.mid, `<g transform="translate(${SX},0)"><defs><mask id="${id}-rm" maskUnits="userSpaceOnUse"><path class="rv" d="${pathD}" stroke="#fff" stroke-width="20" fill="none"/></mask></defs><path d="${pathD}" stroke="#b8402f" stroke-width="7" stroke-dasharray="18 14" fill="none" stroke-linecap="round" mask="url(#${id}-rm)"/></g>`);
     const rv = route.querySelector(".rv");
     if (k.has("rota")) k.on("rota", (t) => k.draw(rv, t, 2, "power1.inOut")); else rv.style.opacity = 0;
     k.on("x", (t, e) => {
-      const g = k.svg(k.mid, `<g><path class="a" d="M1395,535 L1445,585" stroke="#c8202f" stroke-width="14" stroke-linecap="round"/><path class="b" d="M1445,535 L1395,585" stroke="#c8202f" stroke-width="14" stroke-linecap="round"/>${e.text ? D.text(1420, 650, 48, e.text, { fill: "#8a1a1a" }) : ""}</g>`);
+      const g = k.svg(k.mid, `<g transform="translate(${SX},0)"><path class="a" d="M1395,535 L1445,585" stroke="#c8202f" stroke-width="14" stroke-linecap="round"/><path class="b" d="M1445,535 L1395,585" stroke="#c8202f" stroke-width="14" stroke-linecap="round"/>${e.text ? D.text(1420, 650, 48, e.text, { fill: "#8a1a1a" }) : ""}</g>`);
       k.draw(g.querySelector(".a"), t, 0.2); k.draw(g.querySelector(".b"), t + 0.22, 0.2);
       if (e.text) k.show(g.querySelector("text"), t + 0.4);
     });
@@ -312,6 +330,29 @@
     const spins = k.events.filter((e) => e.do === "bussola").map((e) => e.t);
     k.frame((t) => { let a = 8 * Math.sin(t * 1.3); spins.forEach((b) => { const d = t - b; if (d > 0) a += 900 * (1 - Math.exp(-d * 1.4)) + 25 * Math.exp(-d * 2) * Math.sin(d * 12); });
       needle.setAttribute("transform", `translate(${B0[0]},${B0[1] - 6}) scale(1,0.3) rotate(${a}) scale(1,3.33) translate(${-B0[0]},${-B0[1] + 6})`); });
+  };
+
+  // ── aldeia no rio: ilustração, com lavoura, pesca e moradias aparecendo na fala ─────────────────────
+  R["aldeia-rio"] = (k) => {
+    k.sky(["#6e9b8f", "#f1d496"], "#65754a", 580);
+    k.svg(k.back, D.sun(1220, 410, 76, "#fff0bc", "#eab16a")
+      + D.hills(600, 135, 1920, "#52765a", 27, 6) + D.hills(670, 105, 1920, "#385b48", 51, 5));
+    k.svg(k.mid, `<path d="M-180,765 Q420,665 780,765 T2090,710 L2090,1200 H-180Z" fill="#397485" ${ink(5)}/>
+      <path d="M-150,925 Q390,825 690,955 T2060,925 L2060,1200 H-150Z" fill="#938752" ${ink(5)}/>`);
+    const rows = k.svg(k.mid, '<g opacity="0">' + [800, 850, 900].map((x) =>
+      `<path d="M${x - 70},955q18-44 110-44" fill="none" stroke="#5a492d" stroke-width="13" stroke-linecap="round"/>
+       <path d="M${x},925q1-35-28-48m28,48q9-32 32-42" fill="none" stroke="#abc661" stroke-width="11" stroke-linecap="round"/>`).join("") + '</g>');
+    const boat = k.svg(k.mid, `<g opacity="0"><path d="M920,819q91,24 178,-3q-40,56-137,35z" fill="#ab6b3c" ${ink(5)}/>
+      <path d="M1030,766l31,65" stroke="#ebc58b" stroke-width="10" stroke-linecap="round"/>
+      <path d="M1035,812q38,47 13,84" fill="none" stroke="#f5ecd2" stroke-width="3"/></g>`);
+    const huts = k.svg(k.mid, '<g opacity="0">' + [[1080, 700, 1], [1240, 670, 0.7]].map(([x, y, s]) =>
+      `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-81,0v-50q0-63 81-101q81,38 81,101v50z" fill="#bf9255" ${ink(5)}/>
+       <path d="M-82,-35q5-68 82-116q77,48 82,116z" fill="#e1b873" ${ink(5)}/>
+       <path d="M-25,0v-47q25-36 50,0v47z" fill="#503b2f"/></g>`).join("") + '</g>');
+    k.svg(k.front, D.tuft(540, 1048, 1.4, "#496748") + D.tuft(1295, 1080, 1.5, "#496748"));
+    k.on("cultivar", (t) => k.pop(rows, t, 0.52, 0.8));
+    k.on("pescar", (t) => k.tl.fromTo(boat, { opacity: 0, x: 90 }, { opacity: 1, x: -110, duration: 2, ease: "power2.out" }, t));
+    k.on("habitar", (t) => k.pop(huts, t, 0.55, 0.82));
   };
 
   // ── estrada do tempo: placas com datas ao longo de uma estrada que vai ao horizonte ─────────────────────

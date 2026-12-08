@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "kind": "receitas-editoriais",
+  "renderer_registration": false,
+  "recipes": [
+    {
+      "id": "acervo-evidencia",
+      "file": "acervo-evidencia.md",
+      "runtime": "familia-editorial",
+      "sources": [
+        "H2",
+        "S1"
+      ],
+      "exemplo_parte2": "motion-acervo"
+    },
+    {
+      "id": "mecanismo-causal",
+      "file": "mecanismo-causal.md",
+      "runtime": "familia-editorial",
+      "sources": [
+        "H3",
+        "L1"
+      ],
+      "exemplo_parte2": "motion-fluxo"
+    },
+    {
+      "id": "comparacao-controlada",
+      "file": "comparacao-controlada.md",
+      "runtime": "familia-editorial",
+      "sources": [
+        "H1",
+        "L1"
+      ],
+      "exemplo_parte2": "motion-comparacao"
+    },
+    {
+      "id": "escala-contexto",
+      "file": "escala-contexto.md",
+      "runtime": "familia-editorial",
+      "sources": [
+        "H3",
+        "S2"
+      ],
+      "exemplo_parte2": "motion-escala"
+    },
+    {
+      "id": "palito-experimento",
+      "file": "palito-experimento.md",
+      "runtime": "familia-editorial",
+      "sources": [
+        "L2",
+        "S3"
+      ],
+      "exemplo_parte2": "motion-experimento"
+    },
+    {
+      "id": "transicao-continua",
+      "file": "transicao-continua.md",
+      "runtime": "familia-editorial",
+      "sources": [
+        "S2",
+        "G1"
+      ],
+      "exemplo_parte2": "motion-transicao"
+    }
+  ],
+  "consulta_recursos": "studio repertorio --receita <id>"
+}

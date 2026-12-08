@@ -7,6 +7,7 @@ services:
       dockerfile: docker/studio/Dockerfile
     image: video-studio/studio:0.1.0
     working_dir: /workspace
+    network_mode: ${STUDIO_NETWORK_MODE:-}  # none para storyboard/render usando apenas mídia local
     shm_size: "1gb"        # Chrome headless precisa de /dev/shm maior que 64 MB
     mem_limit: 9g          # VM do WSL tem 10 GB (.wslconfig); deixa folga
     volumes:

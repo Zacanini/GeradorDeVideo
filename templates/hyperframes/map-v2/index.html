@@ -1,0 +1,1490 @@
+<!doctype html>
+<!--
+  map-v2 (etapa 5, 2026-12-07): mesmo roteiro e dados do map-v1, mas o chão é a Terra inteira (earth.js): abre no
+  globo, mergulha na região e volta ao globo nas viagens longas, sem corte e sem borda vazia. Sem perspectiva (tilt).
+  Texturas: V.map.levels (mundo + região, em níveis). Coordenadas dos dados continuam em px do recorte (V.map.bbox,
+  scale, k) e são convertidas para lon/lat aqui.
+  (base herdada do map-v1:) short vertical (1080x1920) com câmera voando sobre mapa de satélite (formato "map", ADR-042).
+  - assets/map_full.jpg (detalhe) e assets/map_low.jpg (visão geral): mapa base da região, gerado pelo studio
+  - video-data.js: window.__VIDEO__ = {
+      duration, vehicle (ship|plane|army|dot|none), style (legenda), groups (blocos de legenda, ms),
+      map: {w, h, low, kmpx}, outlines: {chave: [caminhos SVG]},
+      scenes: [{ id, start, dur, heading, note, date, look: [[x,y]], span | null, follow, clear,
+                 pins: [{label, kind (city|battle|region|star), xy, lat, lon, side, cue}], route: [[x,y]],
+                 link: [[x,y],[x,y]], link_t: [início, fim], tag, card, card_at, card_cue, card_caption, counter, counter_sub,
+                 outline, fill }] }
+  Coordenadas em pixels do mapa base. Tudo é função do tempo (render(t)), sem estado: qualquer quadro é reprodutível.
+  Câmera: voo com zoom-out no meio, leve rotação contínua, aproximação lenta nas cenas paradas e tremor nos impactos.
+  Sem áudio aqui: o studio mixa narração + efeitos + trilha e junta depois.
+-->
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="vendor/gsap.min.js"></script>
+    <script src="video-data.js"></script>
+    <script src="earth.js"></script>
+    <script src="shared/guide.js"></script>
+    <script src="shared/selo.js"></script>
+    <style>
+      :root { --accent: #ffcf2e; --red: #e8312f; --ink: #ffffff; --sea: #05070f;
+              --cond: "Noto Sans Condensed ExtraBold", "Noto Sans Condensed", "Noto Sans", sans-serif;
+              --condb: "Noto Sans Condensed Black", "Noto Sans Condensed ExtraBold", "Noto Sans", sans-serif;
+              --mono: "DejaVu Sans Mono", "Liberation Mono", monospace; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--sea); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sea); }
+      #shake { position: absolute; inset: 0; }
+      #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+      #ground { position: absolute; inset: 0; transform-style: flat; will-change: transform; }
+      #sky { position: absolute; left: 0; top: 0; width: 100%; height: 46%; pointer-events: none; opacity: 0;
+             background: linear-gradient(#050a18 0%, #0b1733 38%, rgba(11,23,51,0.55) 70%, transparent); }
+      .mphoto { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 50% 100%; will-change: transform; }
+      /* retrato em moldura dourada ornamentada com plaquinha de nome (map-v2) */
+      .mphoto .ph { width: 190px; height: 240px; overflow: hidden; border: 11px solid transparent; border-radius: 8px;
+                    background: linear-gradient(#222, #222) padding-box,
+                                linear-gradient(135deg, #6b4a0e, #f7d774 22%, #a8761c 45%, #fbe08a 68%, #8a6214 85%, #f2cd62) border-box;
+                    box-shadow: 0 0 0 3px #3a2806, 0 0 0 6px rgba(247,215,116,0.55), 0 16px 34px rgba(0,0,0,0.75),
+                                inset 0 0 0 2px rgba(0,0,0,0.6), inset 0 0 18px rgba(0,0,0,0.55); }
+      .mphoto .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .mphoto .lb { margin: 10px auto 0; width: max-content; max-width: 300px; padding: 5px 16px; border-radius: 4px;
+                    background: linear-gradient(#f9e08f, #c9962d); color: #2b1d05; font-family: var(--cond); font-size: 26px;
+                    text-transform: uppercase; letter-spacing: 0.04em; text-align: center;
+                    border: 2px solid #6b4a0e; box-shadow: 0 6px 14px rgba(0,0,0,0.55); }
+      .mphoto .stem { width: 4px; height: 100px; margin: 0 auto; background: #fff; border-radius: 2px; }
+      #earth, #vecs { position: absolute; left: 0; top: 0; }
+      #texs img { display: none; }
+      #vign { position: absolute; inset: 0; pointer-events: none;
+              background: radial-gradient(115% 70% at 50% 48%, transparent 52%, rgba(0,0,0,0.62)),
+                          linear-gradient(rgba(0,0,0,0.45), transparent 20%, transparent 68%, rgba(0,0,0,0.55)); }
+      svg.layer { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+      #routes path { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 22 14; }
+      #routes path.rg { stroke: rgba(255,255,255,0.2); stroke-width: 18; stroke-dasharray: none; }
+      #links path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 13; }
+      .ol { fill: rgba(255,255,255,0.05); stroke: #fff; stroke-width: 5; stroke-linejoin: round; }
+      .olg { fill: none; stroke: rgba(255,255,255,0.28); stroke-width: 18; stroke-linejoin: round; }
+      .fl { fill: rgba(255, 207, 46, 0.30); stroke: var(--accent); stroke-width: 3; }
+      .ring { fill: rgba(5,7,15,0.45); stroke: #fff; stroke-width: 4; }
+      .ring.star { stroke: var(--accent); fill: rgba(255,207,46,0.25); }
+      .ripple { fill: none; stroke: #fff; stroke-width: 3; }
+      .burst { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+
+      .pin { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+      .pin .clip { position: absolute; bottom: 8px; overflow: hidden; }
+      .pin .name { white-space: nowrap; color: var(--ink); font-family: var(--cond); font-size: 50px; line-height: 1.05;
+                   letter-spacing: 0.01em; text-shadow: 0 2px 12px rgba(0,0,0,0.9); }
+      .pin.star .name { color: var(--accent); }
+      .pin .uline { position: absolute; top: -1px; height: 4px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,0.7); }
+      .pin.star .uline { background: var(--accent); }
+      .pin .coord { position: absolute; top: 11px; white-space: nowrap; color: rgba(255,255,255,0.85);
+                    font-family: var(--mono); font-size: 16px; letter-spacing: 0.05em; text-shadow: 0 1px 4px #000; }
+      .pin.r .clip, .pin.r .coord { left: 24px; }
+      .pin.dn .clip { bottom: auto; top: 12px; } .pin.dn .coord { top: 74px; }
+      .pin.l .clip, .pin.l .coord { right: 24px; text-align: right; }
+      .pin.battle .name { color: #fff; }
+      .region { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; color: #fff;
+                font-family: var(--condb); font-size: 50px; text-transform: uppercase;
+                -webkit-text-stroke: 7px rgba(10,14,24,0.85); paint-order: stroke fill;
+                text-shadow: 0 4px 10px rgba(0,0,0,0.6); }
+      .sword { position: absolute; left: 0; top: 0; width: 76px; height: 76px; opacity: 0; }
+      .sword svg { width: 76px; height: 76px; overflow: visible; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.8)); }
+
+      .card { position: absolute; left: 0; top: 0; width: 480px; opacity: 0; }
+      .card .box { position: relative; width: 480px; height: 340px; border: 6px solid #fff; border-radius: 20px; overflow: hidden;
+                   box-shadow: 0 18px 50px rgba(0,0,0,0.75); background: #111; }
+      .card img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 50%; }
+      .card .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+      .card.document, .card.document .box { width: 760px; }
+      /* documento = pergaminho com selo de cera (map-v2) */
+      .card.document .box { height: 480px; border: none; border-radius: 6px; padding: 26px;
+                            background: radial-gradient(120% 90% at 50% 40%, #f6ead0 55%, #e2cc9c 85%, #c9ad74);
+                            box-shadow: 0 0 0 2px #8a6a34, 0 20px 50px rgba(0,0,0,0.8), inset 0 0 40px rgba(120,80,20,0.45); }
+      .card.document .box::after { content: ""; position: absolute; right: 26px; bottom: 22px; width: 74px; height: 74px; border-radius: 50%;
+                                   background: radial-gradient(circle at 38% 35%, #e0504a, #a3201b 60%, #6e100c);
+                                   box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 0 0 6px rgba(0,0,0,0.18); }
+      .card.document img { mix-blend-mode: multiply; }
+      .card.document img { object-fit: contain; }
+      .card .cap { margin-top: 10px; text-align: center; color: #fff; font-family: var(--cond); font-size: 30px;
+                   text-shadow: 0 2px 8px #000; }
+      .stem { position: absolute; width: 4px; background: #fff; opacity: 0; box-shadow: 0 0 8px rgba(0,0,0,0.7); }
+
+      .tag { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; background: var(--accent);
+             color: #111; font-family: var(--cond); font-size: 42px; line-height: 1; padding: 13px 22px 11px;
+             border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,0.55); }
+
+      .vehicle { position: absolute; left: 0; top: 0; width: 80px; height: 80px; opacity: 0; }
+      .vehicle svg { width: 80px; height: 80px; overflow: visible; filter: drop-shadow(0 0 10px rgba(232,49,47,0.75)) drop-shadow(0 3px 5px rgba(0,0,0,0.8)); }
+      .glow { position: absolute; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; opacity: 0;
+              background: radial-gradient(circle, rgba(255,255,255,0.55), rgba(255,255,255,0) 65%); }
+
+      .tok { position: absolute; left: 0; top: 0; opacity: 0; font-family: "Noto Color Emoji"; line-height: 1;
+             filter: drop-shadow(0 3px 3px rgba(0,0,0,0.85)); }
+      #wx { position: absolute; inset: 0; pointer-events: none; }
+      #wxTint { position: absolute; inset: 0; background: rgba(8,12,28,0.42); opacity: 0; }
+      #wxFlash { position: absolute; inset: 0; background: #eef3ff; opacity: 0; }
+      #fog1, #fog2 { position: absolute; width: 1400px; height: 1400px; border-radius: 50%; opacity: 0;
+                     background: radial-gradient(circle, rgba(220,228,240,0.55), rgba(220,228,240,0) 62%); }
+      .module #prog, .module #cap, .module #finale, .module #outro { display: none; }
+      .module .pin .coord { display: none; }
+      #guide { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; opacity: 0; }
+      #gshow { position: absolute; inset: 0; pointer-events: none; }
+      .gprop { font-family: "Noto Color Emoji", var(--condb); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; }
+      .gsym { font-family: var(--condb), "Noto Color Emoji"; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,0.8); }
+      .gshow { position: absolute; left: 0; top: 0; opacity: 0; color: var(--accent);
+               font-family: var(--condb); font-size: 64px; line-height: 1.12; border-radius: 18px;
+               background: rgba(6,14,25,0.92); border: 2px solid rgba(255,207,46,0.35); }
+      #finale { position: absolute; left: 70px; right: 70px; top: 620px; text-align: center; color: #fff;
+                font-family: var(--condb); font-size: 80px; line-height: 1.08; text-transform: uppercase; }
+      #finale .w { display: inline-block; opacity: 0; white-space: pre; -webkit-text-stroke: 9px #000; paint-order: stroke fill;
+                   text-shadow: 0 6px 22px rgba(0,0,0,0.8); }
+      #finale .w.on, #finale .w.hl { color: var(--accent); }
+      #outro { position: relative; margin-top: 26px; text-align: center; opacity: 0; font-size: 50px !important; color: #fff;
+               font-family: var(--condb); font-size: 64px; line-height: 1.1; text-transform: uppercase;
+               text-shadow: 0 5px 20px rgba(0,0,0,0.9); }
+      .heading { position: absolute; left: 60px; right: 60px; top: 220px; text-align: center; color: var(--ink);
+                 font-family: var(--condb); font-size: 104px; line-height: 1.02; text-transform: uppercase; }
+      .heading .w { display: inline-block; opacity: 0; text-shadow: 0 5px 22px rgba(0,0,0,0.85); white-space: pre; }
+      .heading .hl { background: var(--accent); color: #111; padding: 0 16px; border-radius: 14px; text-shadow: none; }
+      .note { position: absolute; left: 120px; right: 120px; top: 1700px; text-align: center; opacity: 0;
+              color: rgba(255,255,255,0.75); font-family: var(--mono); font-size: 19px; line-height: 1.45;
+              text-shadow: 0 1px 4px #000; }
+      .counter { position: absolute; left: 90px; right: 150px; top: 210px; text-align: center; opacity: 0; color: var(--ink); }
+      .counter .big { font-family: var(--condb); font-size: 140px; line-height: 1; text-shadow: 0 6px 26px rgba(0,0,0,0.9); }
+      .counter .bar { height: 10px; width: 0; background: var(--accent); margin: 14px auto 0; border-radius: 5px; }
+      .counter .sub { font-family: var(--mono); font-size: 28px; letter-spacing: 0.12em; margin-top: 14px;
+                      text-transform: uppercase; opacity: 0.92; text-shadow: 0 2px 8px #000; }
+      #date { position: absolute; left: 48px; top: 118px; opacity: 0; display: flex; align-items: center; gap: 14px;
+              padding: 12px 24px 12px 18px; border-radius: 999px; background: rgba(5,7,15,0.72);
+              border: 2px solid rgba(255,255,255,0.25); color: #fff; font-family: var(--cond); font-size: 36px; }
+      #date .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--red); box-shadow: 0 0 12px var(--red); }
+      /* ano grande no topo com régua que desliza (map-v2); some para o selo pequeno quando há título ou número */
+      #year { position: absolute; left: 0; right: 0; top: 96px; height: 190px; opacity: 0; text-align: center; pointer-events: none; }
+      #year .yw { position: relative; height: 128px; overflow: hidden; }
+      #year .y0, #year .y1 { position: absolute; left: 0; right: 0; top: 0; font-family: "DejaVu Serif", "Liberation Serif", serif;
+                             font-weight: 700; font-size: 116px; line-height: 128px; color: #fff; letter-spacing: 0.02em;
+                             text-shadow: 0 4px 0 rgba(0,0,0,0.55), 0 0 26px rgba(0,0,0,0.75); }
+      #year .ruler { position: relative; width: 640px; height: 34px; margin: 4px auto 0;
+                     -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+      #year .tk { position: absolute; left: -80px; right: -80px; top: 0; height: 100%;
+                  background: linear-gradient(#fff, #fff) 0 50% / 100% 3px no-repeat,
+                              repeating-linear-gradient(90deg, rgba(255,255,255,0.95) 0 3px, transparent 3px 40px) 0 0 / 100% 100%,
+                              repeating-linear-gradient(90deg, rgba(255,255,255,0.6) 0 2px, transparent 2px 8px) 0 9px / 100% 16px no-repeat; }
+      #year .nib { position: absolute; left: 50%; top: -6px; width: 6px; height: 46px; margin-left: -3px; border-radius: 3px;
+                   background: var(--accent); box-shadow: 0 0 12px rgba(255,207,46,0.9); }
+      /* marcador de destaque (map-v2): disco com imagem/emoji, pílula de valor, coroa, caixa "?", X, halo */
+      .mk { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+      .mk .light { position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; border-radius: 50%;
+                   background: radial-gradient(circle, rgba(255,246,200,0.95), rgba(255,220,120,0.45) 38%, rgba(255,220,120,0) 68%); }
+      .mk .halo { position: absolute; left: -62px; top: -22px; width: 124px; height: 44px; border-radius: 50%;
+                  border: 6px solid; box-shadow: 0 0 18px currentColor; }
+      .mk .body { position: absolute; left: -64px; top: -158px; width: 128px; height: 158px; transform-origin: 50% 100%; }
+      .mk .disc { position: absolute; left: 0; top: 0; width: 128px; height: 128px; border-radius: 50%; overflow: hidden;
+                  background: #fff; border: 6px solid #fff; box-shadow: 0 10px 24px rgba(0,0,0,0.6), 0 0 0 3px rgba(0,0,0,0.25);
+                  display: flex; align-items: center; justify-content: center; }
+      .mk .disc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .mk .disc.cut { background: transparent; border: none; box-shadow: none; overflow: visible; }
+      .mk .disc.cut img { object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.65)); }
+      .mk .ic { font-family: "Noto Color Emoji", var(--condb); font-size: 70px; line-height: 1; color: #111; }
+      .mk .tip { position: absolute; left: 52px; top: 120px; width: 0; height: 0; border-left: 12px solid transparent;
+                 border-right: 12px solid transparent; border-top: 30px solid #fff; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.5)); }
+      .mk .q { position: absolute; left: 4px; top: 4px; width: 120px; height: 120px; border-radius: 22px;
+               background: linear-gradient(#ffd84d, #e8a314); border: 5px solid #fff; box-shadow: 0 10px 24px rgba(0,0,0,0.6);
+               color: #fff; font-family: var(--condb); font-size: 92px; line-height: 108px; text-align: center;
+               -webkit-text-stroke: 6px #8a5a00; paint-order: stroke fill; }
+      .mk .crown { position: absolute; left: 24px; top: -64px; width: 80px; height: 64px; }
+      .mk .x { position: absolute; left: -6px; top: -6px; width: 140px; height: 140px; }
+      .mk .pill { position: absolute; top: 4px; left: 0; transform: translateX(-50%); white-space: nowrap; padding: 6px 18px 5px;
+                  border-radius: 999px; background: #111; color: #fff; border: 3px solid #fff; font-family: var(--condb);
+                  font-size: 38px; line-height: 1; box-shadow: 0 6px 14px rgba(0,0,0,0.6); }
+      /* pódio fixo no topo (map-v2): 2º, 1º, 3º */
+      #podium { position: absolute; left: 150px; right: 150px; top: 96px; height: 330px; opacity: 0; display: flex;
+                align-items: flex-end; justify-content: center; gap: 14px; pointer-events: none; }
+      #podium .col { width: 240px; display: flex; flex-direction: column; align-items: center; }
+      #podium .who { height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; opacity: 0; }
+      #podium .who .pic { flex-shrink: 0; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; border: 5px solid #fff; background: #fff;
+                          box-shadow: 0 6px 14px rgba(0,0,0,0.6); }
+      #podium .who .pic img { width: 100%; height: 100%; object-fit: cover; }
+      #podium .who .nm { margin-top: 6px; color: #fff; font-family: var(--condb); font-size: 34px; line-height: 1; text-transform: uppercase;
+                         white-space: nowrap; -webkit-text-stroke: 6px #000; paint-order: stroke fill; }
+      #podium .who .vl { color: var(--accent); font-family: var(--condb); font-size: 28px; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
+      #podium .step { width: 100%; border-radius: 10px 10px 0 0; display: flex; justify-content: center; align-items: flex-start;
+                      padding-top: 6px; font-family: var(--condb); font-size: 56px; color: #fff; -webkit-text-stroke: 6px rgba(0,0,0,0.55);
+                      paint-order: stroke fill; box-shadow: 0 10px 24px rgba(0,0,0,0.55), inset 0 -10px 0 rgba(0,0,0,0.18); }
+      #podium .r1 .step { height: 150px; background: linear-gradient(#ffe27a, #d9a11c); }
+      #podium .r2 .step { height: 110px; background: linear-gradient(#eef1f5, #a9b2bd); }
+      #podium .r3 .step { height: 80px; background: linear-gradient(#f0b98a, #b26c34); }
+      /* clones e recorte na rota (map-v2) */
+      .sw { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+      .sw .ring { position: absolute; left: -34px; top: -12px; width: 68px; height: 24px; border-radius: 50%; border: 4px solid; box-shadow: 0 0 10px currentColor; }
+      .sw .fig { position: absolute; left: -36px; top: -66px; width: 72px; height: 72px; display: flex; align-items: flex-end; justify-content: center;
+                 font-family: "Noto Color Emoji"; font-size: 58px; line-height: 1; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.7)); transform-origin: 50% 100%; }
+      .sw .fig img { width: 100%; height: 100%; object-fit: contain; }
+      .sw .fig.round img { border-radius: 50%; border: 4px solid #fff; object-fit: cover; }
+      .tok img { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .tok.round img { border-radius: 50%; border: 5px solid #fff; object-fit: cover; }
+      .tok .ring { position: absolute; left: 10%; bottom: -8%; width: 80%; height: 26%; border-radius: 50%; border: 5px solid; box-shadow: 0 0 12px currentColor; }
+      #prog { position: absolute; left: 0; top: 0; height: 9px; width: 0; background: var(--accent);
+              box-shadow: 0 0 14px rgba(255,207,46,0.8); }
+      #cap { position: absolute; left: 50px; right: 50px; top: 1395px; text-align: center; }
+      .grp { position: absolute; left: 0; right: 0; top: 0; opacity: 0; }
+      .grp .cw { display: inline-block; margin: 0 9px; color: #fff; font-family: var(--condb); font-size: 72px; line-height: 1.1;
+                 text-transform: uppercase; -webkit-text-stroke: 9px #000; paint-order: stroke fill;
+                 text-shadow: 0 6px 18px rgba(0,0,0,0.7); }
+      .grp .cw.on { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+      <div id="mapl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0">
+        <div id="shake">
+          <div id="ground">
+          <div id="texs"></div>
+          <canvas id="earth" width="540" height="960" style="width:1080px;height:1920px"></canvas>
+          <canvas id="vecs" width="1080" height="1920"></canvas>
+          <svg id="mapsvg" class="layer" style="display:none"><g id="mapg"><g id="fills"></g><g id="outl"></g></g></svg>
+          </div>
+          <div id="sky"></div>
+          <svg id="lines" class="layer"><g id="links"></g><g id="routes"></g><g id="fx"></g><g id="rings"></g></svg>
+          <div id="html"></div>
+        </div>
+        <div id="vign"></div>
+      </div>
+      <div id="ovl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="1">
+        <div id="wx"><div id="wxTint"></div><div id="fog1"></div><div id="fog2"></div><svg id="rain" class="layer"></svg><div id="wxFlash"></div></div>
+        <svg id="guide"></svg>
+        <div id="gshow"></div>
+        <div id="top"></div>
+        <div id="cap"></div>
+        <div id="date"><div class="dot"></div><div class="txt"></div></div>
+        <div id="podium"></div>
+        <div id="year"><div class="yw"><div class="y0"></div><div class="y1"></div></div><div class="ruler"><div class="tk"></div><div class="nib"></div></div></div>
+        <div id="finale"></div>
+        <div id="outro"></div>
+        <div id="prog"></div>
+      </div>
+    </div>
+    <script>
+      const V = window.__VIDEO__, D = V.duration, M = V.map, S = V.scenes;
+      // tela: 1080x1920 no formato map; como MÓDULO (cena geo dentro de wide/vertical) vem de V.canvas, sem legenda,
+      // boneco, fechamento nem barra (quem embute cuida disso)
+      const SW = (V.canvas || [1080, 1920])[0], SH = (V.canvas || [1080, 1920])[1], NS = "http://www.w3.org/2000/svg";
+      if (V.module) document.documentElement.classList.add("module");
+      const $ = (id) => document.getElementById(id);
+      const html = $("html"), top_ = $("top");
+      // ── Terra: texturas, conversão px do recorte <-> lon/lat, câmera do globo ──────────────────────────────────
+      const TEX = M.levels.map((L) => { const im = document.createElement("img"); im.id = L.id; im.src = L.src; $("texs").appendChild(im); return im; });
+      const EARTH = makeEarth(M.levels, { scale: 0.5, width: SW, height: SH });
+      // o render só captura o 1º quadro depois das texturas decodificadas e copiadas (senão sai quadro preto)
+      window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["earth"] = Promise.all(TEX.map((im) => im.decode().catch(() => null))).then(() => EARTH.preload());
+      const LL = (p) => [M.bbox[0] + p[0] / (M.k * M.scale), M.bbox[3] - p[1] / M.scale];
+      const PX = (lon, lat) => [(lon - M.bbox[0]) * M.k * M.scale, (M.bbox[3] - lat) * M.scale];
+      const spanOfR = (R) => M.scale * SW * 180 / Math.PI / R;       // span (px do recorte na largura) <-> raio do globo
+      const GLOBE_R = SW * 0.47;                                       // globo inteiro na tela
+      function gcam(c, a) { const ll = LL([c.x, c.y]); return { lon: ll[0], lat: ll[1], R: M.scale * SW * 180 / Math.PI / c.s, roll: -a * 180 / Math.PI }; }
+      const RINGS = {};                                                // contornos (caminhos SVG em px) -> anéis lon/lat
+      for (const key in V.outlines) RINGS[key] = V.outlines[key].map((d) => d.replace(/[MZ]/g, " ").trim().split("L")
+        .map((pt) => pt.trim().split(/[ ,]+/).map(Number)).filter((q) => q.length === 2 && !isNaN(q[0])).map(LL));
+      // fecho: a câmera volta ao globo nos últimos segundos (como abriu)
+      const LABELS = {};
+      for (const key in (V.shapes || {})) {
+        RINGS[key] = V.shapes[key].flatMap((sh) => sh.rings);
+        LABELS[key] = V.shapes[key].map((sh) => ({ t: sh.label, n: sh.name, c: sh.c, rings: sh.rings }));
+      }
+      const INTRO = 2.0, OUTRO = Math.min(2.2, Math.max(0, D * 0.06));
+      function outroCam(t, c) {
+        const u = ease(win(t, D - OUTRO, D));
+        return u <= 0 ? c : { x: c.x, y: c.y, s: Math.exp(lerp(Math.log(c.s), Math.log(MAX_SPAN), u)) };
+      }
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, u) => a + (b - a) * u;
+      const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+      const out3 = (u) => 1 - Math.pow(1 - u, 3);
+      const back = (u) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+      const win = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a), 0, 1);
+      const km = (k) => k / M.kmpx;
+      const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; (parent || html).appendChild(e); return e; };
+      const sel = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+      // ── geometria das rotas ────────────────────────────────────────────────────────────────────────────────
+      function smooth(pts) {
+        if (pts.length < 3) return pts.slice();
+        const out = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+          const n = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 6));
+          for (let j = 0; j < n; j++) {
+            const u = j / n, u2 = u * u, u3 = u2 * u;
+            out.push([0, 1].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2
+                                               + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3)));
+          }
+        }
+        out.push(pts[pts.length - 1]);
+        return out;
+      }
+      function measure(pts) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return L; }
+      function prefix(r, p) {
+        const target = p * r.L[r.L.length - 1], out = [r.pts[0]];
+        let i = 1;
+        while (i < r.pts.length && r.L[i] <= target) { out.push(r.pts[i]); i++; }
+        let head = r.pts[r.pts.length - 1], dir = [1, 0];
+        if (i < r.pts.length) {
+          const a = r.pts[i - 1], b = r.pts[i], u = (target - r.L[i - 1]) / Math.max(1e-6, r.L[i] - r.L[i - 1]);
+          head = [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]; out.push(head); dir = [b[0] - a[0], b[1] - a[1]];
+        } else if (r.pts.length > 1) { const a = r.pts[r.pts.length - 2]; dir = [head[0] - a[0], head[1] - a[1]]; }
+        return { pts: out, head, dir };
+      }
+
+      function pointAt(r, len) {  // ponto e direção a `len` px (do mapa) do início da rota suavizada
+        len = clamp(len, 0, r.L[r.L.length - 1]);
+        let i = 1; while (i < r.L.length - 1 && r.L[i] < len) i++;
+        const a = r.pts[i - 1], b = r.pts[i] || a, u = (len - r.L[i - 1]) / Math.max(1e-6, r.L[i] - r.L[i - 1]);
+        return { p: [lerp(a[0], b[0], u), lerp(a[1], b[1], u)], d: [b[0] - a[0], b[1] - a[1]] };
+      }
+
+      // ── câmera ─────────────────────────────────────────────────────────────────────────────────────────────
+      const TILT = 0.045;                                  // rotação máxima (rad) ~2,6°
+      const TILT_D = 1500, TOY = SH * 0.62;               // perspectiva (usada também pela trava de borda)
+      const SHAKE_PX = 22;                                // tremor máximo (px de tela) que a trava reserva
+      const FOLLOW_SPAN = km(650), MIN_SPAN = SW / (M.max_zoom || 1.6);
+      // ── trava de borda: a câmera NUNCA mostra o que o mapa não cobre ────────────────────────────────────────────
+      // Para um ângulo de perspectiva `th`, projeta de volta ao mapa os pontos da tela (com a rotação máxima ±TILT e a
+      // folga do tremor) e guarda quanto o quadro alcança de cada lado do centro, por unidade de `span`. Como esse
+      // alcance é linear no span, o zoom máximo e a faixa de centros válidos saem direto, sem iterar.
+      const REACH = {};
+      function screenToMap(X, Y, cx, cy, s, a, th) {       // inverso de projAt (sem tremor); null acima do horizonte
+        let X0 = X, Y0 = Y;
+        if (th) {
+          const r = th * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), Yo = Y - TOY, den = TILT_D * cs + Yo * sn;
+          if (den <= 0.15 * TILT_D) return null;
+          const Yp = Yo * TILT_D / den, sc = TILT_D / (TILT_D - Yp * sn);
+          X0 = SW / 2 + (X - SW / 2) / sc; Y0 = TOY + Yp;
+        }
+        const k = SW / s, u = (X0 - SW / 2) / k, v = (Y0 - SH / 2) / k;
+        return [cx + Math.cos(a) * u + Math.sin(a) * v, cy - Math.sin(a) * u + Math.cos(a) * v];
+      }
+      function visibleBox(cx, cy, s, a, th) {              // [x0, y0, x1, y1] do mapa visível no quadro (+ folga do tremor)
+        const y0 = th ? SH * 0.46 * clamp(th / 32, 0, 1) * 0.8 : 0;   // acima disso o céu cobre
+        let b = [1e18, 1e18, -1e18, -1e18];
+        for (let i = 0; i <= 6; i++) for (let j = 0; j <= 8; j++) {
+          const p = screenToMap(-SHAKE_PX + (SW + 2 * SHAKE_PX) * i / 6, y0 + (SH + SHAKE_PX - y0) * j / 8, cx, cy, s, a, th);
+          if (p) b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])];
+        }
+        return b;
+      }
+      function reach(th) {
+        const key = Math.round((th || 0) * 10);
+        if (!REACH[key]) {
+          let l = 0, t = 0, r = 0, b = 0;
+          [-TILT, TILT].forEach((a) => {
+            const v = visibleBox(0, 0, 1, a, th || 0);
+            l = Math.max(l, -v[0]); t = Math.max(t, -v[1]); r = Math.max(r, v[2]); b = Math.max(b, v[3]);
+          });
+          REACH[key] = { l, t, r, b, max: Math.min(M.w / (l + r), M.h / (t + b)) };
+        }
+        return REACH[key];
+      }
+      const MAX_SPAN = spanOfR(GLOBE_R);
+      S.forEach((s) => { s.tilt = 0; });
+      const sceneTilt = (i) => Math.max(S[i].tilt || 0, i ? S[i - 1].tilt || 0 : 0);
+      function bboxOf(pts) { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+      function fit(pts, span) {
+        const b = bboxOf(pts), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+        const verticalPadding = V.module ? 1.9 : 1.6;
+        const need = Math.max((b[2] - b[0]) * 1.5, (b[3] - b[1]) * verticalPadding * SW / SH, km(240));
+        const y = V.module ? cy : cy + need * 0.06;
+        return { x: cx, y, s: span || need };
+      }
+      S.forEach((s, i) => {
+        s.end = s.start + s.dur;
+        if (s.route.length > 1) {
+          const pts = smooth(s.route);
+          // a viagem segue a fala (route_t: começa/termina nas palavras dos lugares); sem fala, ocupa a cena
+          const rt = s.route_t || [s.start + 0.25, s.start + clamp(s.dur * 0.78, 1.0, s.dur - 0.25)];
+          s.r = { pts, L: measure(pts), t0: rt[0], t1: rt[1], scene: i };
+        }
+        if (s.look.length) s.cam = fit(s.look, s.span);
+        else if (s.r && !s.follow) s.cam = fit(s.route, s.span);
+        else if (!s.r && s.pins.length) s.cam = fit(s.pins.map((p) => p.xy), s.span || (s.pins.length === 1 ? FOLLOW_SPAN : null));
+        else if (!s.r && s.link.length) s.cam = fit(s.link, s.span);
+      });
+      // pódio no topo: o enquadramento desce (o assunto fica abaixo dele, sem colidir)
+      { let on = false;
+        S.forEach((s) => { if (s.clear) on = false; if (s.podium && s.podium.length) on = true;
+          s.podOn = on; if (on && s.cam) s.cam = { ...s.cam, y: s.cam.y - 230 * s.cam.s / SW }; }); }
+      function camClamp(c, th) {
+        return { x: c.x, y: c.y, s: Math.min(Math.max(c.s, MIN_SPAN), MAX_SPAN) };   // globo inteiro é o limite
+      }
+      const endCam = [];
+      function own(i, t) {
+        const s = S[i];
+        if (s.cam) { const push = 1 - 0.09 * out3(win(t, s.start, s.end)); return { x: s.cam.x, y: s.cam.y, s: s.cam.s * push }; }
+        if (s.r && s.follow) {
+          const h = prefix(s.r, win(t, s.r.t0, s.r.t1)).head, a = prefix(s.r, win(t + 0.6, s.r.t0, s.r.t1)).head;
+          return { x: lerp(h[0], a[0], 0.5), y: lerp(h[1], a[1], 0.5), s: (s.span || FOLLOW_SPAN) * (1 - 0.05 * win(t, s.start, s.end)) };
+        }
+        return i ? endCam[i - 1] : { x: M.w / 2, y: M.h / 2, s: MAX_SPAN };
+      }
+      function fly(a, b, u) {
+        const la = Math.log(a.s), lb = Math.log(b.s), d = Math.hypot(b.x - a.x, b.y - a.y);
+        const base = Math.exp(lerp(la, lb, u)), mid = Math.exp((la + lb) / 2), peak = d * 1.2;
+        return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), s: base + Math.max(0, peak - mid) * Math.sin(Math.PI * u) };
+      }
+      function camAt(i, t) {
+        const s = S[i], th = sceneTilt(i), cur = camClamp(own(i, t), th);
+        if(s.r)return cur; // estabelece a rota inteira antes de animar os veículos
+        if (!i) {  // abertura: o globo gira e a câmera mergulha até o primeiro enquadramento
+          const u = ease(win(t, 0, INTRO));
+          if (u >= 1) return cur;
+          const g0 = { x: cur.x + PX(LL([cur.x, cur.y])[0] + 55, 0)[0] - PX(LL([cur.x, cur.y])[0], 0)[0], y: PX(0, Math.min(25, LL([cur.x, cur.y])[1] + 18))[1], s: MAX_SPAN };
+          return { x: lerp(g0.x, cur.x, Math.min(1, u * 1.25)), y: lerp(g0.y, cur.y, Math.min(1, u * 1.25)), s: Math.exp(lerp(Math.log(g0.s), Math.log(cur.s), u)) };
+        }
+        const prev = endCam[i - 1], tr = Math.min(1.4, s.dur * 0.45), u = win(t, s.start, s.start + tr);
+        return u >= 1 ? cur : camClamp(fly(prev, cur, ease(u)), th);
+      }
+      S.forEach((s, i) => { endCam[i] = camAt(i, s.end); });
+      // câmera em perspectiva: o chão (mapa) inclina para trás; rótulos, fotos e boneco ficam em pé, projetados
+      function tiltAt(t) {
+        const i = sceneAt(t), cur = S[i].tilt || 0;
+        if (!i) return cur * ease(win(t, 0, 1.6));
+        const s = S[i], prev = S[i - 1].tilt || 0, tr = Math.min(1.4, s.dur * 0.45);
+        return lerp(prev, cur, ease(win(t, s.start, s.start + tr)));
+      }
+      function tiltP(q, th) {
+        if (!th) return [q[0], q[1]];
+        const a = th * Math.PI / 180, Y = q[1] - TOY, sc = TILT_D / (TILT_D - Y * Math.sin(a));
+        return [SW / 2 + (q[0] - SW / 2) * sc, TOY + Y * Math.cos(a) * sc];
+      }
+      function tiltS(q, th) {  // escala de profundidade no ponto (1 = sem inclinação)
+        if (!th) return 1;
+        const a = th * Math.PI / 180;
+        return TILT_D / (TILT_D - (q[1] - TOY) * Math.sin(a));
+      }
+      function projAt(t, p) {  // posição na tela de um ponto do mapa no instante t (sem tremor)
+        const i = sceneAt(t), ll = LL(p), q = EARTH.project(gcam(outroCam(t, camAt(i, t)), angleAt(t, i)), ll[0], ll[1]);
+        return [q[0], q[1]];
+      }
+      function angleAt(t, i) {  // deriva lenta + inclinação no voo, no sentido do movimento
+        let a = TILT * 0.55 * Math.sin(t * 0.21 + 0.6);
+        if (i > 0) {
+          const s = S[i], tr = Math.min(1.4, s.dur * 0.45), u = win(t, s.start, s.start + tr);
+          const dir = Math.sign((s.cam ? s.cam.x : endCam[i].x) - endCam[i - 1].x) || 1;
+          a += TILT * 0.45 * dir * Math.sin(Math.PI * u);
+        }
+        return a;
+      }
+
+      // ── impactos (tremor) ──────────────────────────────────────────────────────────────────────────────────
+      const hits = [];
+      S.forEach((s) => {
+        if (s.counter) hits.push([s.start + 0.15, 14]);
+        s.pins.forEach((p) => { if (p.kind === "battle") hits.push([p.cue, 18]); });
+        if (s.card) hits.push([s.card_cue, 5]);
+      });
+      function shakeAt(t) {
+        let x = 0, y = 0;
+        hits.forEach(([t0, amp], k) => {
+          if (t < t0 || t > t0 + 0.6) return;
+          const d = t - t0, e = amp * Math.exp(-d * 7);
+          x += e * Math.sin(d * 71 + k); y += e * Math.cos(d * 53 + 2 * k);
+        });
+        return [x, y];
+      }
+
+      // ── elementos ──────────────────────────────────────────────────────────────────────────────────────────
+      const ICONS = {
+        ship: '<svg viewBox="-40 -40 80 80"><path d="M-28 8 L28 8 L18 22 L-19 22 Z" fill="#e8312f" stroke="#fff" stroke-width="3"/><path d="M-2 5 L-2 -32 L23 3 Z" fill="#fff"/><path d="M-6 5 L-6 -22 L-24 3 Z" fill="#f2f2f2"/></svg>',
+        troops: '<svg viewBox="0 0 80 80"><path d="M13 67q1-18 16-22l11 7 11-7q15 4 16 22z" fill="#b83936" stroke="#fff" stroke-width="4"/><path d="M27 28v8a13 13 0 0 0 26 0v-8" fill="#eeb979" stroke="#211d24" stroke-width="3"/><path d="M24 30v-7q2-15 16-15t16 15v7z" fill="#213852" stroke="#fff" stroke-width="4"/><path d="M32 57h16M40 53v13" stroke="#fbcd65" stroke-width="4"/></svg>',
+        cavalry: '<svg viewBox="0 0 80 80"><path d="M61 65H21l4-14 8-12-5-16 10-11 7 11 10 2 14 14-5 9-13-2-2 10z" fill="#bf8949" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M29 50l8-15-3-11 6-9" fill="none" stroke="#3c2923" stroke-width="5"/><circle cx="52" cy="33" r="3" fill="#211d24"/></svg>',
+        plane: '<svg viewBox="-40 -40 80 80"><path d="M34 0 L-6 -7 L-16 -32 L-24 -32 L-17 -6 L-31 -5 L-36 -15 L-41 -15 L-38 0 L-41 15 L-36 15 L-31 5 L-17 6 L-24 32 L-16 32 L-6 7 Z" fill="#fff" stroke="#e8312f" stroke-width="2.5"/></svg>',
+        army: '<svg viewBox="-40 -40 80 80"><path d="M-30 -20 L6 -20 L6 -32 L36 0 L6 32 L6 20 L-30 20 L-18 0 Z" fill="#e8312f" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>',
+        dot: '<svg viewBox="-40 -40 80 80"><circle r="14" fill="#e8312f" stroke="#fff" stroke-width="5"/></svg>',
+      };
+      const SWORDS = '<svg viewBox="-40 -40 80 80"><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><g transform="rotate(45)"><rect x="-4" y="-34" width="8" height="46" rx="2" fill="#e8e8e8"/><rect x="-13" y="12" width="26" height="6" rx="2" fill="#e8312f"/><rect x="-3.5" y="18" width="7" height="14" fill="#7a4a1f"/></g><g transform="rotate(-45)"><rect x="-4" y="-34" width="8" height="46" rx="2" fill="#e8e8e8"/><rect x="-13" y="12" width="26" height="6" rx="2" fill="#e8312f"/><rect x="-3.5" y="18" width="7" height="14" fill="#7a4a1f"/></g></g></svg>';
+      const glow = el("div", "glow");
+      const veh = el("div", "vehicle"); veh.innerHTML = ICONS[V.vehicle] || "";
+      const rotates = V.vehicle === "plane" || V.vehicle === "army";
+
+      S.forEach((s) => {
+        (s.photos || []).forEach((ph) => {
+          ph.el = el("div", "mphoto");
+          ph.el.innerHTML = '<div class="ph"><img alt=""/></div>' + (ph.label ? '<div class="lb"></div>' : '') + '<div class="stem"></div>';
+          ph.el.querySelector("img").src = ph.src;
+          if (ph.label) ph.el.querySelector(".lb").textContent = ph.label;
+        });
+        if (s.r) { s.r.glow = sel("path", { class: "rg" }, $("routes")); s.r.path = sel("path", {}, $("routes")); }
+        s.pins.forEach((p) => {
+          if (p.kind === "region") {
+            p.el = el("div", "region"); p.el.textContent = p.label;
+            return;
+          }
+          p.ring = sel("circle", { r: 12, class: "ring" + (p.kind === "star" ? " star" : ""), opacity: 0 }, $("rings"));
+          p.ripple = sel("circle", { r: 12, class: "ripple", opacity: 0 }, $("fx"));
+          if (p.kind === "battle") {
+            p.sw = el("div", "sword"); p.sw.innerHTML = SWORDS;
+            p.burst = sel("g", { opacity: 0 }, $("fx"));
+            for (let k = 0; k < 10; k++) sel("line", { class: "burst", "data-a": (k / 10) * Math.PI * 2 + 0.3 }, p.burst);
+          }
+          p.el = el("div", "pin " + p.kind);
+          p.el.innerHTML = '<div class="clip"><div class="name"></div></div><div class="uline"></div><div class="coord"></div>';
+          p.el.querySelector(".name").textContent = p.label;
+          p.el.querySelector(".coord").textContent = "LAT " + p.lat.toFixed(4) + " · LON " + p.lon.toFixed(4);
+        });
+        if (s.link.length === 2) { s.linkPath = sel("path", {}, $("links")); s.linkDot = sel("circle", { r: 7, fill: "#ffcf2e", opacity: 0 }, $("fx")); }
+        if (s.tag) { s.tagEl = el("div", "tag"); s.tagEl.textContent = s.tag; }
+        if (s.card) {
+          s.stem = el("div", "stem");
+          s.cardEl = el("div", "card");
+          s.cardEl.innerHTML = '<div class="box"><img alt="" /><div class="flash"></div></div>' + (s.card_caption ? '<div class="cap"></div>' : "");
+          s.cardEl.querySelector("img").src = s.card;
+          if (s.card_caption) s.cardEl.querySelector(".cap").textContent = s.card_caption;
+        }
+        if (s.heading) {
+          s.hEl = el("div", "heading", top_);
+          s.hWords = [];
+          s.heading.split(/(\*[^*]+\*)/).forEach((part) => {
+            if (!part) return;
+            const hl = part.startsWith("*");
+            (hl ? [part.slice(1, -1)] : part.split(/(\s+)/)).forEach((w) => {
+              if (!w) return;
+              const sp = document.createElement("span");
+              sp.className = "w" + (hl ? " hl" : ""); sp.textContent = w;
+              s.hEl.appendChild(sp); if (w.trim()) s.hWords.push(sp); else sp.style.opacity = 1;
+            });
+          });
+        }
+        if (s.note) { s.nEl = el("div", "note", top_); s.nEl.textContent = s.note; }
+        if (s.counter) {
+          s.cEl = el("div", "counter", top_); s.cEl.innerHTML = '<div class="big"></div><div class="bar"></div><div class="sub"></div>';
+          s.cEl.querySelector(".sub").textContent = s.counter_sub || "";
+        }
+        ["outline", "fill"].forEach((k) => {
+          if (!s[k]) return;
+          const g = sel("g", { opacity: 0 }, k === "outline" ? $("outl") : $("fills"));
+          (V.outlines[s[k]] || []).forEach((d) => {
+            if (k === "outline") sel("path", { d, class: "olg", "vector-effect": "non-scaling-stroke", pathLength: 1 }, g);
+            sel("path", { d, class: k === "outline" ? "ol" : "fl", "vector-effect": "non-scaling-stroke", pathLength: 1 }, g);
+          });
+          s[k + "G"] = g;
+        });
+      });
+      // ── tokens na ponta da rota (formação), clima e boneco guia ─────────────────────────────────────────────
+      const HALO = { verde: "#3ee07a", vermelho: "#ff4a3d", amarelo: "#ffcf2e", azul: "#4d9bff", laranja: "#ff9a2e", roxo: "#b37dff", branco: "#ffffff" };
+      const TOKENS = { troops: ["💂", 6, "N", 52], elephants: ["🐘", 3, "L", 66], cavalry: ["🐎", 4, "L", 58],
+        ship: ["⛵", 1, "N", 58], fleet: ["⛵", 4, "N", 44], plane: ["✈️", 1, "N", 56], people: ["🚶", 5, "L", 42],
+        caravan: ["🐪", 3, "L", 48], car: ["🚗", 1, "L", 54], train: ["🚂", 1, "L", 56], rocket: ["🚀", 1, "N", 56],
+        storm: ["⛈️", 1, "N", 84], fire: ["🔥", 3, "N", 50], knights: ["🏇", 4, "L", 46], archers: ["🏹", 4, "N", 40] };
+      S.forEach((s) => {
+        if (!s.r || !(s.token || s.token_media)) return;
+        if (s.token_media) {   // map-v2: recorte (ou figurinha redonda) andando na rota, virado para onde vai
+          const n = s.token_count || 1, size = n > 3 ? 96 : 124, m = s.token_media;
+          s.tok = { face: "R", size, els: [] };
+          for (let k = 0; k < n; k++) {
+            const e = el("div", "tok" + (m.cutout ? "" : " round"));
+            e.style.width = e.style.height = size + "px";
+            e.innerHTML = (s.token_halo ? '<div class="ring" style="color:' + HALO[s.token_halo] + ';border-color:' + HALO[s.token_halo] + '"></div>' : "") + '<img alt="" src="' + m.src + '"/>';
+            s.tok.els.push(e);
+          }
+          return;
+        }
+        if (s.token === "guide") { s.runner = sel("svg", { style: "position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible;opacity:0" }, html); return; }
+        const d = TOKENS[s.token] || [s.token, 1, "N", 52];
+        const n = s.token_count || d[1];
+        const icon = ICONS[s.token === "fleet" ? "ship" : s.token];
+        const baseSize = { ship: 118, fleet: 90, troops: 92, cavalry: 98 }[s.token] || d[3];
+        const size = n > 3 ? baseSize * 0.85 : baseSize;
+        s.tok = { face: d[2], size, els: [] };
+        for (let m = 0; m < n; m++) {
+          const e = el("div", "tok");
+          if (icon) { e.innerHTML = icon; e.style.width = size + "px"; }
+          else e.textContent = d[0];
+          e.style.fontSize = size + "px";
+          s.tok.els.push(e);
+        }
+      });
+      function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+      const RAIN = [], SNOW = [];
+      for (let n = 0; n < 140; n++) RAIN.push(sel("line", { stroke: "rgba(200,215,255,0.55)", "stroke-width": 2.5, "stroke-linecap": "round" }, $("rain")));
+      for (let n = 0; n < 160; n++) SNOW.push(sel("circle", { fill: "rgba(255,255,255,0.85)", r: 2.5 + 4 * hash(n + 9) }, $("rain")));
+      const W = V.words || [];
+      const TV = W.length ? W[W.length - 1][1] : D - 1;   // fim da última palavra = início do final
+      if (V.outro) $("outro").textContent = V.outro;
+      // fechamento: a última frase vai para o centro enquanto é falada (sem tempo extra no vídeo)
+      const FW = (V.finale || []).map((w) => {
+        const sp = document.createElement("span"); sp.className = "w" + (w.hl ? " hl" : ""); sp.textContent = w.text;
+        $("finale").appendChild(sp); $("finale").appendChild(document.createTextNode(" "));
+        return { ...w, sp };
+      });
+      const F0 = FW.length ? FW[0].s - 0.2 : Infinity;
+      $("finale").appendChild($("outro"));   // chamada final logo abaixo da frase
+
+      let lastNum = 0;
+      S.forEach((s) => { const m = /^(\d+)(.*)$/.exec(s.counter || ""); if (m) { s.cFrom = lastNum; s.cTo = +m[1]; s.cRest = m[2]; lastNum = s.cTo; } });
+      // selo de data: vale do início da cena que o define até a próxima que mudar
+      const dates = []; S.forEach((s) => { if (s.date) dates.push([s.start, s.date]); });
+      // legendas
+      const G = (V.groups || []).map((g, k, all) => {
+        const e = el("div", "grp", $("cap"));
+        const ws = g.words.map((w) => { const sp = document.createElement("span"); sp.className = "cw"; sp.textContent = w.text.trim(); e.appendChild(sp); return sp; });
+        const nxt = all[k + 1];
+        return { e, ws, g, t0: g.start_ms / 1000, t1: nxt ? Math.min(nxt.start_ms / 1000, g.end_ms / 1000 + 0.6) : D };
+      });
+
+      // ── marcadores no fim das rotas (tropas/veículo param antes) ─────────────────────────────────────────
+      const marks = []; S.forEach((s) => s.pins.forEach((p) => { if (p.kind !== "region") marks.push(p.xy); }));
+      S.forEach((s) => { if (s.r) { const e = s.route[s.route.length - 1]; s.r.marked = marks.some((m) => Math.hypot(m[0] - e[0], m[1] - e[1]) < 1); } });
+      // rótulo do destino fica do lado oposto ao da chegada (a tropa para antes, do lado de onde veio)
+      S.forEach((s) => { if (!s.r) return; const e = s.route[s.route.length - 1], pv = s.r.pts[Math.max(0, s.r.pts.length - 8)];
+        S.forEach((ss) => ss.pins.forEach((p) => { if (Math.hypot(p.xy[0] - e[0], p.xy[1] - e[1]) < 1) { p.arrive = Math.sign(e[0] - pv[0]) || 1; p.arriveY = Math.sign(e[1] - pv[1]); } })); });
+
+      // ── diretor do boneco: cada coisa que acontece no mapa vira uma ação dele ─────────────────────────────
+      let guide = null;
+      if (V.guide) {
+        const HOME = { x: 165, y: 1700, s: 2.6 }, beats = []; // v2: Palito maior, protagonista no canto do mapa
+        const pinAt = (p) => () => projAt(Math.min(clock.t, D), p.xy);
+        const B = (t, act, extra) => beats.push({ t: Math.max(0, t), act, hold: 1.3, ...extra });
+        B(0.35, "wave", { hold: 1.1 });
+        if (S[0].heading && S[0].heading.includes("?")) B(1.5, "think", { hold: 1.5 });
+        S.forEach((s, i) => {
+          if (i && !s.counter) B(s.start + 0.05, "explain", { hold: 0 });
+          if (s.r) B(s.r.t0, "point", { target: () => { const pr = prefix(s.r, ease(win(clock.t, s.r.t0, s.r.t1))); return projAt(clock.t, pr.head); }, hold: Math.max(0.8, s.r.t1 - s.r.t0) });
+          s.pins.forEach((p) => {
+            if (p.kind === "region") return;
+            if (p.kind === "battle") { B(p.cue, "surprise", { hold: 0.8 }); B(p.cue + 0.8, "point", { target: pinAt(p), hold: 0.9 }); }
+            else B(p.cue - 0.05, "point", { target: pinAt(p), hold: 1.3 });
+          });
+          if (s.card) B(s.card_cue + 0.1, "point", { target: () => { const e = s.cardEl.getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; }, hold: 1.4 });
+          if (s.counter) B(s.start + 0.8, "point", { hold: 1.2 });
+          if (s.weather === "snow" || s.weather === "storm") B(s.start + 0.45, "surprise", { hold: 0.7 });
+          (s.beats || []).forEach((b) => B(b.t, b.act, { hold: b.hold, prop: b.prop || undefined, show: b.show || undefined, to: b.to, sound: b.sound || undefined,
+                                                         until: b.show ? Math.min(s.end, b.t + 2.6) : undefined }));
+          if (s.guide_action) {
+            const at = s.guide_cue != null ? s.guide_cue : s.start + 0.3;
+            B(at, s.guide_action, { show: s.guide_show || undefined, to: [540, 640], until: Math.min(s.end, at + 2.6), hold: 1.6 });
+          }
+        });
+        if (FW.length) {
+          B(F0, "present", { place: { x: 540, y: 1550, s: 2.3 }, hold: Math.max(0.6, FW[FW.length - 1].s - F0 - 0.4) });
+          B(FW[FW.length - 1].s - 0.1, "cheer", { hold: 0 });
+        } else B(TV - 0.6, "wave", { hold: 0 });
+        guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("gshow"), rest: "talk",
+          showBox: { x: 510, y: 520, w: 840, h: 180, font: 64 }, ...Guide.speech(V) });
+        window.__guideSounds = () => guide.sounds(D);
+        $("cap").style.left = "300px"; $("cap").style.right = "30px";
+      }
+      // o boneco que anda no mapa é o próprio apresentador (persona, boca e clima da fala)
+      S.forEach((s) => { if (s.runner) s.runnerG = Guide(s.runner, { home: { x: 0, y: 0, s: 0.9 }, beats: [], showLayer: $("gshow"), ...(V.guide ? Guide.speech(V) : {}) }); });
+      let runnerOn = false;
+
+      // ── map-v2: marcadores, pódio, clones (recortes) ─────────────────────────────────────────────────────────
+      const CROWN = '<svg viewBox="0 0 80 64"><path d="M6 56 L2 14 L22 30 L40 4 L58 30 L78 14 L74 56 Z" fill="#ffcf2e" stroke="#8a5a00" stroke-width="4" stroke-linejoin="round"/><rect x="6" y="50" width="68" height="10" rx="3" fill="#e8a314" stroke="#8a5a00" stroke-width="3"/><circle cx="40" cy="30" r="6" fill="#e8312f"/></svg>';
+      const XMARK = '<svg viewBox="0 0 140 140"><g stroke-linecap="round"><path d="M22 22 L118 118 M118 22 L22 118" stroke="#fff" stroke-width="30"/><path class="xl" d="M22 22 L118 118 M118 22 L22 118" stroke="#e8312f" stroke-width="18" pathLength="2"/></g></svg>';
+      const pic = (m, cls) => m.src ? '<img alt="" src="' + m.src + '"/>' : '<span class="' + cls + '">' + (m.icon || m.emoji || "") + "</span>";
+      S.forEach((s, i) => {
+        (s.markers || []).forEach((m) => {
+          const settle = i ? s.start + Math.min(1.4, s.dur * 0.45) * 0.85 : 0;   // não entra com a câmera em voo
+          if (m.t < settle) m.t = settle;   // a revelação continua na palavra dela
+          if (m.reveal_t != null && m.reveal_t < m.t + 0.6) m.reveal_t = m.t + 0.6;
+          m.el = el("div", "mk");
+          m.el.innerHTML = (m.halo ? '<div class="halo" style="color:' + HALO[m.halo] + ';border-color:' + HALO[m.halo] + '"></div>' : "") +
+            '<div class="light"></div><div class="body"><div class="tip"></div><div class="disc' + (m.cutout ? " cut" : "") + '">' + pic(m, "ic") + "</div>" +
+            (m.mystery ? '<div class="q">?</div>' : "") + (m.crown ? '<div class="crown">' + CROWN + "</div>" : "") +
+            (m.cross_t != null ? '<div class="x">' + XMARK + "</div>" : "") + "</div>" + (m.value ? '<div class="pill"></div>' : "");
+          if (m.value) m.el.querySelector(".pill").textContent = m.value;
+          if (m.cutout) m.el.querySelector(".tip").style.display = "none";
+        });
+        if (s.swarm) {
+          const w = s.swarm;
+          w.els = [];
+          for (let k = 0; k < w.n; k++) {
+            const e = el("div", "sw");
+            e.innerHTML = (w.halo ? '<div class="ring" style="color:' + HALO[w.halo] + ';border-color:' + HALO[w.halo] + '"></div>' : "") +
+              '<div class="fig' + (w.src && !w.cutout ? " round" : "") + '">' + pic(w, "") + "</div>";
+            // posição fixa por clone: espiral de Fermat (preenche o disco sem amontoar) com um pouco de acaso
+            const r = w.km * Math.sqrt((k + 0.5) / w.n) * (0.85 + 0.3 * hash(k + 40)), th = k * 2.39996 + 0.4 * hash(k + 70);
+            w.els.push({ e, ll: dest(w.lon, w.lat, r, th) });
+          }
+        }
+      });
+      // pódio: acumula os degraus das cenas até um `clear`
+      const PODIUM = [];
+      { let cur = null;
+        S.forEach((s) => {
+          if (s.clear && cur) { cur.to = s.start; cur = null; }
+          if (!(s.podium && s.podium.length)) return;
+          if (!cur) { cur = { from: s.start, to: D, slots: {} }; PODIUM.push(cur); }
+          s.podium.forEach((e) => { cur.slots[e.rank] = e; });
+        });
+      }
+      const podEl = $("podium");
+      PODIUM.forEach((p) => {
+        p.cols = {};
+        [2, 1, 3].forEach((r) => {
+          const c = document.createElement("div"); c.className = "col r" + r;
+          const e = p.slots[r];
+          c.innerHTML = '<div class="who">' + (e && e.src ? '<div class="pic"><img alt="" src="' + e.src + '"/></div>' : "") +
+            '<div class="nm"></div><div class="vl"></div></div><div class="step">' + r + "º</div>";
+          if (e) { c.querySelector(".nm").textContent = e.label; c.querySelector(".vl").textContent = e.value || ""; }
+          p.cols[r] = c;
+        });
+      });
+      // tudo que tem imagem decodificada antes do 1º quadro
+      window.__hf.buildReady["midia-v2"] = new Promise((ok) => setTimeout(ok, 0)).then(() =>
+        Promise.all([...Object.values(FLAGS).map((F) => F.img), ...document.querySelectorAll("#html img, #podium img")]
+          .map((im) => (im.decode ? im.decode().catch(() => null) : null))));
+      // ── render(t) ──────────────────────────────────────────────────────────────────────────────────────────
+      function sceneAt(t) { let i = 0; while (i < S.length - 1 && t >= S[i + 1].start) i++; return i; }
+      const ECTX = $("earth").getContext("2d"), VCTX = $("vecs").getContext("2d");
+      const FILL = { "": [255, 190, 40], amarelo: [255, 190, 40], verde: [46, 190, 90], vermelho: [226, 58, 52],
+                     azul: [60, 120, 230], laranja: [245, 130, 30], roxo: [140, 80, 200], branco: [240, 240, 240] };
+      const PATS = {};
+      function stripes(rgb) {
+        const key = rgb.join(",");
+        if (!PATS[key]) {
+          const c = document.createElement("canvas"); c.width = c.height = 28;
+          const x = c.getContext("2d");
+          x.fillStyle = "rgba(20,14,6,0.55)"; x.fillRect(0, 0, 28, 28);
+          x.strokeStyle = "rgb(" + key + ")"; x.lineWidth = 9;
+          for (let o = -28; o <= 56; o += 14) { x.beginPath(); x.moveTo(o, 0); x.lineTo(o - 28, 28); x.stroke(); }
+          PATS[key] = VCTX.createPattern(c, "repeat");
+        }
+        return PATS[key];
+      }
+      function screenBox(G, rings) {
+        let b = [1e9, 1e9, -1e9, -1e9];
+        rings.forEach((r) => r.forEach(([lo, la]) => { const q = EARTH.project(G, lo, la); if (q[2]) b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])]; }));
+        return b;
+      }
+      const shade = (rgb, f) => "rgb(" + rgb.map((v) => Math.round(clamp(v * f, 0, 255))).join(",") + ")";
+      // bandeiras (fill_flag): imagem + cor média (lateral da peça)
+      const FLAGS = {};
+      for (const n in (V.flags || {})) { const im = document.createElement("img"); im.src = V.flags[n]; $("texs").appendChild(im); FLAGS[n] = { img: im, rgb: null }; }
+      function flagOf(name) {
+        const F = FLAGS[name];
+        if (!F || !F.img.naturalWidth) return null;
+        if (!F.rgb) {
+          try {
+            const c = document.createElement("canvas"); c.width = c.height = 8;
+            const x = c.getContext("2d"); x.drawImage(F.img, 0, 0, 8, 8);
+            const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0;
+            for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; }
+            F.rgb = [r, g, b].map((v) => Math.round(v / (d.length / 4)));
+          } catch (e) { F.rgb = [120, 120, 120]; }
+        }
+        return F;
+      }
+      // Peça de território: sombra no chão, lateral (espessura), brilho na borda, topo (cor com luz de cima, listras ou
+      // bandeira desbotada deixando o relevo aparecer), realce interno e contorno branco.
+      const GREY = [62, 68, 78];
+      const mix = (a, b, u) => a.map((v, k) => v + (b[k] - v) * u);
+      function piece(P2, b, rgb0, o) {
+        // apagado (fora do foco): a cor/bandeira some aos poucos e vira peça cinza translúcida, o relevo aparece
+        const rgb = mix(rgb0, GREY, 0.85 * o.dim), wall = mix(o.flag ? o.flag.rgb : rgb0, GREY, 0.85 * o.dim);
+        VCTX.save(); VCTX.globalAlpha = o.al * (1 - 0.45 * o.dim); VCTX.lineJoin = "round";
+        if (o.clip) VCTX.clip(o.clip);
+        VCTX.save(); VCTX.translate(6, o.lift + 10); VCTX.fillStyle = "rgba(0,0,0,0.4)"; VCTX.fill(P2, "evenodd"); VCTX.restore();
+        for (let k = 0; k < o.lift; k += 2) {      // lateral: a mesma forma empilhada, mais escura embaixo
+          VCTX.save(); VCTX.translate(0, o.lift - k); VCTX.fillStyle = shade(wall, 0.38 + 0.2 * k / Math.max(1, o.lift)); VCTX.fill(P2, "evenodd"); VCTX.restore();
+        }
+        VCTX.lineWidth = 14; VCTX.strokeStyle = "rgba(" + wall.join(",") + ",0.45)"; VCTX.stroke(P2);   // brilho de borda
+        if (o.flag) {
+          VCTX.save(); VCTX.globalCompositeOperation = "destination-out"; VCTX.fill(P2, "evenodd"); VCTX.restore();  // relevo aparece
+          VCTX.save(); VCTX.clip(P2, "evenodd");
+          const im = o.flag.img, iw = im.naturalWidth, ih = im.naturalHeight, bw = b[2] - b[0], bh = b[3] - b[1];
+          const sc = Math.max(bw / iw, bh / ih) * 1.04;
+          VCTX.globalAlpha = o.al * 0.72 * (1 - o.dim);
+          if (o.dim < 1) VCTX.drawImage(im, (b[0] + b[2]) / 2 - iw * sc / 2, (b[1] + b[3]) / 2 - ih * sc / 2, iw * sc, ih * sc);
+          const gl = VCTX.createLinearGradient(0, b[1], 0, b[3]);
+          gl.addColorStop(0, "rgba(255,255,255,0.24)"); gl.addColorStop(1, "rgba(255,255,255,0.04)");
+          VCTX.globalAlpha = o.al; VCTX.fillStyle = gl; VCTX.fillRect(b[0], b[1], bw, bh);
+          if (o.dim > 0) { VCTX.globalAlpha = o.al * 0.5 * o.dim; VCTX.fillStyle = shade(GREY, 1); VCTX.fillRect(b[0], b[1], bw, bh); }
+          VCTX.restore();
+        } else {
+          const gr = VCTX.createLinearGradient(0, b[1], 0, b[3]);
+          gr.addColorStop(0, shade(rgb, 1.16)); gr.addColorStop(1, shade(rgb, 0.9));
+          VCTX.globalAlpha = o.al * 0.93;
+          VCTX.fillStyle = o.striped ? stripes(rgb) : gr; VCTX.fill(P2, "evenodd");
+          VCTX.globalAlpha = o.al;
+        }
+        VCTX.save(); VCTX.clip(P2, "evenodd"); VCTX.lineWidth = 12; VCTX.strokeStyle = "rgba(255,255,255,0.22)"; VCTX.stroke(P2); VCTX.restore();
+        VCTX.lineWidth = o.focus ? 5 : 3 - 1.5 * o.dim; VCTX.strokeStyle = "rgba(255,255,255,0.96)"; VCTX.stroke(P2);
+        VCTX.restore();
+      }
+      // estado de cada território na cena: entrada (junto ou em cascata), foco/apagado
+      function shapeState(t, s, sh, kin) {
+        const t0 = kin ? s.start - 5 : s.shape_t && s.shape_t[sh.n] != null ? s.shape_t[sh.n] : s.start + 0.2;
+        const relo = s.fill_anim === "relogio";
+        const u = win(t, t0, t0 + (relo ? 1.1 : 0.6));
+        const fu = s.focus && s.focus.length ? ease(win(t, s.focus_t, s.focus_t + 0.45)) : 0;
+        const inF = s.focus && s.focus.includes(sh.n);
+        const dim = !(s.focus && s.focus.length) ? 0 : s.focus_carry ? (inF ? 1 - fu : 1) : (inF ? 0 : fu);
+        return { t0, u, relo, focus: inF && fu > 0, dim, fu: inF ? fu : 0 };
+      }
+      const DEP = 24;
+      function territory(t, s, key, G, al) {
+        const rgb = FILL[s.fill_color || ""];
+        const list = LABELS[key] || [{ t: "", n: "", rings: RINGS[key] }];
+        const kin = s[key === s.fill ? "fill_keep_in" : "states_keep_in"];
+        const st = list.map((sh) => ({ sh, ...shapeState(t, s, sh, kin) })).filter((x) => x.u > 0);
+        st.sort((a, b) => (a.focus - b.focus) || (a.t0 - b.t0));   // em foco por cima
+        st.forEach((x) => {
+          const P2 = EARTH.path2d(G, x.sh.rings), b = screenBox(G, x.sh.rings);
+          const lift = (x.relo ? DEP : DEP * clamp(back(x.u), 0, 1.25)) * (1 + 0.6 * x.fu) * (1 - 0.45 * x.dim);
+          let clip = null;
+          if (x.relo && x.u < 1) {
+            const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, rr = Math.hypot(b[2] - b[0], b[3] - b[1]) + DEP * 2;
+            clip = new Path2D(); clip.moveTo(cx, cy); clip.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * ease(x.u)); clip.closePath();
+          }
+          const fl = s.fill_flag && !s.flag_off ? flagOf(x.sh.n) : null;
+          piece(P2, b, s.shape_color && s.shape_color[x.sh.n] ? FILL[s.shape_color[x.sh.n]] : rgb, { al: al * (x.relo ? 1 : win(t, x.t0, x.t0 + 0.12)), lift, clip, flag: fl,
+                              striped: s.fill_style === "listrado", dim: x.dim, focus: x.focus });
+        });
+      }
+      // nome dentro do território (estado/país), do tamanho da forma; desvia de fotos, alfinetes e cartões
+      function names(t, s, key, G, al, avoid) {
+        if (!LABELS[key] || s.fill_labels === false) return;
+        if (key.startsWith("countries:") && s.pins.some((p) => p.kind === "region")) return;   // já tem rótulo de região
+        const said = new Set(s.pins.map((p) => (p.label || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase()));
+        const font = getComputedStyle(document.body).getPropertyValue("--condb");
+        LABELS[key].forEach((L) => {
+          const x = shapeState(t, s, L, s[key === s.fill ? "fill_keep_in" : "states_keep_in"]);
+          if (x.dim > 0.5) return;                                                       // apagado: sem nome
+          const a = al * win(t, x.t0 + 0.35, x.t0 + 0.7);
+          if (a <= 0) return;
+          if (said.has(L.t.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase())) return;   // o alfinete já diz o nome
+          const q = EARTH.project(G, L.c[0], L.c[1]);
+          if (!q[2] || q[0] < 40 || q[0] > SW - 40 || q[1] < 260 || q[1] > SH - 300) return;
+          const bb = screenBox(G, L.rings), w = bb[2] - bb[0];
+          if (w < (LABELS[key].length > 8 ? 150 : 90)) return;   // muitos territórios: só os grandes levam nome
+          const fs = clamp(w / Math.max(5, L.t.length) * 1.1, 24, 58) * (1 + 0.15 * x.fu);
+          const txt = L.t.toUpperCase();
+          VCTX.save(); VCTX.font = "900 " + fs + "px " + font;
+          const tw = VCTX.measureText(txt).width;
+          const lift = -6 - DEP * 0.5 * x.fu;
+          const hit = (y) => avoid.some((r) => q[0] + tw / 2 > r.left && q[0] - tw / 2 < r.right && y + fs * 0.6 > r.top && y - fs * 0.6 < r.bottom);
+          let y = q[1] + lift;
+          if (hit(y)) { const alt = [y + fs * 1.4, y - fs * 1.4, y + fs * 2.6].find((yy) => !hit(yy) && yy > bb[1] && yy < bb[3]); if (alt === undefined) { VCTX.restore(); return; } y = alt; }
+          VCTX.globalAlpha = a; VCTX.textAlign = "center"; VCTX.textBaseline = "middle"; VCTX.lineJoin = "round";
+          VCTX.lineWidth = fs * 0.2; VCTX.strokeStyle = "rgba(10,14,24,0.85)"; VCTX.strokeText(txt, q[0], y);
+          VCTX.fillStyle = "#fff"; VCTX.fillText(txt, q[0], y);
+          VCTX.restore();
+        });
+      }
+      // setas: grossas e curvas (ação) ou leque de rotas finas tracejadas; crescem da origem ao destino
+      function arrowsAt(t, s, G) {
+        const rgb = FILL[s.arrow_color || "azul"], dashed = s.arrow_style === "tracejado";
+        s.arrows.forEach((ab, n) => {
+          const t0 = s.arrow_t + n * (dashed ? 0.14 : 0.3), u = ease(win(t, t0, t0 + (dashed ? 1.0 : 0.8)));
+          const al = win(t, t0, t0 + 0.1) * (1 - win(t, s.end - 0.3, s.end));
+          if (u <= 0 || al <= 0) return;
+          const A = P0g(G, ab[0]), B = P0g(G, ab[1]), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1;
+          const bend = dashed ? 0.18 * (n % 2 ? -1 : 1) : 0.22;
+          const C = [(A[0] + B[0]) / 2 - dy * bend, (A[1] + B[1]) / 2 + dx * bend];
+          const bz = (v) => [(1 - v) * (1 - v) * A[0] + 2 * (1 - v) * v * C[0] + v * v * B[0], (1 - v) * (1 - v) * A[1] + 2 * (1 - v) * v * C[1] + v * v * B[1]];
+          const pts = []; for (let k = 0; k <= 48; k++) pts.push(bz(u * k / 48));
+          const tip = pts[pts.length - 1], pre = bz(Math.max(0, u - 0.03)), ang = Math.atan2(tip[1] - pre[1], tip[0] - pre[0]);
+          if (dashed) {
+            VCTX.save(); VCTX.globalAlpha = al; VCTX.lineCap = "round"; VCTX.lineJoin = "round";
+            const line = () => { VCTX.beginPath(); pts.forEach((q, k) => k ? VCTX.lineTo(q[0], q[1]) : VCTX.moveTo(q[0], q[1])); };
+            line(); VCTX.setLineDash([]); VCTX.lineWidth = 11; VCTX.strokeStyle = "rgba(0,0,0,0.35)"; VCTX.stroke();
+            line(); VCTX.setLineDash([18, 12]); VCTX.lineDashOffset = -t * 40; VCTX.lineWidth = 6; VCTX.strokeStyle = "rgb(" + rgb.join(",") + ")"; VCTX.stroke();
+            VCTX.setLineDash([]);
+            const hd = 26, hw = 15;
+            VCTX.beginPath(); VCTX.moveTo(tip[0] + Math.cos(ang) * 6, tip[1] + Math.sin(ang) * 6);
+            VCTX.lineTo(tip[0] - Math.cos(ang) * hd - Math.sin(ang) * hw, tip[1] - Math.sin(ang) * hd + Math.cos(ang) * hw);
+            VCTX.lineTo(tip[0] - Math.cos(ang) * hd + Math.sin(ang) * hw, tip[1] - Math.sin(ang) * hd - Math.cos(ang) * hw); VCTX.closePath();
+            VCTX.fillStyle = "rgb(" + rgb.join(",") + ")"; VCTX.fill(); VCTX.lineWidth = 3; VCTX.strokeStyle = "#fff"; VCTX.stroke();
+            VCTX.beginPath(); VCTX.arc(A[0], A[1], 9, 0, Math.PI * 2); VCTX.fillStyle = "#fff"; VCTX.fill();
+            VCTX.restore();
+            return;
+          }
+          // corpo afinando da cauda até a ponta + ponta larga (seta de mapa, não "salsicha"): proporcional ao tamanho
+          const w = clamp(L * 0.1, 16, 30), head = Math.max(w * 2.2, Math.min(90, L * 0.32)), hw = w * 1.5;
+          const base = [tip[0] - Math.cos(ang) * head, tip[1] - Math.sin(ang) * head];
+          const body = pts.filter((q) => Math.hypot(q[0] - tip[0], q[1] - tip[1]) > head * 0.92);
+          body.push(base);
+          const left = [], right = [];
+          body.forEach((q, k) => {
+            const a = body[Math.max(0, k - 1)], b = body[Math.min(body.length - 1, k + 1)], ta = Math.atan2(b[1] - a[1], b[0] - a[0]);
+            const half = (w / 2) * (0.35 + 0.65 * k / Math.max(1, body.length - 1));
+            left.push([q[0] - Math.sin(ta) * half, q[1] + Math.cos(ta) * half]); right.push([q[0] + Math.sin(ta) * half, q[1] - Math.cos(ta) * half]);
+          });
+          const shape = () => {
+            VCTX.beginPath();
+            left.forEach((q, k) => k ? VCTX.lineTo(q[0], q[1]) : VCTX.moveTo(q[0], q[1]));
+            VCTX.lineTo(base[0] - Math.sin(ang) * hw, base[1] + Math.cos(ang) * hw);
+            VCTX.lineTo(tip[0], tip[1]);
+            VCTX.lineTo(base[0] + Math.sin(ang) * hw, base[1] - Math.cos(ang) * hw);
+            for (let k = right.length - 1; k >= 0; k--) VCTX.lineTo(right[k][0], right[k][1]);
+            VCTX.closePath();
+          };
+          VCTX.save(); VCTX.globalAlpha = al; VCTX.lineJoin = "miter";
+          VCTX.save(); VCTX.translate(3, 7); shape(); VCTX.fillStyle = "rgba(0,0,0,0.38)"; VCTX.fill(); VCTX.restore();
+          shape(); VCTX.fillStyle = "rgb(" + rgb.join(",") + ")"; VCTX.fill();
+          VCTX.lineWidth = 3.5; VCTX.strokeStyle = "rgba(255,255,255,0.95)"; VCTX.stroke();
+          VCTX.restore();
+        });
+      }
+      // ponto a `km` de (lon, lat) no rumo `brg` (rad, 0 = norte), na esfera
+      function dest(lon, lat, km, brg) {
+        const d = km / 6371, p1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+        const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(brg));
+        const l2 = l1 + Math.atan2(Math.sin(brg) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+        return [l2 * 180 / Math.PI, p2 * 180 / Math.PI];
+      }
+      function bearing(a, b) {
+        const p1 = a[1] * Math.PI / 180, p2 = b[1] * Math.PI / 180, dl = (b[0] - a[0]) * Math.PI / 180;
+        return Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl));
+      }
+      // mancha que se espalha (borda orgânica, cresce mais para `toward`) + seta curta de velocidade com texto
+      function spreadAt(t, s, G) {
+        const sp = s.spread, u = out3(win(t, sp.t, sp.t + sp.grow));
+        const al = win(t, sp.t, sp.t + 0.2) * (1 - win(t, s.end - 0.3, s.end));
+        if (u <= 0 || al <= 0) return null;
+        const rgb = FILL[sp.color] || FILL.vermelho, bt = sp.toward ? bearing([sp.lon, sp.lat], sp.toward) : null;
+        const P2 = new Path2D(), N = 72;
+        for (let k = 0; k <= N; k++) {
+          const th = k / N * 2 * Math.PI;
+          const wob = 1 + 0.1 * Math.sin(th * 3 + 1.3) + 0.07 * Math.sin(th * 7 + 0.4) + 0.04 * Math.sin(th * 11 + t * 1.5);
+          const dir = bt == null ? 1 : 0.7 + 0.55 * Math.max(0, Math.cos(th - bt));
+          const ll = dest(sp.lon, sp.lat, sp.km * u * wob * dir, th), q = EARTH.project(G, ll[0], ll[1]);
+          k ? P2.lineTo(q[0], q[1]) : P2.moveTo(q[0], q[1]);
+        }
+        P2.closePath();
+        const c = EARTH.project(G, sp.lon, sp.lat);
+        VCTX.save(); VCTX.globalAlpha = al;
+        const R = Math.max(30, Math.hypot(...[0, 1].map((m) => EARTH.project(G, ...dest(sp.lon, sp.lat, sp.km * u, 0))[m] - c[m])));
+        const gr = VCTX.createRadialGradient(c[0], c[1], R * 0.1, c[0], c[1], R * 1.2);
+        gr.addColorStop(0, "rgba(" + rgb.join(",") + ",0.85)"); gr.addColorStop(1, "rgba(" + rgb.join(",") + ",0.6)");
+        VCTX.save(); VCTX.translate(4, 8); VCTX.fillStyle = "rgba(0,0,0,0.3)"; VCTX.fill(P2); VCTX.restore(); VCTX.fillStyle = gr; VCTX.fill(P2);
+        VCTX.lineWidth = 5; VCTX.strokeStyle = "rgba(255,255,255,0.95)"; VCTX.setLineDash([14, 10]); VCTX.lineDashOffset = -t * 30; VCTX.stroke(P2);
+        VCTX.setLineDash([]);
+        let box = null;
+        if (sp.label && bt != null) {     // seta de velocidade na frente da mancha
+          const ua = win(t, sp.t + 0.5, sp.t + 0.9);
+          const e = EARTH.project(G, ...dest(sp.lon, sp.lat, sp.km * u * 1.25 + 1, bt));
+          const ang = Math.atan2(e[1] - c[1], e[0] - c[0]), len = 110 * out3(ua);
+          if (ua > 0) {
+            const x1 = e[0] + Math.cos(ang) * len, y1 = e[1] + Math.sin(ang) * len;
+            VCTX.globalAlpha = al * ua; VCTX.lineCap = "round";
+            VCTX.lineWidth = 14; VCTX.strokeStyle = "#fff"; VCTX.beginPath(); VCTX.moveTo(e[0], e[1]); VCTX.lineTo(x1, y1); VCTX.stroke();
+            VCTX.beginPath(); VCTX.moveTo(x1 + Math.cos(ang) * 22, y1 + Math.sin(ang) * 22);
+            VCTX.lineTo(x1 - Math.sin(ang) * 22, y1 + Math.cos(ang) * 22); VCTX.lineTo(x1 + Math.sin(ang) * 22, y1 - Math.cos(ang) * 22);
+            VCTX.closePath(); VCTX.fillStyle = "#fff"; VCTX.fill();
+            VCTX.font = "900 40px " + getComputedStyle(document.body).getPropertyValue("--condb");
+            const tw = VCTX.measureText(sp.label).width + 36, bx = clamp(x1 + Math.cos(ang) * 40 - (Math.cos(ang) < 0 ? tw : 0), 30, SW - 30 - tw), by = clamp(y1 - 30, 280, SH - 400);
+            VCTX.fillStyle = "#111"; VCTX.beginPath(); VCTX.roundRect(bx, by, tw, 60, 30); VCTX.fill();
+            VCTX.lineWidth = 3; VCTX.strokeStyle = "#fff"; VCTX.stroke();
+            VCTX.fillStyle = "#fff"; VCTX.textBaseline = "middle"; VCTX.fillText(sp.label, bx + 18, by + 32);
+            box = [bx, by, bx + tw, by + 60];
+          }
+        }
+        VCTX.restore();
+        return box;
+      }
+      const P0g = (G, p) => { const ll = LL(p), q = EARTH.project(G, ll[0], ll[1]); return [q[0], q[1]]; };
+      let spreadBox = null;
+      function drawVectors(t, i, G) {
+        VCTX.clearRect(0, 0, SW, SH);
+        (V.borders || []).forEach((k) => {
+          if (!RINGS[k]) return;
+          EARTH.path(VCTX, G, RINGS[k]);
+          VCTX.lineJoin = "round"; VCTX.lineWidth = 1.6; VCTX.strokeStyle = "rgba(255,255,255,0.32)"; VCTX.stroke();
+        });
+        const s = S[i];
+        spreadBox = s.spread ? spreadAt(t, s, G) : null;
+        if (s.fill && RINGS[s.fill]) territory(t, s, s.fill, G, terrAlpha(t, s, "fill"));
+        if (s.states && RINGS[s.states]) territory(t, s, s.states, G, terrAlpha(t, s, "states"));
+        if (s.arrows) arrowsAt(t, s, G);
+        S.forEach((s, j) => {
+          if (!(s.outline && RINGS[s.outline] && j <= i)) return;
+          const u = ease(win(t, s.start + 0.3, s.start + 2.2));
+          VCTX.save();
+          EARTH.path(VCTX, G, RINGS[s.outline]);
+          VCTX.lineJoin = "round";
+          VCTX.lineWidth = 16; VCTX.strokeStyle = "rgba(120,220,255," + (0.28 * u) + ")"; VCTX.stroke();
+          VCTX.lineWidth = 4.5; VCTX.strokeStyle = "rgba(255,255,255," + u + ")"; VCTX.stroke();
+          VCTX.restore();
+        });
+      }
+      // nomes dos territórios: depois de fotos, alfinetes e marcadores posicionados (para desviar deles)
+      function terrAlpha(t, s, key) {   // entra/sai com a cena, a não ser que a vizinha mostre o mesmo território
+        return (s[key + "_keep_in"] ? 1 : win(t, s.start + 0.2, s.start + 0.45)) * (s[key + "_keep_out"] ? 1 : 1 - win(t, s.end - 0.3, s.end));
+      }
+      function drawNames(t, i, G, avoid) {
+        const s = S[i];
+        if (s.fill && RINGS[s.fill]) names(t, s, s.fill, G, terrAlpha(t, s, "fill"), avoid);
+        if (s.states && RINGS[s.states]) names(t, s, s.states, G, terrAlpha(t, s, "states"), avoid);
+      }
+      function fadeWin(t, a, b, fi, fo) { return Math.min(win(t, a, a + fi), 1 - win(t, b - fo, b)); }
+      const selo = Selo($("root"), V.selo, { top: 230 });   // assinatura do Universo Palito no fechamento
+      function render(t) {
+        selo.render(t);
+        const i = sceneAt(t), c = outroCam(t, camAt(i, t)), k = SW / c.s, a = angleAt(t, i), ca = Math.cos(a), sa = Math.sin(a);
+        const GC = gcam(c, a);
+        const finaleProgress = FW.length ? win(t, F0, F0 + 0.35) : 0;
+        const th = tiltAt(t);
+        const P0 = (p) => { const ll = LL(p), q = EARTH.project(GC, ll[0], ll[1]); return [q[0], q[1]]; };
+        const P = (p) => tiltP(P0(p), th);
+        EARTH.draw(ECTX, GC);
+        drawVectors(t, i, GC);
+        if (V.motion_blur !== false) {   // voo rápido: o chão borra (deslocamento do centro + zoom em 1 quadro)
+          const t2 = Math.min(D, t + 1 / 30), i2 = sceneAt(t2), G2 = gcam(outroCam(t2, camAt(i2, t2)), angleAt(t2, i2));
+          const q2 = EARTH.project(G2, GC.lon, GC.lat);
+          const v = Math.hypot(q2[0] - SW / 2, q2[1] - SH / 2) + Math.abs(Math.log(G2.R / GC.R)) * SW * 0.5;
+          const bl = clamp((v - 26) / 6, 0, 7), f = bl > 0.3 ? "blur(" + bl.toFixed(1) + "px)" : "none";
+          $("earth").style.filter = f; $("vecs").style.filter = f;
+          window.__blurV = v;
+        }
+        const sh = shakeAt(t);
+        $("shake").style.transform = "translate(" + sh[0] + "px," + sh[1] + "px)";
+        $("prog").style.width = (100 * t / D) + "%";
+
+        // rotas
+        let clearAt = -1; for (let j = 0; j <= i; j++) if (S[j].clear) clearAt = j;
+        // rota antiga só fica (apagada) se a viagem continua dela: fim dela = começo da seguinte. Senão some em 0,4 s
+        // cena sem rota própria: as rotas anteriores saem (não atrapalham o take seguinte)
+        let chainFrom = S[i].r ? -1 : 1e9;
+        for (let j = S[i].r ? i : -1; j >= 0; j--) { if (!S[j].r) continue; chainFrom = j;
+          let n = j; for (let m = j - 1; m >= 0; m--) { if (!S[m].r) continue;
+            const a = S[m].r.pts[S[m].r.pts.length - 1], b = S[n].r.pts[0];
+            if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) { chainFrom = m; n = m; } else break; }
+          break; }
+        let lastR = null, lastJ = -1;
+        S.forEach((s, j) => {
+          if (!s.r) return;
+          if (j > i || j < clearAt) { s.r.path.setAttribute("d", ""); s.r.glow.setAttribute("d", ""); return; }
+          const pr = prefix(s.r, ease(win(t, s.r.t0, s.r.t1)));
+          const dd = "M" + pr.pts.map((p) => P(p).map((v) => v.toFixed(1)).join(",")).join("L");
+          s.r.path.setAttribute("d", dd); s.r.glow.setAttribute("d", dd);
+          const keep = j === i ? 1 : (j >= chainFrom ? 1 : 1 - win(t, S[i].start, S[i].start + 0.4));
+          s.r.path.setAttribute("opacity", (j === i ? 1 : 0.45) * keep); s.r.glow.setAttribute("opacity", (j === i ? 1 : 0.3) * keep);
+          pr.len = ease(win(t, s.r.t0, s.r.t1)) * s.r.L[s.r.L.length - 1];
+          s.r.path.style.strokeDashoffset = j === i ? String(-t * 34) : "0";
+          lastR = pr; lastJ = j;
+        });
+        S.forEach((s, j) => {  // tokens/boneco só na rota mais recente
+          if (s.tok) s.tok.els.forEach((e) => { e.style.opacity = 0; });
+          if (s.runner) s.runner.style.opacity = 0;
+        });
+        const ls = lastJ >= 0 ? S[lastJ] : null;
+        runnerOn = false;
+        if (ls && lastJ===i && t>=ls.r.t0 && (ls.tok || ls.runner)) {
+          const moving = lastJ === i && t >= ls.r.t0 && t < ls.r.t1, h = P(lastR.head);   // anda só enquanto a rota anda
+          const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
+          const right = sd[0] >= 0;
+          const Lr = ls.r.L[ls.r.L.length - 1], stop = ls.r.marked ? Lr - (ls.tok ? ls.tok.size * 1.7 : 80) / k : Lr;
+          runnerOn = !!ls.runner && lastJ === i && finaleProgress < 0.5;
+          if (ls.runner) {
+            const q = pointAt(ls.r, Math.min(lastR.len, stop)), hp = P(q.p);
+            ls.runner.style.opacity = lastJ === i ? 1 : 0;   // cena seguinte: volta só o boneco do canto
+            const rs = (V.runner_scale || 0.9) * (th ? tiltS(P0(q.p), th) : 1);
+            ls.runnerG.render(t, { x: hp[0], y: hp[1] - 4, s: rs, face: right ? 1 : -1, act: moving && lastR.len < stop ? "run" : "idle" });
+          } else {
+            const gap = ls.tok.size * 0.9 / k;
+            ls.tok.els.forEach((e, m) => {
+              const row = Math.floor((m + 1) / 2), side = m === 0 ? 0 : (m % 2 ? 1 : -1);
+              const q = pointAt(ls.r, Math.min(lastR.len - row * gap, stop - row * gap * 0.6));
+              const nd = Math.hypot(q.d[0], q.d[1]) || 1, nx = -q.d[1] / nd, ny = q.d[0] / nd;
+              const pp = P([q.p[0] + nx * side * gap * 0.55, q.p[1] + ny * side * gap * 0.55]);
+              const flip = (ls.tok.face === "L" && right) || (ls.tok.face === "R" && !right) ? -1 : 1;
+              const walking = moving && lastR.len - row * gap < stop - row * gap * 0.6;
+              const bob = walking ? -Math.abs(Math.sin(t * 10 + m * 1.3)) * 6 : -1.2 * Math.abs(Math.sin(t * 2.5 + m));
+              const stay = lastJ === i ? 1 : 0;
+              e.style.opacity = (lastR.len - row * gap > -0.5 * gap ? 1 : 0) * (1 - finaleProgress) * stay;
+              e.style.transform = "translate(" + (pp[0] - ls.tok.size / 2) + "px," + (pp[1] - ls.tok.size * 0.8 + bob) + "px) scaleX(" + flip + ")";
+            });
+          }
+          veh.style.opacity = 0;
+          glow.style.transform = "translate(" + (h[0] - 60) + "px," + (h[1] - 60) + "px) scale(" + (1.2 + 0.18 * Math.sin(t * 6)) + ")";
+          glow.style.opacity = moving ? 0.7 : 0.25;
+        } else if (lastR && lastJ===i && t>=S[i].r.t0 && V.vehicle !== "none") {
+          const Lr = S[lastJ].r.L[S[lastJ].r.L.length - 1];
+          if (S[lastJ].r.marked && lastR.len > Lr - 60 / k) lastR.head = pointAt(S[lastJ].r, Lr - 60 / k).p;
+          const h = P(lastR.head), moving = lastJ === i && t >= S[i].r.t0 && t < S[i].r.t1;
+          const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
+          let tr = "translate(" + (h[0] - 40) + "px," + (h[1] - (rotates ? 40 : 52)) + "px)";
+          if (rotates) tr += " rotate(" + Math.atan2(sd[1], sd[0]) + "rad)";
+          else if (sd[0] < 0) tr += " scaleX(-1)";
+          if (moving) tr += " translateY(" + 3 * Math.sin(t * 9) + "px)";
+          veh.style.transform = tr; veh.style.opacity = 1 - finaleProgress;
+          const pulse = 1 + 0.18 * Math.sin(t * 6);
+          glow.style.transform = "translate(" + (h[0] - 60) + "px," + (h[1] - 60) + "px) scale(" + pulse + ")";
+          glow.style.opacity = moving ? 0.9 : 0.35;
+        } else { veh.style.opacity = 0; glow.style.opacity = 0; }
+
+        // alfinetes
+        S.forEach((s, j) => s.pins.forEach((p) => {
+          if(S[i].card_layout==='document' && t>=S[i].card_cue){
+            p.el.style.opacity=0;p.ring?.setAttribute('opacity',0);p.ripple?.setAttribute('opacity',0);
+            if(p.sw){p.sw.style.opacity=0;p.burst.setAttribute('opacity',0);}return;
+          }
+          const q = P(p.xy), on = t >= p.cue && j === i, u = win(t, p.cue, p.cue + 0.45);
+          const alive = j === i ? fadeWin(t, p.cue, s.end, 0.01, 0.15) : 0;
+          if (p.kind === "region") {
+            p.el.style.opacity = 0.85 * Math.min(alive, out3(u));
+            p.el.style.letterSpacing = lerp(0.09, 0.03, out3(u)) + "em";
+            if (!p.rw) { const ls0 = p.el.style.letterSpacing; p.el.style.letterSpacing = "0.03em"; p.rw = p.el.offsetWidth; p.rh = p.el.offsetHeight; p.el.style.letterSpacing = ls0; }
+            p.el.style.transform = "translate(" + clamp(q[0] - p.rw / 2, 30, SW - 30 - p.rw) + "px," + (q[1] - p.rh / 2) + "px)";
+            return;
+          }
+          p.ring.setAttribute("cx", q[0]); p.ring.setAttribute("cy", q[1]);
+          p.ring.setAttribute("r", 12 * (on ? back(u) : 0));
+          p.ring.setAttribute("opacity", on ? 1 : 0);
+          const ru = win(t, p.cue, p.cue + 0.9);
+          p.ripple.setAttribute("cx", q[0]); p.ripple.setAttribute("cy", q[1]);
+          p.ripple.setAttribute("r", 12 + 70 * out3(ru)); p.ripple.setAttribute("opacity", on && ru < 1 ? 0.9 * (1 - ru) : 0);
+          if (p.sw) {
+            const su = win(t, p.cue, p.cue + 0.35);
+            p.sw.style.opacity = on ? 1 : 0;
+            p.sw.style.transform = "translate(" + (q[0] - 38) + "px," + (q[1] - 38) + "px) scale(" + (on ? back(su) * 1.0 : 0) + ") rotate(" + (1 - su) * -40 + "deg)";
+            const bu = win(t, p.cue, p.cue + 0.5);
+            p.burst.setAttribute("opacity", on && bu < 1 ? 1 - bu : 0);
+            p.burst.querySelectorAll("line").forEach((ln) => {
+              const ang = +ln.getAttribute("data-a"), r0 = 34 + 50 * out3(bu), r1 = r0 + 26 * (1 - bu);
+              ln.setAttribute("x1", q[0] + r0 * Math.cos(ang)); ln.setAttribute("y1", q[1] + r0 * Math.sin(ang));
+              ln.setAttribute("x2", q[0] + r1 * Math.cos(ang)); ln.setAttribute("y2", q[1] + r1 * Math.sin(ang));
+            });
+          }
+          if (alive <= 0) { p.el.style.opacity = 0; return; }
+          const nm = p.el.querySelector(".name"), ul = p.el.querySelector(".uline"), cl = p.el.querySelector(".clip");
+          if (!p.nw) { p.nw = nm.offsetWidth; p.nh = nm.offsetHeight; }
+          let right = p.side === "right" || (p.side === "auto" && q[0] < SW * 0.6);
+          let down = false;
+          if (p.side === "auto" && p.arrive) {
+            right = p.arrive > 0;
+            const fits = right ? q[0] + p.nw + 40 <= SW : q[0] - p.nw - 40 >= 0;
+            if (!fits) { right = !right; down = p.arriveY < 0 ? false : true; }
+          }
+          p.el.className = "pin " + p.kind + " " + (right ? "r" : "l") + (down ? " dn" : "");
+          const w = p.nw + 24 + (p.sw ? 20 : 0), lu = out3(win(t, p.cue + 0.05, p.cue + 0.4));
+          ul.style.width = w * lu + "px"; ul.style.left = right ? "0px" : -w * lu + "px";
+          cl.style.height = p.nh + "px";
+          nm.style.transform = "translateY(" + (1 - out3(win(t, p.cue + 0.12, p.cue + 0.45))) * 110 + "%)";
+          if (p.sw) cl.style[right ? "left" : "right"] = "44px";
+          p.el.style.transform = "translate(" + q[0] + "px," + q[1] + "px)";
+          p.el.style.opacity = alive;
+        }));
+
+        const placedPhotos = [];
+        S.forEach((s, j) => (s.photos || []).forEach((ph, n) => {  // fotos presas aos lugares (pessoas e lugares)
+          const live = j === i;
+          if (!live || t < ph.cue) { ph.el.style.opacity = 0; return; }
+          const q = P(ph.xy), u = win(t, ph.cue, ph.cue + 0.5), sc = th ? clamp(tiltS(P0(ph.xy), th), 0.6, 1.4) : 1;
+          const al = j === i ? Math.min(win(t, ph.cue, ph.cue + 0.12), 1 - win(t, s.end - 0.3, s.end)) : 1 - win(t, s.end, s.end + 0.3);
+          if (!ph.w) { ph.w = ph.el.offsetWidth; ph.h = ph.el.offsetHeight; }
+          const dx = (ph.dx || 0) * 230;
+          ph.el.style.opacity = al * (1 - finaleProgress);
+          const baseX = clamp(q[0] - ph.w / 2 + dx, 90, 930 - ph.w);
+          const baseY = clamp(q[1] - ph.h - 74, 640, 1130 - ph.h);
+          const obstacles = placedPhotos.slice();
+          if (s.runner && +getComputedStyle(s.runner).opacity > 0.5) obstacles.push(s.runner.querySelector('g').getBoundingClientRect());
+          if (s.tok) s.tok.els.filter(e=>+getComputedStyle(e).opacity>.5).forEach(e=>obstacles.push(e.getBoundingClientRect()));
+          (s.markers || []).filter((m) => t >= m.t - 0.2).forEach((m) => { const q = P(m.xy); obstacles.push({ left: q[0] - 80, top: q[1] - 210, right: q[0] + 80, bottom: q[1] + 70 }); });
+          s.pins.filter(p=>t>=p.cue-0.2).forEach(p=>{ const q=P(p.xy); obstacles.push((p.el.querySelector('.name')||p.el).getBoundingClientRect()); obstacles.push({left:q[0]-60,top:q[1]-60,right:q[0]+60,bottom:q[1]+60}); });
+          const overlap = (x,y,r) => Math.max(0,Math.min(x+ph.w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+ph.h,r.bottom)-Math.max(y,r.top));
+          const candidates = [[baseX,baseY], [90,baseY], [930-ph.w,baseY], [90,640], [930-ph.w,640], [90,1130-ph.h], [930-ph.w,1130-ph.h]];
+          candidates.sort((a,b) => obstacles.reduce((v,r)=>v+overlap(...a,r),0)-obstacles.reduce((v,r)=>v+overlap(...b,r),0));
+          const [px,py] = candidates[0];
+          ph.el.style.transform = "translate(" + px + "px," + py + "px) scale(" + (0.86 + 0.14*out3(u)) + ")";
+          if (al > 0.5) placedPhotos.push(ph.el.getBoundingClientRect());
+        }));
+
+        S.forEach((s, j) => {
+          const live = j === i || (j === i - 1 && t < s.end + 0.3);
+          if (s.linkPath) {
+            const [linkStart, linkEnd] = s.link_t || [s.start + 0.5, s.start + 1.3];
+            const A = P(s.link[0]), B = P(s.link[1]), u = out3(win(t, linkStart, linkEnd));
+            const vis = live ? fadeWin(t, s.start, s.end + 0.3, 0.01, 0.3) : 0;
+            s.linkPath.setAttribute("d", "M" + A.join(",") + "L" + [lerp(A[0], B[0], u), lerp(A[1], B[1], u)].join(","));
+            s.linkPath.setAttribute("opacity", vis);
+            const pulse = Math.max(0, t - linkEnd);
+            const m = s.link_t && t < linkEnd ? u : (s.link_t ? pulse : t - s.start) % 1.6 / 1.6;
+            s.linkDot.setAttribute("cx", lerp(A[0], B[0], m)); s.linkDot.setAttribute("cy", lerp(A[1], B[1], m));
+            s.linkDot.setAttribute("opacity", s.link_t && u > 0 && u < 1 ? vis : u >= 1 ? vis * Math.sin(Math.PI * m) : 0);
+          }
+          if (s.tagEl) {
+            const mid = s.link.length === 2 ? P([(s.link[0][0] + s.link[1][0]) / 2, (s.link[0][1] + s.link[1][1]) / 2])
+                      : s.r ? P(s.r.pts[Math.floor(s.r.pts.length / 2)]) : [SW / 2, SH / 2];
+            const at = s.link_t ? s.link_t[1] : s.start + 1.1;
+            const u = win(t, at, at + 0.4);
+            s.tagEl.style.opacity = live ? Math.min(u, 1 - win(t, s.end - 0.25, s.end)) : 0;
+            if (!s.tw) { s.tw = s.tagEl.offsetWidth; s.th = s.tagEl.offsetHeight; }
+            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 90, 930 - s.tw) + "px,1180px) scale(" + (0.94 + 0.06 * out3(u)) + ")";
+          }
+          if (s.cardEl) {
+            const q = P(s.card_at), u = win(t, s.card_cue, s.card_cue + 0.45);
+            const al = j === i ? Math.min(win(t, s.card_cue, s.card_cue + 0.15), 1 - win(t, s.end - 0.3, s.end)) : 0;
+            const cw = 480, ch = 340 + (s.card_caption ? 52 : 0), gap = 100;
+            if (s.cardBelow === undefined) {  // decide uma vez, pela posição do lugar no fim da cena (sem pulo)
+              const te = Math.max(s.card_cue, s.end - 0.35), qe = projAt(te, s.card_at);
+              const zones = [[0, 0, SW, (s.heading || s.counter) ? 560 : 200], [0, 1370, SW, SH]];
+              if (V.guide) zones.push([0, 1300, 330, SH]);
+              S.forEach((ss, jj) => { if (jj <= j) ss.pins.forEach((pp) => {
+                if (pp.kind === "region") return;
+                const m = projAt(te, pp.xy), rt = pp.side === "right" || (pp.side === "auto" && m[0] < SW * 0.6), lw = 40 + 26 * pp.label.length;
+                zones.push([m[0] - 30, m[1] - 30, m[0] + 30, m[1] + 30]);
+                if (jj === j) zones.push(rt ? [m[0], m[1] - 62, m[0] + lw, m[1] + 32] : [m[0] - lw, m[1] - 62, m[0], m[1] + 32]);
+              }); });
+              const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+              let best = null;
+              const cands = [];
+              [100, 230, 360].forEach((gp) => [[false, 0], [true, 0], [false, 1], [true, 1], [false, -1], [true, -1]].forEach(([bl, sh]) => cands.push([bl, sh, gp])));
+              cands.forEach(([bl, sh, gp], n) => {
+                const x0 = clamp(qe[0] - cw / 2 + sh * cw * 0.45, 36, SW - cw - 36), y0 = bl ? qe[1] + gp : qe[1] - gp - ch;
+                const box = [x0, y0, x0 + cw, y0 + ch];
+                let cost = zones.reduce((a, z) => a + over(box, z), 0) + n * 50 + (gp - 100) * 30;
+                cost += 4 * (Math.max(0, -y0) + Math.max(0, y0 + ch - SH)) * cw;
+                if (!best || cost < best[0]) best = [cost, bl, sh, gp];
+              });
+              s.cardBelow = best[1]; s.cardShift = best[2]; s.cardGap = best[3];
+            }
+            const below = s.cardBelow;
+            const gp = s.cardGap, x = clamp(q[0] - cw / 2 + s.cardShift * cw * 0.45, 36, SW - cw - 36), y = below ? q[1] + gp : q[1] - gp - ch;
+            s.cardEl.style.opacity = al;
+            s.cardEl.style.transformOrigin = (q[0] - x) + "px " + (below ? 0 : ch) + "px";
+            s.cardEl.style.transform = "translate(" + x + "px," + y + "px) scale(" + (0.35 + 0.65 * back(u)) + ") rotate(" + (1 - out3(u)) * -6 + "deg)";
+            s.cardEl.querySelector("img").style.transform = "scale(" + lerp(1.14, 1.0, out3(win(t, s.card_cue, s.end))) + ")";
+            s.cardEl.querySelector(".flash").style.opacity = 0.75 * (1 - win(t, s.card_cue + 0.1, s.card_cue + 0.45));
+            s.stem.style.opacity = al;
+            s.stem.style.left = (q[0] - 2) + "px";
+            const len = Math.max(0, gp - 14) * out3(u);
+            s.stem.style.top = (below ? q[1] + 14 : q[1] - 14 - len) + "px";
+            s.stem.style.height = len + "px";
+          }
+          if (s.hEl) {
+            const al = j === i ? 1 - win(t, s.end - 0.3, s.end) : 0;
+            s.hWords.forEach((w, n) => {
+              const u = win(t, s.start + 0.15 + n * 0.09, s.start + 0.55 + n * 0.09);
+              w.style.opacity = Math.min(al, u);
+              w.style.transform = "translateY(" + (1 - out3(u)) * 60 + "px) scale(" + (0.85 + 0.15 * back(u)) + ")";
+            });
+          }
+          if (s.nEl) s.nEl.style.opacity = j === i ? 0.9 * fadeWin(t, s.start + 0.6, s.end, 0.5, 0.3) : 0;
+          if (s.cEl) {
+            const c0 = V.guide ? 0.75 : 0.1, u = win(t, s.start + c0, s.start + c0 + 0.4);
+            s.cEl.style.opacity = j === i ? Math.min(u, 1 - win(t, s.end - 0.3, s.end)) : 0;
+            s.cEl.style.transform = "scale(" + (0.6 + 0.4 * back(u)) + ")";
+            const cw = s.swarm ? [s.swarm.t, s.swarm.t + 2.2] : [s.start + (V.guide ? 0.8 : 0.15), s.start + (V.guide ? 1.6 : 1.1)];   // com clones: sobe junto com eles
+            s.cEl.querySelector(".big").textContent = s.cTo !== undefined ? Math.round(lerp(s.cFrom, s.cTo, (s.swarm ? (u) => u : out3)(win(t, cw[0], cw[1])))) + s.cRest : s.counter;
+            s.cEl.querySelector(".bar").style.width = 260 * out3(win(t, s.start + 0.4, s.start + 1.2)) + "px";
+          }
+          // contornos e preenchimentos: desenhados em drawVectors (projeção do globo)
+        });
+
+        S.forEach((s,j)=>{
+          if(s.cardEl && s.card_layout==='document'){
+            s.cardEl.classList.add('document');
+            s.cardEl.style.transformOrigin='50% 50%';
+            s.cardEl.style.transform='translate(110px,650px)';
+            s.cardEl.querySelector('img').style.transform='none';
+            s.stem.style.opacity=0;
+          }
+        });
+        // ── map-v2: marcadores, clones, pódio e nomes dos territórios (desviando do que já está na tela) ──
+        const avoid = placedPhotos.slice(), mkBoxes = [];
+        S.forEach((s, j) => (s.markers || []).forEach((m) => {
+          if (j !== i || t < m.t - 0.02 || finaleProgress >= 1) { m.el.style.opacity = 0; return; }
+          const q = P(m.xy), u = win(t, m.t, m.t + 0.45), t1 = m.mystery ? m.reveal_t : m.t;
+          m.el.style.opacity = Math.min(win(t, m.t, m.t + 0.08), 1 - win(t, s.end - 0.3, s.end)) * (1 - finaleProgress);
+          m.el.style.transform = "translate(" + q[0] + "px," + q[1] + "px)";
+          const body = m.el.querySelector(".body"), disc = m.el.querySelector(".disc"), lt = m.el.querySelector(".light");
+          body.style.transform = "scale(" + (0.2 + 0.8 * back(u)) + ")";
+          const lu = Math.max(win(t, m.t, m.t + 0.9) * (t < t1 ? 1 : 0), 0), lr = win(t, t1, t1 + 0.9);   // círculo de luz na entrada e na revelação
+          const lk = m.mystery && t >= t1 ? lr : lu;
+          lt.style.opacity = lk > 0 && lk < 1 ? 1 - lk : 0; lt.style.transform = "translateY(-80px) scale(" + (0.4 + 1.1 * out3(lk)) + ")";
+          if (m.mystery) {
+            const f = win(t, t1 - 0.15, t1 + 0.15);   // vira a caixa "?" e mostra o que estava escondido
+            m.el.querySelector(".q").style.transform = "scaleX(" + Math.max(0, 1 - 2 * f) + ")";
+            m.el.querySelector(".q").style.opacity = f < 0.5 ? 1 : 0;
+            disc.style.transform = "scaleX(" + Math.max(0, 2 * f - 1) + ")"; disc.style.opacity = f > 0.5 ? 1 : 0;
+            m.el.querySelector(".tip").style.opacity = f > 0.5 ? 1 : 0;
+          }
+          const cr = m.el.querySelector(".crown");
+          if (cr) { const cu = win(t, t1 + 0.2, t1 + 0.55); cr.style.opacity = cu > 0 ? 1 : 0; cr.style.transform = "translateY(" + (1 - back(cu)) * -50 + "px) rotate(" + (1 - cu) * -20 + "deg)"; }
+          const pl = m.el.querySelector(".pill");
+          if (pl) { const pu = win(t, t1 + 0.25, t1 + 0.55); pl.style.opacity = pu > 0 ? 1 : 0; pl.style.transform = "translateX(-50%) scale(" + (0.3 + 0.7 * back(pu)) + ")"; }
+          if (m.cross_t != null && m.cross_t >= 0) {
+            const xu = win(t, m.cross_t, m.cross_t + 0.35);
+            m.el.querySelector(".x").style.opacity = xu > 0 ? 1 : 0;
+            m.el.querySelectorAll(".xl").forEach((ln) => { ln.style.strokeDasharray = "2"; ln.style.strokeDashoffset = String(2 * (1 - out3(xu))); });
+            disc.style.filter = "grayscale(" + xu + ") brightness(" + (1 - 0.35 * xu) + ")";
+          }
+          if (+m.el.style.opacity > 0.5) { const r = body.getBoundingClientRect(); avoid.push(r); mkBoxes.push(["marcador-v2 " + s.id, r]); if (pl && pl.style.opacity === "1") { const r2 = pl.getBoundingClientRect(); avoid.push(r2); mkBoxes.push(["valor " + s.id, r2]); } }
+        }));
+        S.forEach((s, j) => {
+          if (!s.swarm) return;
+          const w = s.swarm, al = j === i ? (1 - win(t, s.end - 0.3, s.end)) * (1 - finaleProgress) : 0;
+          w.els.forEach((c, k) => {
+            const tk = w.t + 2.2 * k / w.n, u = win(t, tk, tk + 0.35), q = EARTH.project(GC, c.ll[0], c.ll[1]);
+            c.e.style.opacity = u > 0 && q[2] && al > 0 ? al : 0;
+            if (!(u > 0)) return;
+            c.e.style.transform = "translate(" + q[0] + "px," + q[1] + "px)";
+            c.e.querySelector(".fig").style.transform = "translateY(" + (-Math.abs(Math.sin(t * 5 + k * 1.7)) * 5) + "px) scale(" + back(u) + ")";
+          });
+        });
+        const pod = finaleProgress < 0.5 ? PODIUM.find((p) => t >= p.from && t < p.to) : null;
+        if (pod) {
+          const k = String(PODIUM.indexOf(pod));
+          if (podEl.dataset.k !== k) { podEl.innerHTML = ""; [2, 1, 3].forEach((r) => podEl.appendChild(pod.cols[r])); podEl.dataset.k = k; }
+          podEl.style.opacity = win(t, pod.from, pod.from + 0.35) * (1 - win(t, pod.to - 0.3, pod.to));
+          podEl.style.transform = "translateY(" + (1 - out3(win(t, pod.from, pod.from + 0.4))) * -80 + "px)";
+          [1, 2, 3].forEach((r) => {
+            const e = pod.slots[r], who = pod.cols[r].querySelector(".who"), u = e ? win(t, e.t, e.t + 0.4) : 0;
+            who.style.opacity = u > 0 ? 1 : 0;
+            who.style.transform = "translateY(" + (1 - out3(u)) * -70 + "px) scale(" + (0.5 + 0.5 * back(u)) + ")";
+          });
+        } else podEl.style.opacity = 0;
+        // rótulo de região (BRASIL, COLÔMBIA) desvia do marcador: vai para baixo do valor ou para cima do disco
+        S[i].pins.forEach((p) => {
+          if (p.kind !== "region" || +p.el.style.opacity <= 0.05 || !mkBoxes.length) return;
+          let r = p.el.getBoundingClientRect();
+          const hits = mkBoxes.map((x) => x[1]).filter((m) => r.right > m.left && r.left < m.right && r.bottom > m.top && r.top < m.bottom);
+          if (!hits.length) return;
+          const lo = Math.max(...hits.map((m) => m.bottom)) + 8, hi = Math.min(...hits.map((m) => m.top)) - 8 - p.rh;
+          const y = lo + p.rh < SH - 560 ? lo : hi;
+          p.el.style.transform = p.el.style.transform.replace(/,\s*[-\d.]+px\)$/, "," + y + "px)");
+        });
+        S[i].pins.forEach((p) => { if (+p.el.style.opacity > 0.5) avoid.push((p.el.querySelector(".name") || p.el).getBoundingClientRect()); });
+        if (S[i].cardEl && +S[i].cardEl.style.opacity > 0.5) avoid.push(S[i].cardEl.getBoundingClientRect());
+        if (S[i].tagEl && +S[i].tagEl.style.opacity > 0.5) avoid.push(S[i].tagEl.getBoundingClientRect());
+        avoid.push({ left: 0, right: SW, top: 1375, bottom: 1580 });   // faixa da legenda
+        drawNames(t, i, GC, avoid);
+        window.__mkBoxes = mkBoxes;
+        // selo de data
+        const dk = dates.filter((d) => d[0] <= t + 1e-6);
+        const dEl = $("date"), yEl = $("year");
+        const bigYear = dk.length && !S[i].counter && !S[i].heading && !pod && finaleProgress < 0.5;
+        if (bigYear) {   // ano grande: o anterior sobe e some, o novo entra de baixo; a régua desliza proporcional à diferença
+          const [d0, txt] = dk[dk.length - 1], prev = dk.length > 1 ? dk[dk.length - 2][1] : "";
+          const u = ease(win(t, d0, d0 + 0.6)), y0 = yEl.querySelector(".y0"), y1 = yEl.querySelector(".y1");
+          y1.textContent = txt; y0.textContent = prev;
+          y1.style.transform = "translateY(" + (1 - u) * 110 + "%)"; y1.style.opacity = prev ? u : 1;
+          y0.style.transform = "translateY(" + -u * 110 + "%)"; y0.style.opacity = prev ? 1 - u : 0;
+          const num = (x) => { const m = String(x).match(/-?\d+/); return m ? +m[0] : 0; };
+          const off = lerp(num(prev || txt), num(txt), u) * 8;
+          yEl.querySelector(".tk").style.transform = "translateX(" + (-(off % 40) - 40) + "px)";
+          yEl.style.opacity = prev ? 1 : win(t, d0 - 0.05, d0 + 0.25);
+          dEl.style.opacity = 0;
+        } else yEl.style.opacity = 0;
+        if (dk.length && !bigYear) {
+          const [d0, txt] = dk[dk.length - 1], u = win(t, d0 + 0.2, d0 + 0.6);
+          dEl.querySelector(".txt").textContent = txt;
+          dEl.style.opacity = Math.min(1, 0.2 + u);
+          dEl.style.transform = "perspective(600px) rotateX(" + (1 - out3(u)) * 90 + "deg)";
+        } else dEl.style.opacity = 0;
+
+        // clima da cena (tela inteira; entra e sai em 0,5 s)
+        const cs = S[i], wa = cs.weather ? fadeWin(t, cs.start, cs.end, 0.5, 0.4) : 0, wk = cs.weather;
+        $("wxTint").style.opacity = wk === "storm" ? wa : wk === "rain" ? 0.6 * wa : wk === "fog" ? 0.3 * wa : wk === "snow" ? 0.25 * wa : 0;
+        RAIN.forEach((ln, n) => {
+          if (!((wk === "rain" || wk === "storm") && wa > 0)) { ln.setAttribute("opacity", 0); return; }
+          const sp = 1700 + 600 * hash(n), y = ((hash(n + 3) * 2200 + t * sp) % 2200) - 140, x = hash(n + 7) * 1300 - 110 + y * 0.18;
+          ln.setAttribute("x1", x); ln.setAttribute("y1", y); ln.setAttribute("x2", x - 16); ln.setAttribute("y2", y - 70);
+          ln.setAttribute("opacity", wa * (0.5 + 0.5 * hash(n + 1)));
+        });
+        SNOW.forEach((c, n) => {
+          if (wk !== "snow" || wa <= 0) { c.setAttribute("opacity", 0); return; }
+          const y = ((hash(n + 5) * 2100 + t * (90 + 110 * hash(n + 2))) % 2100) - 90;
+          c.setAttribute("cx", hash(n + 11) * 1080 + 40 * Math.sin(t * 1.3 + n)); c.setAttribute("cy", y);
+          c.setAttribute("opacity", wa * (0.55 + 0.45 * hash(n + 4)));
+        });
+        let fl = 0;
+        if (wk === "storm" && wa > 0) {
+          for (let n = 0; n < 8; n++) {
+            const tf = cs.start + 0.7 + n * 1.6 + 0.6 * hash(n + 21);
+            if (t >= tf && t < tf + 0.35) fl = Math.max(fl, (1 - (t - tf) / 0.35) * (hash(n + 30) > 0.5 ? 0.75 : 0.5));
+          }
+        }
+        $("wxFlash").style.opacity = fl * wa;
+        [["fog1", 1, -300], ["fog2", -1, 700]].forEach(([id, dir, y0]) => {
+          const f = $(id);
+          f.style.opacity = wk === "fog" ? 0.85 * wa : 0;
+          if (wk === "fog") f.style.transform = "translate(" + (dir * ((t * 70) % 1600) - 300) + "px," + y0 + "px)";
+        });
+
+        if (guide) { $("guide").style.opacity = runnerOn ? 0 : 1; guide.render(t); }   // um boneco só: quando ele anda no mapa, sai do canto
+
+        // final: a última frase sobe para o meio e cresce; texto de encerramento opcional
+        const ou = ease(finaleProgress);
+        $("cap").style.opacity = 1 - ou;
+        FW.forEach((w, n) => {
+          const u = win(t, w.s - 0.05, w.s + 0.25);
+          w.sp.style.opacity = u;
+          w.sp.style.transform = "translateY(" + (1 - out3(u)) * 50 + "px) scale(" + (0.75 + 0.25 * back(u)) + ")";
+          w.sp.className = "w" + (w.hl ? " hl" : "") + (t >= w.s && t < w.e + 0.05 ? " on" : "");
+        });
+        if (V.outro && FW.length) {
+          const u2 = win(t, FW[FW.length - 1].e, FW[FW.length - 1].e + 0.35);
+          $("outro").style.opacity = u2; $("outro").style.transform = "translateY(" + (1 - out3(u2)) * 40 + "px) scale(" + (0.8 + 0.2 * back(u2)) + ")";
+        }
+        $("prog").style.boxShadow = "0 0 " + (14 + 30 * ou) + "px rgba(255,207,46," + (0.8 + 0.2 * ou) + ")";
+        $("guide").style.opacity = runnerOn ? 0 : 1;
+
+        // legenda: bloco entra com salto; palavra falada em amarelo
+        G.forEach((g) => {
+          const vis = t >= g.t0 && t < g.t1 && t < F0 + 0.35;
+          g.e.style.opacity = vis ? 1 : 0;
+          if (!vis) return;
+          const u = win(t, g.t0, g.t0 + 0.18);
+          g.e.style.transform = "scale(" + (0.82 + 0.18 * back(u)) + ")";
+          g.ws.forEach((sp, n) => {
+            const w = g.g.words[n], nx = g.g.words[n + 1];
+            const on = t >= w.start_ms / 1000 && t < (nx ? nx.start_ms / 1000 : g.t1);
+            sp.className = "cw" + (on ? " on" : "");
+          });
+        });
+      }
+
+      window.__layoutTimes = (s) => {
+        const end=s.start+s.dur, ts=[s.start+0.1,end-0.05];
+        for(let t=s.start+0.25;t<end;t+=0.25)ts.push(t);
+        return ts;
+      };
+      window.__layoutAllowOverlap = (a,b) => (a==='boneco' && b.startsWith('acessório do Viajante')) || (b==='boneco' && a.startsWith('acessório do Viajante'));
+      window.__layout = function (t) {
+        render(t);
+        const out = [], vis = (e) => e && parseFloat(getComputedStyle(e).opacity) > 0.5;
+        // sem checagem de borda: a Terra inteira tem textura
+        const box = (name, e, r) => { r = r || e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ name, id: e || name, b: [r.left, r.top, r.right, r.bottom].map(Math.round) }); };
+        S.forEach((s) => {
+          s.pins.forEach((p) => {
+            if (p.kind === "region" && vis(p.el)) { box("rótulo região " + p.label, p.el); return; }
+            if (p.kind === "region" || !vis(p.el)) return;
+            box("rótulo " + p.label, p.el.querySelector(".name"));
+            const cx = +p.ring.getAttribute("cx"), cy = +p.ring.getAttribute("cy");
+            out.push({ name: "marcador " + p.label, b: [cx - 14, cy - 14, cx + 14, cy + 14].map(Math.round), marker: p.label });
+          });
+          if (vis(s.cardEl)) box("cartão " + s.id, s.cardEl.querySelector(".box"));
+          if (s.tok && s.tok.els.some(vis)) {
+            s.tok.els.filter(vis).forEach((e) => { const r = e.getBoundingClientRect();
+              box("tropas " + s.id, null, { left: r.left + 8, top: r.top + 8, right: r.right - 8, bottom: r.bottom - 8, width: 10, height: 10 }); });
+          }
+          if (vis(s.tagEl)) box("etiqueta " + s.id, s.tagEl);
+          if (s.hEl && s.hWords.some(vis)) box("título", s.hEl);
+          if (vis(s.cEl)) box("número " + s.counter, s.cEl.querySelector(".big"));
+          (s.photos || []).forEach((ph,n) => { if(vis(ph.el)) {box("foto "+s.id+":"+n,ph.el.querySelector('.ph'));box("legenda foto "+s.id+":"+n,ph.el.querySelector('.lb'));} });
+          if(s.runner && vis(s.runner))box("Viajante no mapa "+s.id,s.runner.querySelector('g'));
+        });
+        document.querySelectorAll('#gshow .gshow,#gshow .gprop,#gshow .gsym').forEach((e,n)=>{if(vis(e))box((!e.classList.contains('gshow')?'acessório do Viajante ':'objeto do Viajante ')+n,e);});
+        G.forEach((g) => { if (g.e.style.opacity === "1") { const sp = g.ws; if (sp.length) { const a = sp[0].getBoundingClientRect(), z = sp[sp.length - 1].getBoundingClientRect(); box("legenda", null, { left: Math.min(a.left, z.left), top: Math.min(a.top, z.top), right: Math.max(a.right, z.right), bottom: Math.max(a.bottom, z.bottom), width: 10, height: 10 }); } } });
+        if (FW.some((w) => parseFloat(w.sp.style.opacity) > 0.5)) box("fechamento", $("finale"));
+        if (selo.el && parseFloat(selo.el.style.opacity) > 0.5) box("selo", selo.el);
+        if (vis($("year"))) box("ano", $("year").querySelector(".yw"));
+        (window.__mkBoxes || []).forEach(([n, r]) => box(n, null, r));
+        if (vis($("podium"))) box("pódio", $("podium"));
+        if (spreadBox) box("velocidade", null, { left: spreadBox[0], top: spreadBox[1], right: spreadBox[2], bottom: spreadBox[3], width: 10, height: 10 });
+        if (guide && vis($("guide"))) { const r = $("guide").querySelector("g").getBoundingClientRect(); box("boneco", null, r); }
+        return out;
+      };
+
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none", onUpdate: () => render(clock.t) }, 0);
+      render(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

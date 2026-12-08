@@ -1,0 +1,233 @@
+[
+ {
+  "slug": "ciencia-pena-martelo",
+  "titulo": "Pena ou martelo: qual cai primeiro?",
+  "gancho": "Pena ou martelo: qual chega primeiro no chão?",
+  "piadas": [],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "laboratorio",
+   "estados",
+   "queda-livre",
+   "formula",
+   "planeta-terra"
+  ],
+  "imagens": [
+   "Galileu Galilei",
+   "David Scott, Apollo 15",
+   "Scott na Lua, 1971"
+  ],
+  "cta": "E aí, a sua hipótese estava certa? Comenta aqui embaixo o que você achava antes do resultado!",
+  "data": "2026-11-24"
+ },
+ {
+  "slug": "ciencia-monty-hall",
+  "titulo": "Monty Hall: você deveria trocar de porta?",
+  "gancho": "Três portas, um carro e duas cabras. Você trocaria de porta?",
+  "piadas": [
+   "Até o genial Paul Erdős só acreditou vendo uma simulação. Pera aí. Nem o Erdős?"
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "balanca",
+   "biblioteca",
+   "formula",
+   "laboratorio",
+   "palco"
+  ],
+  "imagens": [
+   "A estrela de Monty Hall"
+  ],
+  "cta": "E você: antes do resultado, você teria trocado? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-0999-igual-1",
+  "titulo": "Por que 0,999... é igual a 1?",
+  "gancho": "Zero vírgula nove nove nove, com noves infinitos: é menor que um?",
+  "piadas": [
+   "Não existe nenhum. Ciência, meu amigo! Quer dizer: matemática."
+  ],
+  "bordoes": [
+   "abertura",
+   "revelacao"
+  ],
+  "cenarios": [
+   "formula",
+   "balanca",
+   "quadro-negro",
+   "estrada-tempo",
+   "laboratorio",
+   "palco"
+  ],
+  "imagens": [],
+  "cta": "E aí: você ainda acha que falta um pedacinho? Comenta a sua hipótese!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-papel-lua",
+  "titulo": "Dobrar uma folha 42 vezes chega à Lua",
+  "gancho": "Dobre uma folha de papel quarenta e duas vezes e ela chega até a Lua.",
+  "piadas": [
+   "Então por que ninguém faz isso? Porque não dá. Em dois mil e dois, uma estudante bateu o recorde: doze dobras, com um papel de mais de um quilômetro."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "formula",
+   "biblioteca",
+   "foguete",
+   "planeta-terra",
+   "laboratorio",
+   "quadro-negro"
+  ],
+  "imagens": [
+   "Estátua da Liberdade: 93 m"
+  ],
+  "cta": "Quantas vezes você consegue dobrar uma folha? Testa aí e comenta!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-mola-queda",
+  "titulo": "Qual ponta da mola cai primeiro?",
+  "gancho": "Vou soltar a mola. Fica de olho na ponta de baixo.",
+  "piadas": [
+   "Aí eu pendurei uma bola de tênis lá embaixo. Ela também ficou parada no ar. Agora tenho uma bola levitando e nenhuma explicação para os vizinhos."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [
+   "queda-livre",
+   "relogio",
+   "balanca",
+   "ondas",
+   "laboratorio",
+   "palco"
+  ],
+  "imagens": [
+   "Derek Muller",
+   "Câmera de alta velocidade",
+   "O último vagão espera"
+  ],
+  "cta": "Agora me conta. Esse foi mais um vídeo do Universo Palito! Você achava que a ponta de baixo caía junto? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-piscina-amido",
+  "titulo": "A piscina que dá para atravessar correndo",
+  "gancho": "Primeiro passo, beleza. Segundo passo, beleza. Vou parar aqui no meio... Ih. Afundei.",
+  "piadas": [
+   "Primeiro passo, beleza. Segundo passo, beleza. Vou parar aqui no meio pra explicar como funciona... Ih. Afundei.",
+   "O ketchup faz o contrário: parado, é grosso. Chacoalhou, ele escorre.",
+   "E se você afundar, puxe a perna bem devagar.",
+   "Puxão forte só deixa tudo mais duro. Aprendi do jeito difícil."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "estados",
+   "balanca",
+   "colisao",
+   "laboratorio",
+   "quadro-negro",
+   "palco"
+  ],
+  "imagens": [
+   "Água + amido de milho",
+   "Ketchup: o contrário",
+   "Colete de proteção"
+  ],
+  "cta": "Não tente isso na piscina de casa, hein. Esse foi mais um vídeo do Universo Palito! Você correria ou pararia no meio? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-aniversario",
+  "titulo": "O paradoxo do aniversário",
+  "gancho": "Tem vinte e três Palitos nessa sala. Aposto um bolo que dois fazem aniversário juntos.",
+  "piadas": [
+   "Comecei perguntando: alguém faz aniversário no mesmo dia que eu? Ninguém. Lá se foi o meu bolo."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "quadro-negro",
+   "palco",
+   "formula",
+   "balanca",
+   "estrada-tempo"
+  ],
+  "imagens": [
+   "Copa do Mundo 2014",
+   "23 jogadores por seleção"
+  ],
+  "cta": "Testa aí na sua turma ou no trabalho. Esse foi mais um vídeo do Universo Palito! Deu aniversário repetido aí? Comenta aqui!",
+  "data": "2026-11-25"
+ },
+ {
+  "slug": "ciencia-elevador-queda",
+  "titulo": "Se você pular num elevador em queda livre, sobrevive?",
+  "gancho": "O cabo do elevador arrebentou. Faltam dez andares até o chão. Se você pular no último segundo, sobrevive?",
+  "piadas": [
+   "E sem janela, ninguém vê o chão chegando. Na simulação, eu pulei cedo demais. Bati a cabeça no teto. O que machuca não é a queda. É a parada brusca lá no fundo."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "balanca",
+   "elevador-cabine",
+   "cidade-moderna"
+  ],
+  "imagens": [
+   "Pulo de ~70 cm"
+  ],
+  "cta": "Testado e comprovado: quem te salva é o freio, não o pulo. Esse foi mais um vídeo do Universo Palito! E você, ia tentar pular? Comenta aqui!",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "ciencia-buraco-terra",
+  "titulo": "E se você cavasse um buraco que atravessa a Terra?",
+  "gancho": "Você cava um buraco reto que atravessa a Terra inteira e pula dentro. Quanto tempo até sair do outro lado?",
+  "piadas": [
+   "Hipótese! Eu caio até o centro... e fico preso lá, flutuando no meio da Terra. Por via das dúvidas, levei um lanche."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "pendulo",
+   "grafico",
+   "formula",
+   "laboratorio"
+  ],
+  "imagens": [],
+  "cta": "No mundo perfeito, quarenta e dois minutos. Na Terra real, só um sonho. Esse foi mais um vídeo do Universo Palito! Você pularia nesse buraco? Comenta aqui!",
+  "data": "2026-12-01"
+ },
+ {
+  "slug": "ciencia-peso-nuvem",
+  "titulo": "Quanto pesa uma nuvem?",
+  "gancho": "Essa nuvem branquinha parece leve como algodão. Mas quanto ela pesa de verdade?",
+  "piadas": [
+   "Hipótese! Uma nuvem pesa menos que um travesseiro. Afinal, ela flutua.",
+   "É como descer uma escada rolante que sobe. Você anda, anda... e continua no mesmo lugar."
+  ],
+  "bordoes": [],
+  "cenarios": [
+   "balanca",
+   "estados",
+   "formula",
+   "tempestade"
+  ],
+  "imagens": [
+   "Cúmulo ≈ 1 km de lado",
+   "Clipe ≈ 1 grama",
+   "Feita de gotinhas",
+   "Fio de cabelo ≈ 0,08 mm",
+   "Ar quente sobe"
+  ],
+  "cta": "Então, da próxima vez que olhar um cúmulo, lembra dos cem elefantes lá em cima. Esse foi mais um vídeo do Universo Palito! Quanto pesa uma nuvem de tempestade? Comenta a sua hipótese!",
+  "data": "2026-12-01"
+ }
+]

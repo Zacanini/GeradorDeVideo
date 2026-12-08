@@ -94,6 +94,26 @@ def library(log: Path) -> dict[str, Path]:
     return out
 
 
+def speech_events(sc, t: dict, words: list[dict], guide: bool) -> list[tuple[int, str]]:
+    """Efeitos das trocas de foto e das ênfases na palavra falada."""
+    from studio.brief import say_times, shot_times
+
+    ev = []
+    v = sc.visual
+    end = t["start_ms"] + t["dur_ms"]
+    if v.kind == "image" and v.layout == "full" and v.shots:
+        ev.extend((round(a * 1000) - 150, "swish") for a, _ in shot_times(v, t, words)[1:] if a * 1000 < end)
+    for say, cue in zip(sc.say, say_times(sc, t, words)):
+        if say.style == "cta":
+            continue
+        ms = round(cue * 1000) + (300 if guide and say.style == "date" else 0)
+        if ms < end:
+            ev.append((ms, "swish" if say.style == "name" else "hit"))
+            if say.style == "date":
+                ev.append((ms, "boom"))
+    return ev
+
+
 def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, str]]:
     """(ms absoluto, efeito) a partir do roteiro e dos tempos reais da narração."""
     from studio.brief import item_cues
@@ -106,29 +126,37 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
             ev += [(max(0, t0 - 550), "riser"), (t0 + 450, "boom")]
         elif bleed:
             ev.append((max(0, t0 - (500 if k else 0)), "whoosh"))
-            if v.kind == "image" and v.shots:
-                from studio.brief import shot_times
-
-                ev += [(round(a * 1000) - 150, "swish") for a, _ in shot_times(v, t, words)[1:]]
-            else:
+            if not v.shots:
                 n = 1 + len(v.images) if v.kind == "image" else 1
                 ev += [(round(t0 + j * dur / n - 350), "swish") for j in range(1, n)]
         elif k:
             ev.append((t0, "swish"))
+        # passagens da etapa 3 (mesma escolha do template): chicote = whoosh, meio-tom = pop na entrada
+        from studio.brief import shot_times, transitions
+
+        vert = getattr(script, "format", "vertical") == "vertical"   # o template vertical (explainer-v1) desenha isso
+        tr = transitions(script)[k] if vert else ""
+        if tr == "whip" and not bleed:
+            ev.append((max(0, t0 - 250), "whoosh"))
+        elif tr == "halftone":
+            ev.append((t0, "pop"))
+        if vert and k == len(script.scenes) - 1 and getattr(script, "cta_box", ""):   # chamada encenada
+            from studio.brief import cta_box
+
+            cb = cta_box(script, timeline, words)
+            if cb:
+                tp = cb["t"] + 0.5 + min(0.09, 0.9 / max(1, len(cb["text"]))) * len(cb["text"]) + 0.25
+                ev += ([(round((cb["t"] + 0.5) * 1000), "tick"), (round(tp * 1000), "pop")] if cb["kind"] == "comentario"
+                       else [(round((cb["t"] + 0.9) * 1000), "pop")])
+        if vert and v.kind == "image" and v.shots and v.layout == "full" and words:   # cada foto que cai na pilha
+            ev += [(round(a * 1000 - 40), "pop") for a, _ in shot_times(v, t, words)[1:]]
         if v.kind == "set":   # ações do cenário (a maçã que cai, o canhão, o raio...)
             from studio.sets import sfx_events
 
             ev += sfx_events(sc, t, words)
         if k == 0 and v.kind == "title":
             ev.append((t0 + 150, "boom"))
-        if sc.say:   # ênfases: impacto nas datas/frases, whoosh nos nomes
-            from studio.brief import say_times
-
-            late = 300 if getattr(script, "guide", False) else 0
-            for s, c in zip(sc.say, say_times(sc, t, words)):
-                ms = round(c * 1000)
-                ev += [(ms + late, "hit"), (ms + late, "boom")] if s.style == "date" else \
-                      [(ms, "hit")] if s.style == "big" else [(ms, "swish")]
+        ev += speech_events(sc, t, words, script.guide)
         if v.kind == "stat":   # com o boneco, o número voa da mão e pousa ~0,95 s depois: o impacto vai junto
             ev.append((t0 + (950 if getattr(script, "guide", False) and not sc.guide else 200), "hit"))
         seq = {"bullets": v.items, "timeline": v.items, "chart": v.items,
@@ -153,7 +181,7 @@ def guide_events(comp: Path, log: Path, size: tuple[int, int]) -> list[tuple[int
     probe = comp / "_sounds.html"
     probe.write_text((comp / "index.html").read_text(encoding="utf-8").replace("</body>", GUIDE_JS + "</body>"),
                      encoding="utf-8")
-    cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", f"--window-size={size[0]},{size[1]}",
+    cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files", f"--window-size={size[0]},{size[1]}",
            "--virtual-time-budget=8000", "--dump-dom", probe.as_uri()]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
     probe.unlink(missing_ok=True)

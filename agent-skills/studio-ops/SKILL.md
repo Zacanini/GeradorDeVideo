@@ -17,6 +17,8 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio fetch <url> <slug> --rights confirmed\|test-only [--max-height 2160] [--mode short-polish]` | Baixa o vídeo da URL (YouTube etc.) na maior resolução e cria o projeto; origem vai para `job.json` | rede: ~1–5 min; só com URL dada pelo usuário |
 | `.\studio study <slug>` | Estuda o estilo de um vídeo de referência (baixe com `fetch --rights test-only`; transcreva antes para ter a fala): cortes/min, duração dos planos, paleta, ritmo da fala; grades de quadros em `previews/study_NN.png` | ~10 min para 20 min de vídeo (decodificação) |
 | `.\studio sets` / `sets gallery [--names a,b]` | Catálogo dos cenários desenhados (ações, pontos do boneco) / renderiza a galeria de conferência (`library/sets-gallery/galeria.mp4` + `galeria.png`) | instantâneo / ~10 min os 30 |
+| `.\studio sync <slug>` | Sincronia fala × visual: frase por frase o que entra na tela, alertas de repetição, rotas e gatilhos → `plan/sync.md`; também sai no storyboard | segundos |
+| `.\studio direcao <slug> [--plano caminho.json]` | Valida `plan/direction.json` contra o roteiro: cenas, receitas, ms inteiros, âncoras e lacunas declaradas. Somente leitura; não aprova imagem/áudio nem altera fila | segundos |
 | `.\studio broll <slug>` | Planejador de B-roll: lugares (com lat/lon, propõe mapa `geo`), datas, números e pessoas da narração → `plan/broll.json` + pendências por cena | segundos |
 | `.\studio ingest <slug>` | probe, hash, áudio 16 kHz, loudness EBU R128, proxy ≤540p | ~5 min por 30 min de vídeo (só na 1ª vez) |
 | `.\studio transcribe <slug>` | Vídeo inteiro com large-v3-turbo (análise) → `analysis/transcript.*` | ~1× tempo real (30 min ≈ 32 min) |
@@ -27,10 +29,21 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio draft <slug> [--clip id] [--quality draft]` | Enquadra 9:16 (FFmpeg), compõe legenda/título (HyperFrames), QC + folha de contato | ~3,5 min por clip de 45 s |
 | `.\studio framing <slug> [--clip id] [--force]` | Com `"framing": "face-auto"` no plano: decide por cena rosto (recorte) × blur-fill → `plan/clips/<id>/framing.json` | ~5 s por clip |
 | `.\studio polish <slug>` | short-polish: cria o plano (vídeo todo), legenda large-v3 e calcula `remove` (pausas, vícios, repetições) | ~5× a duração do vídeo (1ª vez) |
-| `.\studio brief <slug> --title "..."` | Projeto de vídeo do zero (roteiro em `plan/script.json`) | instantâneo |
+| `.\studio brief <slug> --title "..." --canal <canal>` | Projeto de vídeo do zero (roteiro em `plan/script.json`, com `"channel"`) | instantâneo |
+| `.\studio canais [list\|show <canal>\|suggest "tema"]` | Universo Palito: canais, persona (ficha + bíblia), canal sugerido para um tema | instantâneo |
+| `.\studio canais check <slug>` / `caderno <canal>` | Conferência do roteiro contra a persona; episódios já feitos no canal | instantâneo |
+| `.\studio canais avatar` | Fotos de perfil em `universo-palito/marca/`: os 5 Palitos juntos (canal único em todas as redes) e uma por Palito (capa de série) | ~15 s |
+| `.\studio canais banner` | Capa do canal no YouTube (2560x1440, faixa do celular conferida) em `universo-palito/marca/` | ~10 s |
+| `.\galeria` (ou atalho "Galeria Palito") | Galeria local no navegador (Python do Windows, sem Docker): prévias, finais, capas, textos; marca onde foi publicado em `universo-palito/publicacoes.csv`. Ao mudar `scripts/galeria.py`, reinicie a galeria aberta | instantâneo |
+| `.\studio pacote <slug> [--so capa\|textos]` | Capa e textos de publicação (Shorts, Reels, TikTok); registra no caderno. Não posta | ~10 s |
 | `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
 | `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
 | `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |
+| `.\studio produce <slug> --preview` | Prévia (vertical, wide e mapa) em draft a 15 fps → `previews/<slug>_previa.mp4` e `qc_preview.json` | varia com o roteiro |
+| `.\studio fila add <slug> [--etapas ...]` | Enfileira a parte mecânica de um vídeo (padrão: `narrate,storyboard,preview,leve`; depois do ok: `final,pacote,leve`) | instantâneo |
+| `.\studio fila run [--esperar 300]` | Trabalhador da fila: um vídeo por vez, para no primeiro problema; rode em segundo plano | o tempo dos vídeos |
+| `.\studio revisar <slug> [--final]` | Setor de qualidade: relatório curto (técnico, voz × roteiro, sincronia, mapa fora de hora, boneco × clima, capricho, engajamento) + `previews/revisao.png` | ~10 s |
+| `.\studio fila status` / `cancel <id>` | Estado dos trabalhos (ok, revisar, erro) com o resumo de cada etapa | instantâneo |
 | `.\studio geo pull [--tiles B1,C1]` | Mapa de satélite NASA (500 m/px, blocos de 90°) + Natural Earth em `/models/geo` | rede: ~400 MB (já baixado: globo inteiro) |
 | `.\studio compare <slug> [--clip id]` | Vídeo antes/depois lado a lado → `output/<clip>_antes_depois.mp4` | ~10 s por clip |
 | `.\studio transcript-derive <slug>` | Regenera txt/srt a partir do JSON (sem modelo) | segundos |
@@ -38,6 +51,10 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio status <slug>` | Etapas concluídas, tempos, RAM | instantâneo |
 | `.\studio render-smoke` | Render de teste 10 s 1080×1920 + validação | ~40 s |
 | `.\studio schemas` | Exporta JSON Schemas para `contracts/` | instantâneo |
+| `.\studio motion list` | Seis receitas executáveis e ações/parâmetros do catálogo | instantâneo |
+| `.\studio repertorio [--receita ...] [--consulta ...] [--id set:pendulo]` | Consulta editorial ao mesmo catálogo de cenários antigos e novos; ficha/limites/exemplo | instantâneo |
+| `.\studio motion demo --format vertical --render` | Galeria técnica 42 s, isolada; também `wide`; sem nova voz | medir no manifesto, cache por conteúdo |
+| `.\studio motion compare --render` | Trecho Encontro das Águas, mesma voz, componentes antes/depois | medir no manifesto; não altera o final |
 
 Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir um comando sem mudanças
 é instantâneo; use `--force` só quando quiser refazer de propósito.
@@ -73,7 +90,10 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 
 ## Fluxo brief-to-video (vídeo do zero, Fase 3)
 
-1. `.\studio brief <slug> --title "..."` cria o projeto (sem vídeo de origem).
+Nos shorts sociais, use `agent-skills/engajamento-shorts/SKILL.md` para casar o gancho, a resolução e o pedido ao público. No vertical, um item de `say` com `style: "cta"` insere o cartão na palavra `at`, durante o vídeo ou no encerramento.
+
+1. `.\studio brief <slug> --title "..." --canal <canal>` cria o projeto (sem vídeo de origem). O canal define a
+   persona do boneco e os padrões de voz, ritmo, look e trilha (skill `universo-palito`).
 2. Pesquise o tema e anote fontes rastreáveis (título, editora, URL, data de acesso). Fato sem fonte não entra.
 3. Escreva `plan/script.json` (schema `contracts/script.schema.json`): 6–12 cenas de 4–12 s, cada uma com
    `narration` (frases curtas, números por extenso), `visual` (`title`, `kinetic`, `bullets`, `stat`, `quote`,
@@ -126,8 +146,8 @@ O formato (`vertical` 9:16, `wide` 16:9, `map`) define só proporção, zonas se
 |---|---|---|---|---|
 | `geo` (mapa de satélite com câmera viva, rotas, tropas, clima, cartões) | todo lugar, viagem, guerra, fronteira | ✅ | ✅ | ✅ |
 | `set` (cenário desenhado onde o boneco ATUA: maçã que cai, canhão, quadro-negro...) | cenas encenadas, humor, explicação | ✅ | ✅ | — |
-| `image` com `shots` (foto na palavra) | pessoas, objetos, eventos | foto simples | ✅ | — |
-| `say` (texto grande na palavra; data sai da mão do boneco) | datas, revelações, nomes | — | ✅ | `date`/`tag` |
+| `image` com `shots` (foto na palavra) | pessoas, objetos, eventos | ✅ | ✅ | — |
+| `say` (texto grande na palavra; data sai da mão do boneco) | datas, revelações, nomes | ✅ | ✅ | `date`/`tag` |
 | `stat`, `bullets`, `compare`, `quote`, `title`, `kinetic` | números, listas, comparação | ✅ | ✅ | `counter` |
 | `timeline`, `chart`, `chapter` | cronologia, dados, capítulos | — | ✅ | — |
 | boneco (`guide`), fechamento sincronizado | o host | ✅ | ✅ | ✅ |
@@ -136,11 +156,11 @@ O formato (`vertical` 9:16, `wide` 16:9, `map`) define só proporção, zonas se
   - mesmo `geo` do formato map (`look`, `pins`, `route`, `token`, `card`, `card_at`, `weather`...);
   - os lugares vão em `places` do roteiro (lat/lon);
   - o recorte do mapa é automático pelos lugares citados (ou `geo.region`);
-  - é renderizada como clipe (com cache) e entra em fusão; os efeitos do mapa vão para o áudio do vídeo;
+  - o storyboard captura um quadro direto do mapa. Prévia e final usam o clipe animado em cache; os efeitos vão para o áudio do vídeo;
   - `"token": "guide"` faz o boneco andar pela rota.
   - Use uma a cada 1–2 min em vídeos com lugares; 6–12 s cada.
 - **Planejador de B-roll** (`.\studio broll <slug>`, rode depois do 1º rascunho do roteiro). Lê a narração e lista:
-  - lugares com coordenadas, propondo mapa (e rota quando eles se encadeiam entre cenas);
+    - lugares com coordenadas, propondo rotas quando a fala descreve um deslocamento com lugares na mesma cena;
   - datas, que viram `say date`;
   - números, que viram `say`/`stat`;
   - pessoas e coisas, com a consulta pronta para `images find`.
@@ -182,7 +202,7 @@ política, geografia, curiosidades, ciência e matemática; muda só o `look`.
   `{"shots": [{"file": ".../newton1689.jpg", "heading": "Isaac Newton"}, {"file": ".../orbita.png", "at": "Lua"},
   {"file": ".../prisma.jpg", "at": "luz"}]}`.
   - A 1ª foto abre a cena; as outras cortam ~0,25 s antes da palavra `at`, com whoosh.
-  - Cada foto pode ter `heading` (palavra-chave grande em serifa, só enquanto ela está na tela) e `points` (nomes).
+  - Cada foto pode ter `heading` (palavra-chave enquanto ela está na tela) e `points` (nomes). No vertical a sequência troca dentro do quadro de foto; `points` usa frações desse quadro.
   - Regra: NENHUM substantivo concreto falado (pessoa, lugar, objeto, evento) fica sem a imagem dele. Foto
     "genérica bonita" não serve; se não houver imagem do que é dito, use `say` (texto grande) em vez de foto aleatória.
 - `say` na cena: ênfase grande no centro, na palavra, com soco de câmera + clarão + impacto sonoro.
@@ -190,7 +210,7 @@ política, geografia, curiosidades, ciência e matemática; muda só o `look`.
   - `big` (frase de impacto, 2–5 palavras, `*palavra*` em dourado): o boneco aponta.
   - `name` (nome em versais).
   - Use 1 a cada 6–10 s; na abertura, 2–3 nos primeiros 15 s.
-- Ritmo: o storyboard do wide devolve `pacing` (`visuals_per_min`, que conta fotos + ênfases; alvo 15–20) e
+- Ritmo: o storyboard do vertical e do wide devolve `pacing` (`visuals_per_min`, que conta fotos + ênfases; alvo 15–20) e
   `long_holds` (foto parada > 6,5 s). Corrija antes de renderizar.
 
 **Abertura (os primeiros 20 s decidem o vídeo):**
@@ -218,8 +238,8 @@ Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado
 1. Imagens em lote, num container só:
    - `.\studio images find <slug> --queries projects/<slug>/plan/queries.json` (lista de consultas);
    - depois `.\studio images fetch <slug> --picks projects/<slug>/plan/picks.json` (`[{name, query, n}]`).
-2. `storyboard` → corrija `layout_problems` e `pacing`.
-3. `narrate` → `produce --preview` (draft, 15 fps: ~metade do tempo) → mostre a prévia ao usuário.
+2. `narrate` → `storyboard` → `sync`. Corrija `layout_problems`, `pacing`, `safe_zones` no vertical e os alertas de fala × visual.
+3. `produce --preview` (vertical/wide, draft a 15 fps) → confira o QC e mostre a prévia ao usuário.
 4. Só depois do ok: `produce` final.
 
 **Identidade visual (`"look"`):**
@@ -228,6 +248,57 @@ Acrescente `guide` só para gestos ligados ao conteúdo: segurar o objeto citado
   - Capítulo "*capítulo N* / TÍTULO EM VERSAIS". Imagens: pinturas e gravuras clássicas, mapas antigos, estátuas.
 - `classic`: ciência, matemática, tecnologia, curiosidades modernas.
   - Sans pesada, marca-texto amarelo, fundo azul. Mesmo ritmo e mesma estrutura de roteiro.
+
+## Sincronia fala × visual (a lapidação — faça SEMPRE)
+
+Use a skill local `revisao-visual` (`agent-skills/revisao-visual/SKILL.md`) para verificar o conteúdo dos quadros e sua correspondência com a fala.
+
+Para documentais, distribua fotos de lugares, peças ou fontes históricas conforme a fala; use diagramas nas explicações e interações 2D nas ações. Confira a variedade também entre arquivos diferentes com a mesma forma. Nos mapas, faça rótulos, ligação, rota, câmera e efeitos aparecerem quando ajudam a entender a comparação ou deslocamento. Em efeitos com texto em movimento, confira o contraste no quadro em que atravessa o fundo mais claro e o mais escuro. Na biblioteca, a janela clara exige preenchimento escuro nas letras, com contorno claro para os trechos sobre a parede.
+
+O espectador ouve uma frase e precisa VER aquela frase. Regra de ouro: **cada frase com ideia nova ganha um visual
+novo no instante da palavra-chave**. Um visual "genérico" segurando várias frases de assuntos diferentes é erro, e
+foi a crítica do usuário: o boneco andava no mapa enquanto se falava da mãe e dos relógios, e quando chegou a
+Cambridge nada lembrava colégio.
+
+### Roteiro em batidas (antes de escrever o JSON)
+1. Quebre a narração em frases curtas. Cada frase é uma **batida**.
+2. Para cada batida, escreva:
+   - o assunto (quem, o quê, onde, quando, quanto);
+   - a palavra-chave;
+   - a ferramenta da tabela abaixo.
+3. **Uma cena = um assunto.** Se a fala muda de assunto, divida a cena. Ex.: "a mãe casou de novo e o deixou com a
+   avó" (foto ou `set`) | "construía relógios de sol e moinhos" (foto ou cenário) | "em 1661 entrou no Trinity
+   College, em Cambridge" (mapa curto com a viagem + cartão do Trinity, ou `set` biblioteca).
+4. **Mapa (`geo`) só para a frase que fala do lugar ou da viagem.** A rota começa e termina nas palavras dos lugares
+   (automático; `route_at` força o início). Frases sem lugar vão para outra cena. O mapa fica curto: 4–8 s.
+5. **Destino nomeado = elemento do destino na tela:** cartão (`card`), foto ou cenário. Universidade/escola → `set`
+   biblioteca ou quadro-negro; batalha → campo-batalha; descoberta → laboratório ou macieira...
+6. Rode `.\studio sync <slug>` depois do `narrate`; o storyboard também mostra os alertas em `sync`. Corrija TODOS
+   antes da prévia:
+   - **frase sem visual** → dê uma foto, ênfase, ação de cenário ou do boneco nessa frase;
+   - **fala fora do mapa** → tire a frase da cena geo;
+   - **palavra não encontrada** → use a palavra como o Whisper escreveu (veja `plan/sync.md`) ou uma vizinha;
+   - **cena com muitas ideias** → divida a cena.
+   - **imagem sustentada** → confira o tempo contínuo do arquivo; recorte ou zoom conta como continuidade, inclusive na cena seguinte.
+   - **deslocamento sem rota**, **rota sem lugar citado**, **token incompatível** e **sentido da rota invertido** → confira partida, chegada e sentido. Represente o movimento falado com navio, tropas ou cavalaria quando a fonte sustentar.
+
+### Qual ferramenta para cada tipo de frase (use sem medo; misture)
+| A frase fala de… | Use | Exemplo |
+|---|---|---|
+| lugar, viagem, fronteira, guerra no mapa | `geo` curto (rota/alfinete/cartão) | "chegou a Cambridge" |
+| pessoa com rosto conhecido | `shots` com `at` no nome + rótulo `points` | "Edmond Halley" |
+| acontecimento físico, ação, piada visual | `set` com a ação no verbo | "a maçã caiu" → `cair` |
+| conceito abstrato (ideia, energia, economia, justiça) | `set` (mente, átomo, bolsa, balança) | "uma bolha estourou" |
+| data | `say` `date` (sai da mão do boneco) | "em 1665" |
+| número | `stat` ou `say big` | "cem mil mortos" |
+| lista, etapas | `bullets`/`timeline` ou `set` estrada-tempo/quadro-negro | "três leis" |
+| comparação, dilema | `set` balança ou `compare` | "ouro ou penas" |
+| emoção, tom (perda, ameaça, euforia) | `mood` + ação do boneco (`guide`) | "sozinho" → `sad` |
+| pergunta ao público | boneco `think` + `say big` | "mas como?" |
+| frase de impacto | `say big` (texto grande, soco de câmera) | "ela *cai*." |
+
+Ritmo-alvo: algo novo na tela a cada 2–4 s; nenhum visual parado por mais de ~6 s. Não economize ferramentas: um
+mesmo trecho pode ter foto + ênfase + ação do boneco.
 
 ## Cenários desenhados (cena `set`) — o diretor de cena
 
@@ -253,6 +324,14 @@ desenho em `sets-*.js`), todos em wide e vertical.
   - `set.texts`: textos fixos (linhas iniciais do quadro, cartões do detetive, rótulos da balança);
   - `set.start`: ponto inicial do boneco;
   - `set.camera`: `auto` | `static` | `push` | `pull` | `pan-left` | `pan-right`.
+  - `set.params`: ajustes do cenário (ciências: fórmulas em LaTeX, função do gráfico, ângulo, velocidade, equação
+    química...). `studio sets` lista os parâmetros de cada um.
+- **Ciências (matemática, física, química):** 16 cenários com simulação e fórmulas (KaTeX):
+  - `formula`, `grafico`, `geometria`;
+  - `queda-livre`, `lancamento`, `pendulo`, `plano-inclinado`, `colisao`, `ondas`, `circuito`, `optica`;
+  - `tabela-periodica`, `atomo-bohr`, `molecula`, `reacao`, `estados`.
+
+  Use a skill **`professor`** para roteirizar aulas e explicações (qual cena para cada frase, fórmulas, pronúncia).
 
   No `guide` da cena, `{"act": "...", "spot": "nome"}` faz o boneco andar até um ponto do cenário.
 - **Quando usar**: 1 cenário a cada ~30–45 s no wide, alternando com fotos (`shots`), mapas (`geo`) e `say`. Nos
@@ -275,6 +354,7 @@ desenho em `sets-*.js`), todos em wide e vertical.
 | `quadro-negro` | matemática, explicação, escola | `escrever`, `formula`, `sublinhar`, `apagar` | quadro, frente, mesa |
 | `laboratorio` | química, ciência, invenção | `borbulhar`, `explodir`, `faisca`, `descoberta` | bancada, fundo |
 | `biblioteca` | história, filosofia, conhecimento | `abrir-livro`, `livro-cai`, `pilha` | mesa, estante |
+| `aldeia-rio` | ilustração de lavoura, pesca e moradia | `cultivar`, `pescar`, `habitar` | margem, lavoura, rio, aldeia |
 | `campo-batalha` | guerra, história militar, conflito | `disparar`, `avancar`, `bandeira` | trincheira, colina |
 | `navio-mar` | navegação, descobrimentos, viagem | `zarpar`, `tempestade`, `terra-a-vista` | cais, ponta |
 | `cidade-antiga` | Roma, Grécia, impérios | `ruir`, `fogo`, `multidao`, `faixa` | praca, escadaria |
@@ -405,7 +485,23 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
   1 cartão a cada 2–3 cenas; batalhas como `battle`; feche com `outline`/`fill` e vista aberta.
 - Legenda: `"caption_style": "word-highlight"` (blocos de 3 palavras, palavra falada em amarelo; o texto sai do
   roteiro, os tempos do Whisper). Som: `"sfx_db": -11` e `"music"` (trilha em `library/music`, `"music_db": -20`).
-- Cobertura: o globo inteiro (8 blocos 500 m/px). Regiões perto dos polos (|lat| > 80) não existem.
+- Cobertura: o globo inteiro (8 blocos 500 m/px), até ±85° de latitude. ATENÇÃO: a cena geo em latitude alta
+  (Svalbard, 78°N) ainda sai preta; use imagem de mapa nesses casos.
+- **Câmera em perspectiva (2026-11-24):** `"map_tilt": 30–38` no roteiro inclina o mapa (o chão recua até o
+  horizonte, com céu no topo); `geo.tilt` muda por cena (use ~18–22 nas vistas bem abertas, para não mostrar a
+  borda do mapa; amplie `region` com folga). Rótulos, fotos, tropas e o boneco ficam em pé, projetados.
+- **Fotos no mapa:** `geo.photos: [{file, place, at, label, dx}]` = retrato ou foto do lugar em bolinha, presa ao
+  lugar, entra na palavra `at` (ou quando o lugar é falado). Use para TODA pessoa citada (conta como rosto no
+  `sync`) e para lugares marcantes. `dx` (-1..1) desvia para o lado quando há duas fotos no mesmo lugar.
+- **Boneco andando no mapa:** `token: "guide"` numa rota faz o próprio apresentador (com a persona) andar sobre o
+  mapa, grande na perspectiva; o do canto some enquanto isso.
+- **Chamada no mapa:** o formato map não tem cartão `say cta`; use `"outro": "Comenta: ..."` e a pergunta na
+  última frase. O `produce --preview` do map sai leve em `previews/<slug>_previa.mp4` (15 fps, draft); o final
+  (30 fps) vai para `output/` só depois do ok, com `studio produce <slug>`. Um mapa em perspectiva leva ~55 min no
+  final; a prévia, cerca da metade.
+- **Um render por vez:** dois `produce` em paralelo travam a captura de quadros (render parado em ~44%).
+- **Rótulo x tropas:** quando o storyboard acusa rótulo sobre tropas ou fora do quadro, prefira `follow: false`
+  (enquadra a rota toda), `span_km` maior, `look` com folga ou `token_count: 1`; `side` só se ainda precisar.
 - Revise com `storyboard` (1 quadro por cena) antes do `produce`. Matemática ("câmera sobre números") é o próximo passo.
 
 ## Acabamento (Fase 2)
@@ -433,6 +529,39 @@ etiqueta amarela, número grande e contorno de mar/país. Sem legenda (`"caption
 - **QC**: `text_in_safe_zones` (caixas reais medidas no Chrome contra topo/rodapé/botões do TikTok/Reels/Shorts) e
   `face_clear_of_text`. Se falhar, encurte o título/legenda ou ajuste o corte; não desligue o check.
 - Pedidos do usuário como "estilo karaoke", "sem recorte no rosto", "cor da marca X" viram esses campos.
+
+## Fila de produção (decisão do usuário, 2026-11-24)
+Para produzir vários vídeos, não espere cada render: escreva o roteiro, enfileire e já comece o próximo.
+Atualização do usuário (2026-11-27): o agente principal escreve e acompanha, usando skills por função;
+um agente independente faz a revisão delimitada (skill `direcao-audiovisual`, referência `revisao.md`).
+Essa revisão substitui a antiga proibição de qualquer subagente; não criar equipe paralela permanente.
+1. Roteiro pronto e `studio canais check` limpo → `.\studio fila add <slug>` (voz, storyboard, prévia leve,
+   `revisar`, cópia leve para o celular). O ciclo de correção e aprovação está na skill `qualidade-palito`.
+2. Se o trabalhador não está rodando (`fila status`), inicie UM em segundo plano: `.\studio fila run`. Ele sai
+   sozinho depois de `--esperar` segundos sem trabalho. Nunca dois ao mesmo tempo (renders lado a lado travam).
+3. Acompanhe `.data/fila/eventos.log` com Monitor (`PRONTO`, `REVISAR`, `ERRO`, `FIM`, `PARADO`) e siga escrevendo.
+4. `REVISAR ... storyboard`: o storyboard teve problema de layout, zona segura ou sincronia; a prévia NÃO foi
+   feita. Veja `fila status` (resultados), corrija o roteiro e enfileire de novo (a voz em cache não refaz).
+5. `FIM` → confira os quadros (skill revisao-visual) e mande `previews/_previa_remota.mp4` ao usuário.
+6. Aprovado (modo autônomo: veredito limpo + folha conferida): `.\studio fila add <slug> --etapas final,revisar,pacote,leve` (final 30 fps, capa e textos,
+   cópia leve `output/<slug>_remoto.mp4`).
+
+## Lições técnicas dos vídeos de 2026-11-24
+- **Entonação (Kokoro não tem emoção):** `Script.intonation` (a ficha preenche com `voz.entonacao`) dá a cada frase
+  um tom em semitons pelo clima e pela pontuação (FFmpeg `rubberband`, formantes preservados). O clima `playful`
+  marca piadas. Com `intonation` 0 a voz é a de antes (cache igual).
+- **Pergunta e exclamação:** a curva de tom (prosódia v2/v3) foi REPROVADA pelo usuário ("gás hélio"); fica
+  desligada (`prosody.CURVES = False`). Não religue sem o ok dele.
+- **Legenda desvia dos textos do cenário** (contadores, placas em `#setfronts`), além do boneco e das chamadas.
+- **Palavra estrangeira:** o Kokoro pronuncia mal ("typewriter") e o Whisper não a acha para o `at`. Não fale a
+  palavra; mostre-a com `say`.
+- **Números falados viram algarismos na transcrição:** ancore `at` na palavra vizinha. Vale também para as letras
+  soltas ("Q, W, E").
+- **Relógio (`relogio`):** `girar` só mostra o contador com intervalo no `text` ("1800 → 1896").
+- **Mapa no vertical:** cada lugar citado na frase vira alfinete (`places` + `pins`). Senão o sync acusa "fala fora do
+  mapa". Continentes já são reconhecidos como lugar.
+- **Imagens do Commons:** `studio images get/fetch` pedem miniaturas em tamanho padrão (o original dá 429). Retratos
+  pequenos (menos de 500 px) chegam com 330 px e ficam borrados; prefira versões maiores.
 
 ## Regras de economia de tokens
 

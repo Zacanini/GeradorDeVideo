@@ -127,6 +127,7 @@
     },
   };
   ACTS.explain = ACTS.talk; ACTS.show = ACTS.present;
+  ACTS.reach = ACTS.point; // a pose prepara o corpo; a mão direita usa IK no contato abaixo.
   const SYMBOL = { think: "?  ?  ?", surprise: "!", cheer: "✨", dance: "♪", shrug: "?" };
 
   function mix(a, b, wBody, wArms, wHead) {
@@ -142,6 +143,7 @@
     neutral: { smile: 0.25, brow: 0, browIn: 0, energy: 1, tilt: 0, down: 0, asym: 0 },
     happy: { smile: 0.8, brow: 0.35, browIn: 0, energy: 1.1, tilt: 0.03, down: 0, asym: 0 },
     excited: { smile: 1, brow: 0.7, browIn: 0, energy: 1.3, tilt: 0, down: 0, asym: 0 },
+    playful: { smile: 0.95, brow: 0.55, browIn: 0, energy: 1.25, tilt: 0.07, down: 0, asym: 0.6 },
     curious: { smile: 0.15, brow: 0.5, browIn: 0, energy: 0.95, tilt: 0.08, down: 0, asym: 1 },
     tense: { smile: -0.25, brow: -0.2, browIn: -1, energy: 0.85, tilt: 0, down: 0, asym: 0 },
     serious: { smile: -0.1, brow: -0.15, browIn: -0.6, energy: 0.8, tilt: 0, down: 0.3, asym: 0 },
@@ -163,6 +165,28 @@
     return [hip[0] + THIGH * Math.cos(base), hip[1] + THIGH * Math.sin(base)];
   }
 
+  // ── acessórios das personas (Universo Palito; nomes iguais a studio/channels.py ACCESSORIES) ──────────────
+  // cabeça: desenhados em coordenadas da cabeça (centro 0,0; raio R), giram com ela. Corpo/mão: atualizados por quadro.
+  const INK = 'stroke="#111" stroke-width="1.6" stroke-linejoin="round"';
+  const ACC_HEAD = {
+    "oculos-protecao": (c) => `<path d="M-17.2,-9.5 Q0,-16.5 17.2,-9.5" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>` +
+      `<rect x="-11.5" y="-19.5" width="10" height="7.6" rx="3.4" fill="#cfeaff" ${INK}/><rect x="1.5" y="-19.5" width="10" height="7.6" rx="3.4" fill="#cfeaff" ${INK}/>` +
+      `<path d="M-1.5,-15.8 L1.5,-15.8" ${INK}/><path d="M-9.5,-17.6 L-7,-17.6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>`,
+    "chapeu-explorador": (c) => `<ellipse cx="0" cy="-12.5" rx="27" ry="4.6" fill="#c9a45f" ${INK}/>` +
+      `<path d="M-16.5,-12 Q-16,-32 0,-32.5 Q16,-32 16.5,-12 Z" fill="#dcbc80" ${INK}/>` +
+      `<path d="M-16.3,-15.5 Q0,-13 16.3,-15.5 L16.4,-19.5 Q0,-17 -16.4,-19.5 Z" fill="${c}" ${INK}/>`,
+    "headset": (c) => `<path d="M-21,3 A21,21 0 0 1 21,3" fill="none" stroke="#2a2a30" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<rect x="-25" y="-5" width="8" height="15" rx="3.5" fill="${c}" ${INK}/><rect x="17" y="-5" width="8" height="15" rx="3.5" fill="${c}" ${INK}/>` +
+      `<path d="M-20,9 Q-15,18 -6,16.5" fill="none" stroke="#2a2a30" stroke-width="2" stroke-linecap="round"/><circle cx="-5" cy="16.3" r="2.4" fill="#2a2a30"/>`,
+    "oculos-vr": (c) => `<path d="M-17.5,-13 L17.5,-13" stroke="#2a2a30" stroke-width="2.4"/>` +
+      `<rect x="-13" y="-19.5" width="26" height="10" rx="3.5" fill="${c}" ${INK}/><path d="M-9,-16.5 L-3,-16.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>`,
+    "bone-detetive": (c) => `<path d="M16,-11 L28,-8.5 L16,-6.5 Z" fill="#8a6a4a" ${INK}/><path d="M-16,-11 L-26,-9 L-16,-6.5 Z" fill="#8a6a4a" ${INK}/>` +
+      `<path d="M-17,-8 Q-16.5,-29 0,-29.5 Q16.5,-29 17,-8 Z" fill="#a8875f" ${INK}/>` +
+      `<path d="M-9,-27 L-12,-9 M0,-29.5 L0,-8 M9,-27 L12,-9 M-16.5,-17 Q0,-21 16.5,-17" stroke="${c}" stroke-width="1.3" fill="none" opacity="0.85"/>` +
+      `<circle cx="0" cy="-30" r="2.6" fill="${c}" ${INK}/>`,
+  };
+  const ACC_BODY = ["jaleco", "relogio-bolso", "cachecol", "livro", "lupa"];
+
   window.Guide = function (layer, o) {
     const g = document.createElementNS(NS, "g");
     layer.appendChild(g);
@@ -177,8 +201,65 @@
     P.mouth.setAttribute("style", "stroke:#111;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round");
     P.hk.setAttribute("fill", "rgba(8,10,18,0.85)"); P.hw.setAttribute("fill", "#fff");
     const fxl = o.fxLayer || o.showLayer || document.body;
+    // persona do canal: acessórios (atrás do corpo: jaleco; na frente: cabeça, cachecol, relógio, mão)
+    const PER = o.persona || null, ACC = new Set(PER ? PER.acessorios || [] : []), COL = (PER && PER.cor) || "#2f6fd0";
+    const mkG = (before) => { const e = document.createElementNS(NS, "g"); before ? g.insertBefore(e, before) : g.appendChild(e); return e; };
+    const accBack = ACC.size ? mkG(P.k) : null, accFront = ACC.size ? mkG(null) : null, accHead = ACC.size ? mkG(null) : null;
+    const A = {};
+    if (ACC.size) {
+      accHead.innerHTML = [...ACC].filter((n) => ACC_HEAD[n]).map((n) => ACC_HEAD[n](COL)).join("");
+      const CW = 'fill="#f7f9fc" stroke="#111" stroke-width="2" stroke-linejoin="round"';
+      if (ACC.has("jaleco")) accBack.innerHTML = '<path class="coatL" ' + CW + '/><path class="coatR" ' + CW + '/>';
+      accFront.innerHTML = (ACC.has("jaleco") ? '<path class="sleeveK" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path class="sleeveW" fill="none" stroke="#f7f9fc" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path class="collar" ' + CW + '/><path class="pocket" fill="#f7f9fc" stroke="' + COL + '" stroke-width="1.8"/>' : "") + (ACC.has("cachecol") ? '<path class="scarf" fill="none" stroke="' + COL + '" stroke-width="6.5" stroke-linecap="round"/><path class="scarf2" fill="none" stroke="' + COL + '" stroke-width="5" stroke-linecap="round"/>' : "") +
+        (ACC.has("relogio-bolso") ? '<path class="chain" fill="none" stroke="#c99a2e" stroke-width="1.4" stroke-dasharray="1.6 1.6"/><circle class="watch" r="4.4" fill="#e9bd4c" ' + INK + '/>' : "") +
+        (ACC.has("livro") ? '<g class="book"><rect x="-7" y="-9" width="14" height="18" rx="1.5" fill="' + COL + '" ' + INK + '/><path d="M-4.5,-9 L-4.5,9" stroke="#fff" stroke-width="1.2" opacity="0.7"/></g>' : "") +
+        (ACC.has("lupa") ? '<path class="lupah" stroke="#5a3a22" stroke-width="3.2" stroke-linecap="round"/><circle class="lupa" r="7.2" fill="rgba(210,236,255,0.55)" stroke="#111" stroke-width="2.6"/>' : "");
+      ["coatL", "coatR", "sleeveK", "sleeveW", "collar", "pocket", "scarf", "scarf2", "chain", "watch", "book", "lupah", "lupa"].forEach((k) => { A[k] = g.querySelector("." + k); });
+    }
+    const f1a = (v) => v.toFixed(1);
+    function drawAcc(head, ha, neck, sh, hip, lel, lha, rel, rha) {
+      if (!ACC.size) return;
+      accHead.setAttribute("transform", "translate(" + f1a(head[0]) + "," + f1a(head[1]) + ") rotate(" + (ha * 57.2958).toFixed(2) + ")");
+      const bx = hip[0], by = hip[1] + 20, dx = bx - sh[0], dy = by - sh[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const pt = (x, y) => f1a(x) + "," + f1a(y);
+      if (A.coatL) {
+        const Bx = hip[0], By = hip[1] + 16, ex = Bx - sh[0], ey = By - sh[1], EL = Math.hypot(ex, ey) || 1, mx = -ey / EL, my = ex / EL;
+        const P2 = (k, side, along) => pt(sh[0] + ex * along + side * mx * k, sh[1] + ey * along + side * my * k);
+        const panel = (sd) => "M" + P2(2, sd, 0) + "L" + P2(12, sd, 0.02) + "L" + P2(16.5, sd, 1) + "L" + P2(3, sd, 1) + "Z";
+        A.coatL.setAttribute("d", panel(1)); A.coatR.setAttribute("d", panel(-1));
+        A.collar.setAttribute("d", "M" + P2(1.5, 1, -0.02) + "L" + P2(8, 1, 0.03) + "L" + P2(2.5, 1, 0.3) + "Z" +
+                                   "M" + P2(1.5, -1, -0.02) + "L" + P2(8, -1, 0.03) + "L" + P2(2.5, -1, 0.3) + "Z");
+        const q = (k, along) => [sh[0] + ex * along - mx * k, sh[1] + ey * along - my * k];
+        const c0 = q(9.5, 0.66);
+        A.pocket.setAttribute("d", "M" + pt(c0[0] - 3, c0[1]) + "L" + pt(c0[0] + 3, c0[1]) + "L" + pt(c0[0] + 3, c0[1] + 4) + "L" + pt(c0[0] - 3, c0[1] + 4) + "Z");
+        const sleeve = (el, ha2) => "M" + pt(sh[0], sh[1] + 1) + "L" + pt(el[0], el[1]) + "L" + pt(el[0] + (ha2[0] - el[0]) * 0.45, el[1] + (ha2[1] - el[1]) * 0.45);
+        const d2 = sleeve(lel, lha) + sleeve(rel, rha);
+        A.sleeveK.setAttribute("d", d2); A.sleeveW.setAttribute("d", d2);
+      }
+      if (A.scarf) {
+        A.scarf.setAttribute("d", "M" + pt(neck[0] - 7, neck[1] + 2.5) + "Q" + pt(neck[0], neck[1] + 6) + " " + pt(neck[0] + 7, neck[1] + 2.5));
+        A.scarf2.setAttribute("d", "M" + pt(neck[0] + 4, neck[1] + 4) + "Q" + pt(neck[0] + 9 + 2 * Math.sin(ha * 3), neck[1] + 13) + " " + pt(neck[0] + 6 + dx * 0.25, neck[1] + 22));
+      }
+      if (A.watch) {
+        const wx = sh[0] + dx * 0.78 + nx * 8, wy = sh[1] + dy * 0.78 + ny * 8;
+        A.chain.setAttribute("d", "M" + pt(sh[0] + dx * 0.55, sh[1] + dy * 0.55) + "Q" + pt(wx - 2, wy - 1) + " " + pt(wx, wy - 4));
+        A.watch.setAttribute("cx", f1a(wx)); A.watch.setAttribute("cy", f1a(wy));
+      }
+      const fx = lha[0] - lel[0], fy = lha[1] - lel[1], fl = Math.hypot(fx, fy) || 1, ux = fx / fl, uy = fy / fl;
+      if (A.book) A.book.setAttribute("transform", "translate(" + pt(lha[0] + ux * 5, lha[1] + uy * 5) + ") rotate(" + (Math.atan2(uy, ux) * 57.2958 - 90).toFixed(1) + ")");
+      if (A.lupa) {
+        A.lupah.setAttribute("d", "M" + pt(lha[0] - ux * 2, lha[1] - uy * 2) + "L" + pt(lha[0] + ux * 7, lha[1] + uy * 7));
+        A.lupa.setAttribute("cx", f1a(lha[0] + ux * 14)); A.lupa.setAttribute("cy", f1a(lha[1] + uy * 14));
+      }
+    }
 
     const beats = [];
+    // gesto x clima da fala: em cena triste, séria ou tensa ele não comemora, não dança nem acena (só no 1º segundo)
+    const SOMBER = { sad: 1, serious: 1, tense: 1 }, CALM = { cheer: "think", dance: "think", jump: "present", wave: "present" };
+    const somber = (t) => { const md = o.mood ? o.mood(t) : null; return !!(md && SOMBER[md.name]); };
+    o.beats = (o.beats || []).map((b) => (CALM[b.act] && b.t > 1 && somber(b.t + 0.2) ? { ...b, act: CALM[b.act] } : b));
     (o.beats || []).slice().sort((a, b) => a.t - b.t).forEach((b, i, all) => {
       beats.push(b);
       const nxt = all[i + 1];
@@ -193,7 +274,17 @@
       const items = b.act === "hold2" ? String(b.prop).split(/\s+/).slice(0, 2) : [b.prop];
       items.forEach((txt, n) => props.push({ b, e: mk("gprop", txt), side: items.length === 2 && n === 0 ? 0 : 1 }));
     });
-    const shows = beats.filter((b) => b.show).map((b) => ({ b, e: mk("gshow", b.show) }));
+    const shows = beats.filter((b) => b.show).map((b) => {
+      const e = mk("gshow", b.show);
+      if (o.showBox) {
+        const box = o.showBox;
+        Object.assign(e.style, { width: box.w + "px", whiteSpace: "normal", textAlign: "center",
+          padding: "12px 18px", boxSizing: "border-box", lineHeight: "1.12", fontSize: box.font + "px" });
+        let size = box.font;
+        while (size > 44 && e.scrollHeight > Math.min(box.h, size * 2.24 + 24)) e.style.fontSize = (--size) + "px";
+      }
+      return { b, e };
+    });
     const syms = beats.filter((b) => SYMBOL[b.act] && b.fx !== false).map((b) => ({ b, e: mk("gsym", b.fx || SYMBOL[b.act]) }));
     const talk = (t) => (o.mouth ? o.mouth(t) : 0);
     const avg = (t, half, n) => { let a = 0; for (let i = 0; i < n; i++) a += talk(t - half + (2 * half * i) / (n - 1)); return a / n; };
@@ -207,7 +298,7 @@
       FACE_KEYS.forEach((k) => { r[k] = lerp(pv[k], cur[k], u); });
       return r;
     };
-    const energy = (t) => moodAt(t).energy;
+    const energy = (t) => moodAt(t).energy * ((PER && PER.energia) || 1);
     const C = { talk, talkS, phrase, accent, energy };
 
     function placeAt(t) {
@@ -260,19 +351,20 @@
     const faceOf = (b) => (b && ACT_FACE[b.act]) || {};
 
     function render(t, ov) {
-      let p, cur, fx;
+      let p, cur, fx, previous;
       if (ov) {
         cur = { t: 0, act: ov.act || "idle", face: ov.face };
         place = { x: ov.x, y: ov.y, s: ov.s };
         p = poseOf(cur, t, place); fx = faceOf(cur);
       } else {
         const A = poseFull(t), L = poseFull(t - 0.07), Hd = poseFull(t - 0.05);
-        p = A.p; cur = A.cur; place = A.pl;
+        p = A.p; cur = A.cur; previous = A.prev; place = A.pl;
         p.lel = L.p.lel; p.rel = L.p.rel;                     // antebraço chega depois (arrasto natural)
         p.tilt = Hd.p.tilt; p.look = Hd.p.look;               // cabeça segue o corpo com atraso
         const f0 = faceOf(A.prev), f1 = faceOf(A.cur); fx = {};
         ["smile", "brow", "asym", "squint", "eye"].forEach((k) => { fx[k] = lerp(f0[k] || 0, f1[k] || 0, A.wH); });
       }
+      if (somber(t)) { fx.smile = Math.min(fx.smile || 0, 0); fx.squint = 0; }   // gesto não traz sorriso em cena pesada
       // o corpo é uma peça só: braço que sobe puxa o peito e inclina o tronco; o quadril compensa
       const la = Math.max(0, -p.lsh - 0.5), ra = Math.max(0, p.rsh - 0.5);
       p.lean += 0.03 * (ra - la); p.hipX -= 1.6 * (ra - la); p.crouch -= 0.015 * (la + ra); p.tilt += 0.03 * (ra - la);
@@ -291,6 +383,19 @@
       const arm = (s, e) => { const ua = p.lean + s, el = [sh[0] + UPPER * Math.sin(ua), sh[1] + UPPER * Math.cos(ua)];
                               const fa = ua + e; return [el, [el[0] + FORE * Math.sin(fa), el[1] + FORE * Math.cos(fa)]]; };
       const [lel, lha] = arm(p.lsh, p.lel), [rel, rha] = arm(p.rsh, p.rel);
+      if (!ov && cur && cur.act === 'reach' && cur.target) {
+        const tg=cur.target(t);
+        if(tg){
+          const tx=(tg[0]-place.x)/(place.s*face), ty=(tg[1]-place.y)/place.s;
+          const dx=tx-sh[0],dy=ty-sh[1],d0=Math.hypot(dx,dy)||1;
+          const d=clamp(d0,Math.abs(UPPER-FORE)+.01,UPPER+FORE-.01),ux=dx/d0,uy=dy/d0;
+          const a=(UPPER*UPPER-FORE*FORE+d*d)/(2*d),h=Math.sqrt(Math.max(0,UPPER*UPPER-a*a));
+          const elbow=[sh[0]+ux*a-uy*h,sh[1]+uy*a+ux*h],handGoal=[sh[0]+ux*d,sh[1]+uy*d];
+          // Fases consecutivas mantêm o contato; reiniciar o blend faria a mão saltar.
+          const w=previous && previous.act==='reach' ? 1 : sm(0,.35,t-cur.t);
+          for(let j=0;j<2;j++){rel[j]=lerp(rel[j],elbow[j],w);rha[j]=lerp(rha[j],handGoal[j],w);}
+        }
+      }
       const ha = p.lean * 0.6 + p.tilt + 0.04 * talkS(t);
       const head = [neck[0] + 22 * Math.sin(ha), neck[1] - 22 * Math.cos(ha) + 1.6 * acc + 1.5 * md.down];
       const f2 = (a) => a[0].toFixed(1) + "," + a[1].toFixed(1);
@@ -303,6 +408,7 @@
       P.k.setAttribute("d", d); P.w.setAttribute("d", d);
       P.hk.setAttribute("cx", head[0]); P.hk.setAttribute("cy", head[1]); P.hk.setAttribute("r", R + 3.4);
       P.hw.setAttribute("cx", head[0]); P.hw.setAttribute("cy", head[1]); P.hw.setAttribute("r", R);
+      drawAcc(head, ha, neck, sh, hip, lel, lha, rel, rha);
       // rosto: olhar, piscada, sobrancelhas (clima + ação + ênfase da fala) e boca com formato
       const lx = 4.5 * p.look, ly = 1.4 * md.down, mdi = o.mood ? o.mood(t) : null;
       const blink = (t % 3.7) < 0.11 || ((t + 1.3) % 5.9) < 0.09 || (mdi && t - mdi.since >= 0 && t - mdi.since < 0.1);
@@ -334,6 +440,10 @@
       }
       const air = clamp(p.jump / 30, 0, 1);
       P.sh.setAttribute("cx", hip[0] * 0.5); P.sh.setAttribute("cy", 2); P.sh.setAttribute("rx", 26 * (1 - 0.4 * air)); P.sh.setAttribute("ry", 4.5 * (1 - 0.4 * air));
+      if (o.bounds) {
+        const r=g.getBBox(), x1=place.x+Math.min(r.x*place.s*face,(r.x+r.width)*place.s*face), x2=place.x+Math.max(r.x*place.s*face,(r.x+r.width)*place.s*face);
+        place={...place,x:place.x+Math.max(0,o.bounds.left-x1)-Math.max(0,x2-o.bounds.right)};
+      }
       g.setAttribute("transform", "translate(" + place.x.toFixed(1) + "," + place.y.toFixed(1) + ") scale(" + (place.s * face) + "," + place.s + ")");
       const pg = (a) => [place.x + a[0] * place.s * face, place.y + a[1] * place.s];
       hand = [pg(lha), pg(rha)];
@@ -352,6 +462,12 @@
       shows.forEach(({ b, e }) => {
         const t0 = b.t + 0.2, fly = 0.7, until = b.until || b.t + 2.4;
         if (t < t0 || t > until) { e.style.opacity = 0; return; }
+        if (o.showBox) {
+          const box = o.showBox, u = clamp((t - t0) / 0.2, 0, 1);
+          e.style.opacity = u * (1 - clamp((t - (until - 0.2)) / 0.2, 0, 1));
+          e.style.transform = "translate(" + box.x + "px," + (box.y + 16 * (1 - u)) + "px) translate(-50%,-50%)";
+          return;
+        }
         const u = clamp((t - t0) / fly, 0, 1), eu = out3(u), h = hand[1];
         const to = typeof b.to === "function" ? b.to(t) : (b.to || [540, 640]);
         const ctl = [lerp(h[0], to[0], 0.3), Math.min(h[1], to[1]) - 260];
@@ -424,8 +540,8 @@
         // ação logo no começo que exige um ponto (a maçã cai em 2 s): ele já começa lá
         const firstSpot = (S.events || []).find((e) => e.spot && S.page[e.spot]);
         let here = firstSpot && firstSpot.t + O - t0 < 3.2 ? firstSpot.spot : S.start;
-        const tIn = Math.max(0, t0 - 0.35);
-        beats.push({ t: tIn, act: k === 0 && opts.start ? "wave" : "talk", hold: 1.2, place: pg(here), ...(t0 < 0.5 ? { dur: 0.01 } : {}) });
+        const tIn = t0;
+        beats.push({ t: tIn, act: k === 0 && opts.start ? "wave" : "talk", hold: 1.2, place: pg(here), dur: 0.01 });
         if (!(S.events || []).some((e) => e.t + O < t0 + 2.2) && free(t0 + 1.2))
           B(t0 + 1.2, "point", { target: () => S.focusPage, hold: 1.2 });
         (S.events || []).forEach((e) => {
@@ -437,7 +553,7 @@
           }
           if (e.react && free(te + (e.delay || 0))) {
             const nb = { t: te + (e.delay || 0), act: e.react, hold: e.hold || 1.2 };
-            if (e.react === "point") nb.target = () => S.focusPage;
+            if (e.react === "point" || e.react === "reach") nb.target = () => S.focusPage;
             beats.push(nb);
           }
         });
@@ -445,10 +561,10 @@
           const nb = { t: b.t, act: b.act, hold: b.hold, prop: b.prop || undefined, show: b.show || undefined,
                        to: b.to, sound: b.sound || undefined, until: b.show ? Math.min(t1, b.t + 2.6) : undefined };
           if (b.spot && S.page[b.spot]) { nb.place = pg(b.spot); here = b.spot; }
-          if (b.act === "point") nb.target = () => (b.point_to === "show" && b.to) || S.focusPage;
+          if (b.act === "point" || b.act === "reach") nb.target = () => (b.point_to === "show" && b.to) || S.focusPage;
           beats.push(nb);
         });
-        if (!nxt || nxt.kind !== "set") beats.push({ t: t1 - 0.25, act: "talk", hold: 0.1, place: H });   // volta ao canto
+        if (!nxt || nxt.kind !== "set") beats.push({ t: t1, act: "talk", hold: 0.1, place: H, dur: 0.01 });
         return;
       }
       // ênfases: data sai da mão e vira o texto grande; frase de impacto, ele aponta; nome, ele apresenta
@@ -459,9 +575,13 @@
         else B(x.ta + O - 0.1, "present", { hold: 1.2 });
       });
       // fotos que entram na palavra: a cada duas, ele aponta para a nova foto (olha para a cena)
+      // opts.everyShot (vertical, foto como objeto): reage a TODA foto que cai, alternando apontar e alcançar a impressão
       (s.shots || []).forEach((sh, k) => {
-        if (k % 2 === 1 && !(s.say || []).some((x) => Math.abs(x.t - sh.start) < 1.5) &&
-            !(s.beats || []).some((b) => Math.abs(b.t - O - sh.start) < 1.5)) B(sh.start + O + 0.2, "point", { target: () => [1150, 430], hold: 0.9 });
+        if (!k || (!opts.everyShot && k % 2 !== 1)) return;
+        if ((s.say || []).some((x) => Math.abs(x.t - sh.start) < 1.5) || (s.beats || []).some((b) => Math.abs(b.t - O - sh.start) < 1.5)) return;
+        const pr = opts.everyShot && s.printEls && s.printEls[k];
+        const target = pr ? center(pr) : () => P.shot || [1150, 430];
+        B(sh.start + O + (opts.everyShot ? 0.35 : 0.2), opts.everyShot && k % 2 === 0 ? "reach" : "point", { target, hold: 0.9 });
       });
       if ((s.beats || []).length) {           // o roteiro mandou: segue o roteiro
         s.beats.forEach((b) => {
@@ -535,6 +655,7 @@
     return {
       mouth: (t) => at(V.mouth, t, 0),
       mouthW: (t) => at(V.mouth_w, t, 0.5),
+      persona: V.persona || null,
       mood: (t) => {
         let k = -1; while (k + 1 < ms.length && ms[k + 1][0] <= t) k++;
         if (k < 0) return { name: "neutral", prev: null, since: -9 };

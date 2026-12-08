@@ -1,0 +1,92 @@
+{
+ "_doc": "Ficha técnica do canal (lida por studio/channels.py). A personalidade está na bíblia: universo-palito/biblias.md.",
+ "canal": "Curiosidades com Palito",
+ "persona": "O Palito Investigador",
+ "secao": "## 5. Curiosidades com Palito",
+ "temas": [
+  "curiosidade",
+  "mistério",
+  "fenômeno",
+  "fato",
+  "geografia",
+  "país",
+  "animal",
+  "recorde",
+  "lenda",
+  "segredo",
+  "estranho",
+  "inexplicável",
+  "natureza"
+ ],
+ "voz": {
+  "voice": "pm_alex",
+  "speed": 1.15,
+  "pausa": 0.9
+ },
+ "boneco": {
+  "acessorios": [
+   "bone-detetive",
+   "lupa"
+  ],
+  "cor": "#f07a1a",
+  "energia": 1.3,
+  "climas": [
+   "excited",
+   "curious",
+   "happy"
+  ]
+ },
+ "roteiro": {
+  "look": "classic",
+  "music": "library/music/hitman.mp3",
+  "humor": "alto",
+  "estrutura": [
+   "mistério ou fato absurdo",
+   "pistas",
+   "a explicação errada popular",
+   "a investigação",
+   "a revelação",
+   "bônus curioso"
+  ]
+ },
+ "bordoes": {
+  "abertura": "Caso aberto: …",
+  "revelacao": "Pista confirmada!",
+  "fechamento": "Caso encerrado. Mas tem outro mistério me esperando…"
+ },
+ "cenarios": [
+  "detetive",
+  "mapa-tesouro",
+  "vulcao",
+  "fundo-mar",
+  "tempestade",
+  "planeta-terra",
+  "sistema-solar"
+ ],
+ "cta": [
+  "Manda nos comentários o próximo caso!",
+  "Segue para o próximo mistério."
+ ],
+ "publicacao": {
+  "hashtags": [
+   "#curiosidades",
+   "#curiosidadescompalito",
+   "#vocesabia"
+  ],
+  "descricao": "O Palito Investigador abre o caso: {tema}. #curiosidadescompalito"
+ },
+ "amostra": [
+  [
+   "excited",
+   "Caso aberto: em Hiroshima, a um quilômetro e meio de onde a bomba explodiu, algumas árvores sobreviveram."
+  ],
+  [
+   "curious",
+   "E estão vivas até hoje. Como?!"
+  ],
+  [
+   "excited",
+   "Pista número um: as raízes."
+  ]
+ ]
+}

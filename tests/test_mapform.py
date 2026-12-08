@@ -1,4 +1,8 @@
+import html
+import json
+import re
 import struct
+import subprocess
 
 import pytest
 
@@ -28,6 +32,36 @@ def test_geo_visual_requires_geo():
 def test_link_needs_two_places():
     with pytest.raises(ValueError):
         _script(scenes=[{"id": "a", "narration": "x", "visual": {"kind": "geo", "geo": {"link": ["Roma"]}}}])
+
+
+@pytest.mark.parametrize("zoom", [1.6, 12])
+def test_comparison_link_starts_at_spoken_word(tmp_path, monkeypatch, zoom):
+    from studio import brief
+    monkeypatch.setattr(brief, '_media', lambda *args: 'assets/documento.jpg')
+    monkeypatch.setattr(brief, '_auto_credit', lambda *args: '')
+    script = _script(guide=False, map_max_zoom=zoom, scenes=[{"id": "a", "narration": "Roma e Cartago. Veja o documento.", "visual": {"kind": "geo",
+        "geo": {"link": ["Roma", "Cartago"], "link_at": "Cartago", 'card':'documento.jpg',
+                'card_at':'Roma','card_word':'documento','card_layout':'document'}}}])
+    region = (-7, 33, 20, 48)
+    frame = geo.Frame(region, 100)
+    for name in ("map_full.jpg", "map_low.jpg"):
+        (tmp_path / name).touch()
+    monkeypatch.setattr(mapform, "basemap", lambda *args: (tmp_path, {
+        "bbox": region, "width": frame.width, "height": frame.height, "scale": frame.scale,
+        "km_per_px": frame.km_per_px(), "low_scale": 1,
+    }))
+    from studio.project import Project
+
+    comp = tmp_path / "comp"
+    comp.mkdir()
+    timeline = [{"id": "a", "start_ms": 0, "dur_ms": 4500}]
+    words = [{"text": "Cartago.", "start_ms": 2050, "end_ms": 2400},
+             {'text':'documento.','start_ms':3100,'end_ms':3400}]
+    data = mapform.map_data(Project("t"), script, timeline, words, comp)
+    item = data["scenes"][0]
+    assert item["link_t"] == [2.05, 2.85]
+    assert item['card_cue'] == 3.1 and item['card_layout'] == 'document'
+    assert data["map"]["max_zoom"] == zoom
 
 
 def test_check_unknown_place_and_region():
@@ -68,6 +102,63 @@ def test_frame_projection():
     assert y == pytest.approx(2000) and x == pytest.approx(10 * fr.k * 100)
 
 
+def test_crop_native_uses_one_pixel_grid_across_the_equator(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+
+    monkeypatch.setattr(geo, "GEO_DIR", tmp_path)
+    monkeypatch.setattr(geo, "TILES", {"B1": (0, 1), "B2": (0, 0)})
+    monkeypatch.setattr(geo, "TILE_DEG", 1)
+    monkeypatch.setattr(geo, "PX_PER_DEG", 10)
+    for tile, color in (("B1", 40), ("B2", 120)):
+        assert cv2.imwrite(str(tmp_path / geo.tile_name(tile)), np.full((10, 10, 3), color, dtype=np.uint8))
+
+    result = geo._crop_native((0.2, -0.26, 0.8, 0.26))
+    assert result.shape == (6, 6, 3)
+    assert np.all(result[:3] == 40) and np.all(result[3:] == 120)
+
+    reduced = geo._crop_native((0.2, -0.4, 0.8, 0.4), reduction=2)
+    assert reduced.shape == (4, 3, 3)
+    assert np.all(reduced[:2] == 40) and np.all(reduced[2:] == 120)
+
+
+@pytest.mark.parametrize("token,count", [("troops", 5), ("fleet", 3), ("cavalry", 4)])
+def test_embedded_map_keeps_formation_visible_and_moving_without_finale(tmp_path, token, count):
+    from studio.finish import _chrome
+
+    comp = mapform.prepare_composition(mapform.TEMPLATE, tmp_path / "map")
+    mapform._write(comp, {
+        "duration": 7, "module": True, "vehicle": "none", "guide": False, "finale": [],
+        "map": {"w": 2500, "h": 4000, "low": 1, "kmpx": 1}, "outlines": {},
+        "scenes": [{"id": "route", "start": 0, "dur": 5, "pins": [], "look": [], "link": [],
+                    "route": [[650, 1250], [1850, 2700]], "route_t": [0.5, 4],
+                    "token": token, "token_count": count},
+                   {'id':'next','start':5,'dur':2,'pins':[],'look':[[1250,2000]],'link':[],'route':[]}],
+    })
+    index = comp / "index.html"
+    probe = """
+<script>
+const probes = [1.6, 2.5, 3.7, .1, 5.6].map((t) => {
+  window.__timelines.main.seek(t, false);
+  const tokens = [...document.querySelectorAll('.tok')];
+  return {x: tokens[0].getBoundingClientRect().x,
+          visible: tokens.filter((token) => +getComputedStyle(token).opacity > 0.9).length};
+});
+const result = document.createElement('pre');
+result.id = 'motion';
+result.textContent = JSON.stringify(probes);
+document.body.append(result);
+</script>
+"""
+    index.write_text(index.read_text(encoding="utf-8").replace("</body>", probe + "</body>"), encoding="utf-8")
+    output = subprocess.check_output([_chrome(), "--no-sandbox", "--disable-gpu", "--dump-dom",
+                                      "--window-size=1080,1920", index.as_uri()], text=True)
+    early, middle, late, before, after = json.loads(html.unescape(re.search(r'<pre id="motion">(.*?)</pre>', output)[1]))
+    assert early["visible"] >= 1 and late["visible"] == count
+    assert early["x"] < middle["x"] < late["x"]
+    assert before['visible'] == after['visible'] == 0
+
+
 def test_read_shapes_minimal(tmp_path, monkeypatch):
     # um polígono (tipo 5) com 4 pontos + dbf com um campo NAME
     pts = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0)]
@@ -98,6 +189,29 @@ def test_sfx_events_from_data():
     kinds = [k for _, k in ev]
     assert ("whoosh" in kinds) and ("pop" in kinds) and ("swish" in kinds) and ("hit" in kinds) and ("boom" in kinds)
     assert ev == sorted(ev)
+
+
+def test_long_map_card_is_contained_and_layout_detects_card_and_photo_collisions(tmp_path):
+    """Reproduz os cartões cortados e a colisão ignorada na entrega do Acre."""
+    comp = mapform.prepare_composition(mapform.TEMPLATE, tmp_path / 'map')
+    (comp / 'portrait.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="white"/></svg>')
+    mapform._write(comp, {
+        'duration': 5, 'vehicle': 'none', 'guide': True, 'finale': [], 'groups': [],
+        'map': {'w': 2500, 'h': 4000, 'low': 1, 'kmpx': 1}, 'outlines': {},
+        'scenes': [{'id': 'acordo', 'start': 0, 'dur': 5, 'pins': [], 'look': [[1250, 2000]],
+                    'span': 1000, 'link': [], 'route': [], 'counter': 'ANO 1903',
+                    'guide_action': 'show', 'guide_cue': 0.2,
+                    'guide_show': 'DINHEIRO + TERRITÓRIO + FERROVIA',
+                    'photos': [{'src': 'portrait.svg', 'xy': [1250, 2000], 'cue': 0.1, 'label': 'Documento', 'dx': 0}]}],
+    })
+    log = tmp_path / 'layout.log'
+    assert mapform.layout_check(comp, log) == []
+    index = comp / 'index.html'
+    original = index.read_text(encoding='utf-8')
+    index.write_text(original.replace('</head>', '<style>.gshow {width:1800px!important;white-space:nowrap!important}.mphoto .lb {position:absolute;top:0}</style></head>'), encoding='utf-8')
+    problems = mapform.layout_check(comp, log)
+    assert any(p['tipo'] == 'fora do quadro' and p['a'].startswith('objeto do Viajante') for p in problems)
+    assert any(p['tipo'] == 'sobreposição' and {p['a'], p['b']} == {'foto acordo:0', 'legenda foto acordo:0'} for p in problems)
 
 
 def test_script_spelling_fixes_names():

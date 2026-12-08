@@ -7,7 +7,7 @@
       map: {w, h, low, kmpx}, outlines: {chave: [caminhos SVG]},
       scenes: [{ id, start, dur, heading, note, date, look: [[x,y]], span | null, follow, clear,
                  pins: [{label, kind (city|battle|region|star), xy, lat, lon, side, cue}], route: [[x,y]],
-                 link: [[x,y],[x,y]], tag, card, card_at, card_cue, card_caption, counter, counter_sub,
+                 link: [[x,y],[x,y]], link_t: [início, fim], tag, card, card_at, card_cue, card_caption, counter, counter_sub,
                  outline, fill }] }
   Coordenadas em pixels do mapa base. Tudo é função do tempo (render(t)), sem estado: qualquer quadro é reprodutível.
   Câmera: voo com zoom-out no meio, leve rotação contínua, aproximação lenta nas cenas paradas e tremor nos impactos.
@@ -20,6 +20,7 @@
     <script src="vendor/gsap.min.js"></script>
     <script src="video-data.js"></script>
     <script src="shared/guide.js"></script>
+    <script src="shared/selo.js"></script>
     <style>
       :root { --accent: #ffcf2e; --red: #e8312f; --ink: #ffffff; --sea: #05070f;
               --cond: "Noto Sans Condensed ExtraBold", "Noto Sans Condensed", "Noto Sans", sans-serif;
@@ -30,6 +31,17 @@
       #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--sea); }
       #shake { position: absolute; inset: 0; }
       #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+      #ground { position: absolute; inset: 0; transform-style: flat; will-change: transform; }
+      #sky { position: absolute; left: 0; top: 0; width: 100%; height: 46%; pointer-events: none; opacity: 0;
+             background: linear-gradient(#050a18 0%, #0b1733 38%, rgba(11,23,51,0.55) 70%, transparent); }
+      .mphoto { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 50% 100%; will-change: transform; }
+      .mphoto .ph { width: 190px; height: 190px; border-radius: 50%; overflow: hidden; border: 7px solid #fff;
+                    box-shadow: 0 10px 28px rgba(0,0,0,0.65), 0 0 0 3px rgba(0,0,0,0.35); background: #222; }
+      .mphoto .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .mphoto .lb { margin: 8px auto 0; width: max-content; max-width: 300px; padding: 4px 14px; border-radius: 10px;
+                    background: #111; color: #fff; font-family: var(--cond); font-size: 30px; text-transform: uppercase;
+                    letter-spacing: 0.04em; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+      .mphoto .stem { width: 4px; height: 100px; margin: 0 auto; background: #fff; border-radius: 2px; }
       #world img { position: absolute; left: 0; top: 0; display: block; }
       #vign { position: absolute; inset: 0; pointer-events: none;
               background: radial-gradient(115% 70% at 50% 48%, transparent 52%, rgba(0,0,0,0.62)),
@@ -69,6 +81,9 @@
                    box-shadow: 0 18px 50px rgba(0,0,0,0.75); background: #111; }
       .card img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 50%; }
       .card .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+      .card.document, .card.document .box { width: 760px; }
+      .card.document .box { height: 480px; background: #eee9dc; }
+      .card.document img { object-fit: contain; }
       .card .cap { margin-top: 10px; text-align: center; color: #fff; font-family: var(--cond); font-size: 30px;
                    text-shadow: 0 2px 8px #000; }
       .stem { position: absolute; width: 4px; background: #fff; opacity: 0; box-shadow: 0 0 8px rgba(0,0,0,0.7); }
@@ -90,12 +105,14 @@
       #fog1, #fog2 { position: absolute; width: 1400px; height: 1400px; border-radius: 50%; opacity: 0;
                      background: radial-gradient(circle, rgba(220,228,240,0.55), rgba(220,228,240,0) 62%); }
       .module #prog, .module #cap, .module #finale, .module #outro { display: none; }
+      .module .pin .coord { display: none; }
       #guide { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; opacity: 0; }
       #gshow { position: absolute; inset: 0; pointer-events: none; }
       .gprop { font-family: "Noto Color Emoji", var(--condb); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; }
       .gsym { font-family: var(--condb), "Noto Color Emoji"; color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,0.8); }
-      .gshow { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; color: var(--accent);
-               font-family: var(--condb); font-size: 110px; line-height: 1; text-shadow: 0 0 24px rgba(255,207,46,0.6), 0 6px 20px rgba(0,0,0,0.9); }
+      .gshow { position: absolute; left: 0; top: 0; opacity: 0; color: var(--accent);
+               font-family: var(--condb); font-size: 64px; line-height: 1.12; border-radius: 18px;
+               background: rgba(6,14,25,0.92); border: 2px solid rgba(255,207,46,0.35); }
       #finale { position: absolute; left: 70px; right: 70px; top: 620px; text-align: center; color: #fff;
                 font-family: var(--condb); font-size: 80px; line-height: 1.08; text-transform: uppercase; }
       #finale .w { display: inline-block; opacity: 0; white-space: pre; -webkit-text-stroke: 9px #000; paint-order: stroke fill;
@@ -111,8 +128,8 @@
       .note { position: absolute; left: 120px; right: 120px; top: 1700px; text-align: center; opacity: 0;
               color: rgba(255,255,255,0.75); font-family: var(--mono); font-size: 19px; line-height: 1.45;
               text-shadow: 0 1px 4px #000; }
-      .counter { position: absolute; left: 0; right: 0; top: 230px; text-align: center; opacity: 0; color: var(--ink); }
-      .counter .big { font-family: var(--condb); font-size: 170px; line-height: 1; text-shadow: 0 6px 26px rgba(0,0,0,0.9); }
+      .counter { position: absolute; left: 90px; right: 150px; top: 210px; text-align: center; opacity: 0; color: var(--ink); }
+      .counter .big { font-family: var(--condb); font-size: 140px; line-height: 1; text-shadow: 0 6px 26px rgba(0,0,0,0.9); }
       .counter .bar { height: 10px; width: 0; background: var(--accent); margin: 14px auto 0; border-radius: 5px; }
       .counter .sub { font-family: var(--mono); font-size: 28px; letter-spacing: 0.12em; margin-top: 14px;
                       text-transform: uppercase; opacity: 0.92; text-shadow: 0 2px 8px #000; }
@@ -134,8 +151,11 @@
     <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
       <div id="mapl" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0">
         <div id="shake">
+          <div id="ground">
           <div id="world"><img id="low" src="assets/map_low.jpg" alt="" /><img id="full" src="assets/map_full.jpg" alt="" /></div>
           <svg id="mapsvg" class="layer"><g id="mapg"><g id="fills"></g><g id="outl"></g></g></svg>
+          </div>
+          <div id="sky"></div>
           <svg id="lines" class="layer"><g id="links"></g><g id="routes"></g><g id="fx"></g><g id="rings"></g></svg>
           <div id="html"></div>
         </div>
@@ -210,30 +230,72 @@
 
       // ── câmera ─────────────────────────────────────────────────────────────────────────────────────────────
       const TILT = 0.045;                                  // rotação máxima (rad) ~2,6°
-      const EXT_W = 1 + TILT * SH / SW, EXT_H = 1 + TILT;  // folga para a rotação não mostrar a borda do mapa
-      const FOLLOW_SPAN = km(650), MIN_SPAN = SW / 1.6;
-      const MAX_SPAN = Math.min(M.w / EXT_W, M.h * SW / SH / EXT_H);
+      const TILT_D = 1500, TOY = SH * 0.62;               // perspectiva (usada também pela trava de borda)
+      const SHAKE_PX = 22;                                // tremor máximo (px de tela) que a trava reserva
+      const FOLLOW_SPAN = km(650), MIN_SPAN = SW / (M.max_zoom || 1.6);
+      // ── trava de borda: a câmera NUNCA mostra o que o mapa não cobre ────────────────────────────────────────────
+      // Para um ângulo de perspectiva `th`, projeta de volta ao mapa os pontos da tela (com a rotação máxima ±TILT e a
+      // folga do tremor) e guarda quanto o quadro alcança de cada lado do centro, por unidade de `span`. Como esse
+      // alcance é linear no span, o zoom máximo e a faixa de centros válidos saem direto, sem iterar.
+      const REACH = {};
+      function screenToMap(X, Y, cx, cy, s, a, th) {       // inverso de projAt (sem tremor); null acima do horizonte
+        let X0 = X, Y0 = Y;
+        if (th) {
+          const r = th * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), Yo = Y - TOY, den = TILT_D * cs + Yo * sn;
+          if (den <= 0.15 * TILT_D) return null;
+          const Yp = Yo * TILT_D / den, sc = TILT_D / (TILT_D - Yp * sn);
+          X0 = SW / 2 + (X - SW / 2) / sc; Y0 = TOY + Yp;
+        }
+        const k = SW / s, u = (X0 - SW / 2) / k, v = (Y0 - SH / 2) / k;
+        return [cx + Math.cos(a) * u + Math.sin(a) * v, cy - Math.sin(a) * u + Math.cos(a) * v];
+      }
+      function visibleBox(cx, cy, s, a, th) {              // [x0, y0, x1, y1] do mapa visível no quadro (+ folga do tremor)
+        const y0 = th ? SH * 0.46 * clamp(th / 32, 0, 1) * 0.8 : 0;   // acima disso o céu cobre
+        let b = [1e18, 1e18, -1e18, -1e18];
+        for (let i = 0; i <= 6; i++) for (let j = 0; j <= 8; j++) {
+          const p = screenToMap(-SHAKE_PX + (SW + 2 * SHAKE_PX) * i / 6, y0 + (SH + SHAKE_PX - y0) * j / 8, cx, cy, s, a, th);
+          if (p) b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])];
+        }
+        return b;
+      }
+      function reach(th) {
+        const key = Math.round((th || 0) * 10);
+        if (!REACH[key]) {
+          let l = 0, t = 0, r = 0, b = 0;
+          [-TILT, TILT].forEach((a) => {
+            const v = visibleBox(0, 0, 1, a, th || 0);
+            l = Math.max(l, -v[0]); t = Math.max(t, -v[1]); r = Math.max(r, v[2]); b = Math.max(b, v[3]);
+          });
+          REACH[key] = { l, t, r, b, max: Math.min(M.w / (l + r), M.h / (t + b)) };
+        }
+        return REACH[key];
+      }
+      const MAX_SPAN = reach(0).max;
+      const sceneTilt = (i) => Math.max(S[i].tilt || 0, i ? S[i - 1].tilt || 0 : 0);
       function bboxOf(pts) { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
       function fit(pts, span) {
         const b = bboxOf(pts), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
-        const need = Math.max((b[2] - b[0]) * 1.5, (b[3] - b[1]) * 1.6 * SW / SH, km(240));
-        return { x: cx, y: cy + need * 0.06, s: span || need };   // centro um pouco abaixo: título e números no topo
+        const verticalPadding = V.module ? 1.9 : 1.6;
+        const need = Math.max((b[2] - b[0]) * 1.5, (b[3] - b[1]) * verticalPadding * SW / SH, km(240));
+        const y = V.module ? cy : cy + need * 0.06;
+        return { x: cx, y, s: span || need };
       }
       S.forEach((s, i) => {
         s.end = s.start + s.dur;
         if (s.route.length > 1) {
           const pts = smooth(s.route);
-          s.r = { pts, L: measure(pts), t0: s.start + 0.25, t1: s.start + clamp(s.dur * 0.78, 1.0, s.dur - 0.25), scene: i };
+          // a viagem segue a fala (route_t: começa/termina nas palavras dos lugares); sem fala, ocupa a cena
+          const rt = s.route_t || [s.start + 0.25, s.start + clamp(s.dur * 0.78, 1.0, s.dur - 0.25)];
+          s.r = { pts, L: measure(pts), t0: rt[0], t1: rt[1], scene: i };
         }
         if (s.look.length) s.cam = fit(s.look, s.span);
         else if (s.r && !s.follow) s.cam = fit(s.route, s.span);
         else if (!s.r && s.pins.length) s.cam = fit(s.pins.map((p) => p.xy), s.span || (s.pins.length === 1 ? FOLLOW_SPAN : null));
         else if (!s.r && s.link.length) s.cam = fit(s.link, s.span);
       });
-      function camClamp(c) {
-        const s = clamp(c.s, MIN_SPAN, MAX_SPAN), hw = s / 2 * EXT_W, hh = s * SH / SW / 2 * EXT_H;
-        return { x: clamp(c.x, Math.min(hw, M.w / 2), Math.max(M.w - hw, M.w / 2)),
-                 y: clamp(c.y, Math.min(hh, M.h / 2), Math.max(M.h - hh, M.h / 2)), s };
+      function camClamp(c, th) {
+        const R = reach(th || 0), s = Math.min(Math.max(c.s, MIN_SPAN), R.max);   // a trava vence o zoom mínimo
+        return { x: clamp(c.x, R.l * s, M.w - R.r * s), y: clamp(c.y, R.t * s, M.h - R.b * s), s };
       }
       const endCam = [];
       function own(i, t) {
@@ -251,18 +313,36 @@
         return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), s: base + Math.max(0, peak - mid) * Math.sin(Math.PI * u) };
       }
       function camAt(i, t) {
-        const s = S[i], cur = camClamp(own(i, t));
+        const s = S[i], th = sceneTilt(i), cur = camClamp(own(i, t), th);
+        if(s.r)return cur; // estabelece a rota inteira antes de animar os veículos
         if (!i) {  // abertura: desce do alto até o primeiro enquadramento
           const u = ease(win(t, 0, 1.6));
-          return u >= 1 ? cur : camClamp({ x: cur.x, y: cur.y, s: Math.exp(lerp(Math.log(cur.s * 2.2), Math.log(cur.s), u)) });
+          return u >= 1 ? cur : camClamp({ x: cur.x, y: cur.y, s: Math.exp(lerp(Math.log(cur.s * 2.2), Math.log(cur.s), u)) }, th);
         }
         const prev = endCam[i - 1], tr = Math.min(1.4, s.dur * 0.45), u = win(t, s.start, s.start + tr);
-        return u >= 1 ? cur : camClamp(fly(prev, cur, ease(u)));
+        return u >= 1 ? cur : camClamp(fly(prev, cur, ease(u)), th);
       }
       S.forEach((s, i) => { endCam[i] = camAt(i, s.end); });
+      // câmera em perspectiva: o chão (mapa) inclina para trás; rótulos, fotos e boneco ficam em pé, projetados
+      function tiltAt(t) {
+        const i = sceneAt(t), cur = S[i].tilt || 0;
+        if (!i) return cur * ease(win(t, 0, 1.6));
+        const s = S[i], prev = S[i - 1].tilt || 0, tr = Math.min(1.4, s.dur * 0.45);
+        return lerp(prev, cur, ease(win(t, s.start, s.start + tr)));
+      }
+      function tiltP(q, th) {
+        if (!th) return [q[0], q[1]];
+        const a = th * Math.PI / 180, Y = q[1] - TOY, sc = TILT_D / (TILT_D - Y * Math.sin(a));
+        return [SW / 2 + (q[0] - SW / 2) * sc, TOY + Y * Math.cos(a) * sc];
+      }
+      function tiltS(q, th) {  // escala de profundidade no ponto (1 = sem inclinação)
+        if (!th) return 1;
+        const a = th * Math.PI / 180;
+        return TILT_D / (TILT_D - (q[1] - TOY) * Math.sin(a));
+      }
       function projAt(t, p) {  // posição na tela de um ponto do mapa no instante t (sem tremor)
         const i = sceneAt(t), c = camAt(i, t), k = SW / c.s, a = angleAt(t, i), dx = p[0] - c.x, dy = p[1] - c.y;
-        return [SW / 2 + k * (Math.cos(a) * dx - Math.sin(a) * dy), SH / 2 + k * (Math.sin(a) * dx + Math.cos(a) * dy)];
+        return tiltP([SW / 2 + k * (Math.cos(a) * dx - Math.sin(a) * dy), SH / 2 + k * (Math.sin(a) * dx + Math.cos(a) * dy)], tiltAt(t));
       }
       function angleAt(t, i) {  // deriva lenta + inclinação no voo, no sentido do movimento
         let a = TILT * 0.55 * Math.sin(t * 0.21 + 0.6);
@@ -294,6 +374,8 @@
       // ── elementos ──────────────────────────────────────────────────────────────────────────────────────────
       const ICONS = {
         ship: '<svg viewBox="-40 -40 80 80"><path d="M-28 8 L28 8 L18 22 L-19 22 Z" fill="#e8312f" stroke="#fff" stroke-width="3"/><path d="M-2 5 L-2 -32 L23 3 Z" fill="#fff"/><path d="M-6 5 L-6 -22 L-24 3 Z" fill="#f2f2f2"/></svg>',
+        troops: '<svg viewBox="0 0 80 80"><path d="M13 67q1-18 16-22l11 7 11-7q15 4 16 22z" fill="#b83936" stroke="#fff" stroke-width="4"/><path d="M27 28v8a13 13 0 0 0 26 0v-8" fill="#eeb979" stroke="#211d24" stroke-width="3"/><path d="M24 30v-7q2-15 16-15t16 15v7z" fill="#213852" stroke="#fff" stroke-width="4"/><path d="M32 57h16M40 53v13" stroke="#fbcd65" stroke-width="4"/></svg>',
+        cavalry: '<svg viewBox="0 0 80 80"><path d="M61 65H21l4-14 8-12-5-16 10-11 7 11 10 2 14 14-5 9-13-2-2 10z" fill="#bf8949" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M29 50l8-15-3-11 6-9" fill="none" stroke="#3c2923" stroke-width="5"/><circle cx="52" cy="33" r="3" fill="#211d24"/></svg>',
         plane: '<svg viewBox="-40 -40 80 80"><path d="M34 0 L-6 -7 L-16 -32 L-24 -32 L-17 -6 L-31 -5 L-36 -15 L-41 -15 L-38 0 L-41 15 L-36 15 L-31 5 L-17 6 L-24 32 L-16 32 L-6 7 Z" fill="#fff" stroke="#e8312f" stroke-width="2.5"/></svg>',
         army: '<svg viewBox="-40 -40 80 80"><path d="M-30 -20 L6 -20 L6 -32 L36 0 L6 32 L6 20 L-30 20 L-18 0 Z" fill="#e8312f" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>',
         dot: '<svg viewBox="-40 -40 80 80"><circle r="14" fill="#e8312f" stroke="#fff" stroke-width="5"/></svg>',
@@ -304,6 +386,12 @@
       const rotates = V.vehicle === "plane" || V.vehicle === "army";
 
       S.forEach((s) => {
+        (s.photos || []).forEach((ph) => {
+          ph.el = el("div", "mphoto");
+          ph.el.innerHTML = '<div class="ph"><img alt=""/></div>' + (ph.label ? '<div class="lb"></div>' : '') + '<div class="stem"></div>';
+          ph.el.querySelector("img").src = ph.src;
+          if (ph.label) ph.el.querySelector(".lb").textContent = ph.label;
+        });
         if (s.r) { s.r.glow = sel("path", { class: "rg" }, $("routes")); s.r.path = sel("path", {}, $("routes")); }
         s.pins.forEach((p) => {
           if (p.kind === "region") {
@@ -369,9 +457,18 @@
         if (!s.r || !s.token) return;
         if (s.token === "guide") { s.runner = sel("svg", { style: "position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible;opacity:0" }, html); return; }
         const d = TOKENS[s.token] || [s.token, 1, "N", 52];
-        const n = s.token_count || d[1], size = n > 3 ? d[3] * 0.85 : d[3];
+        const n = s.token_count || d[1];
+        const icon = ICONS[s.token === "fleet" ? "ship" : s.token];
+        const baseSize = { ship: 118, fleet: 90, troops: 92, cavalry: 98 }[s.token] || d[3];
+        const size = n > 3 ? baseSize * 0.85 : baseSize;
         s.tok = { face: d[2], size, els: [] };
-        for (let m = 0; m < n; m++) { const e = el("div", "tok"); e.textContent = d[0]; e.style.fontSize = size + "px"; s.tok.els.push(e); }
+        for (let m = 0; m < n; m++) {
+          const e = el("div", "tok");
+          if (icon) { e.innerHTML = icon; e.style.width = size + "px"; }
+          else e.textContent = d[0];
+          e.style.fontSize = size + "px";
+          s.tok.els.push(e);
+        }
       });
       function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
       const RAIN = [], SNOW = [];
@@ -425,7 +522,7 @@
             else B(p.cue - 0.05, "point", { target: pinAt(p), hold: 1.3 });
           });
           if (s.card) B(s.card_cue + 0.1, "point", { target: () => { const e = s.cardEl.getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; }, hold: 1.4 });
-          if (s.counter) { B(s.start + 0.02, "show", { show: s.counter.split(" ")[0], to: [540, 330], until: s.start + 0.8, hold: 0.75 }); B(s.start + 0.8, "cheer", { hold: 1.2 }); }
+          if (s.counter) B(s.start + 0.8, "point", { hold: 1.2 });
           if (s.weather === "snow" || s.weather === "storm") B(s.start + 0.45, "surprise", { hold: 0.7 });
           (s.beats || []).forEach((b) => B(b.t, b.act, { hold: b.hold, prop: b.prop || undefined, show: b.show || undefined, to: b.to, sound: b.sound || undefined,
                                                          until: b.show ? Math.min(s.end, b.t + 2.6) : undefined }));
@@ -438,18 +535,29 @@
           B(F0, "present", { place: { x: 540, y: 1550, s: 2.3 }, hold: Math.max(0.6, FW[FW.length - 1].s - F0 - 0.4) });
           B(FW[FW.length - 1].s - 0.1, "cheer", { hold: 0 });
         } else B(TV - 0.6, "wave", { hold: 0 });
-        guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("gshow"), rest: "talk", ...Guide.speech(V) });
+        guide = Guide($("guide"), { home: HOME, beats, fxLayer: $("gshow"), rest: "talk",
+          showBox: { x: 510, y: 520, w: 840, h: 180, font: 64 }, ...Guide.speech(V) });
         window.__guideSounds = () => guide.sounds(D);
         $("cap").style.left = "270px"; $("cap").style.right = "30px";
       }
-      S.forEach((s) => { if (s.runner) s.runnerG = Guide(s.runner, { home: { x: 0, y: 0, s: 0.9 }, beats: [], showLayer: $("gshow") }); });
+      // o boneco que anda no mapa é o próprio apresentador (persona, boca e clima da fala)
+      S.forEach((s) => { if (s.runner) s.runnerG = Guide(s.runner, { home: { x: 0, y: 0, s: 0.9 }, beats: [], showLayer: $("gshow"), ...(V.guide ? Guide.speech(V) : {}) }); });
+      let runnerOn = false;
 
       // ── render(t) ──────────────────────────────────────────────────────────────────────────────────────────
       function sceneAt(t) { let i = 0; while (i < S.length - 1 && t >= S[i + 1].start) i++; return i; }
       function fadeWin(t, a, b, fi, fo) { return Math.min(win(t, a, a + fi), 1 - win(t, b - fo, b)); }
+      const selo = Selo($("root"), V.selo, { top: 230 });   // assinatura do Universo Palito no fechamento
       function render(t) {
+        selo.render(t);
         const i = sceneAt(t), c = camAt(i, t), k = SW / c.s, a = angleAt(t, i), ca = Math.cos(a), sa = Math.sin(a);
-        const P = (p) => { const dx = p[0] - c.x, dy = p[1] - c.y; return [SW / 2 + k * (ca * dx - sa * dy), SH / 2 + k * (sa * dx + ca * dy)]; };
+        const finaleProgress = FW.length ? win(t, F0, F0 + 0.35) : 0;
+        const th = tiltAt(t);
+        const P0 = (p) => { const dx = p[0] - c.x, dy = p[1] - c.y; return [SW / 2 + k * (ca * dx - sa * dy), SH / 2 + k * (sa * dx + ca * dy)]; };
+        const P = (p) => tiltP(P0(p), th);
+        $("ground").style.transformOrigin = SW / 2 + "px " + TOY + "px";
+        $("ground").style.transform = th ? "perspective(" + TILT_D + "px) rotateX(" + th + "deg)" : "none";
+        $("sky").style.opacity = clamp(th / 32, 0, 1);
         $("world").style.transform = "translate(" + SW / 2 + "px," + SH / 2 + "px) rotate(" + a + "rad) scale(" + k + ") translate(" + -c.x + "px," + -c.y + "px)";
         const useLow = k < M.low * 1.3;
         $("low").style.visibility = useLow ? "visible" : "hidden";
@@ -462,6 +570,14 @@
 
         // rotas
         let clearAt = -1; for (let j = 0; j <= i; j++) if (S[j].clear) clearAt = j;
+        // rota antiga só fica (apagada) se a viagem continua dela: fim dela = começo da seguinte. Senão some em 0,4 s
+        // cena sem rota própria: as rotas anteriores saem (não atrapalham o take seguinte)
+        let chainFrom = S[i].r ? -1 : 1e9;
+        for (let j = S[i].r ? i : -1; j >= 0; j--) { if (!S[j].r) continue; chainFrom = j;
+          let n = j; for (let m = j - 1; m >= 0; m--) { if (!S[m].r) continue;
+            const a = S[m].r.pts[S[m].r.pts.length - 1], b = S[n].r.pts[0];
+            if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) { chainFrom = m; n = m; } else break; }
+          break; }
         let lastR = null, lastJ = -1;
         S.forEach((s, j) => {
           if (!s.r) return;
@@ -469,25 +585,29 @@
           const pr = prefix(s.r, ease(win(t, s.r.t0, s.r.t1)));
           const dd = "M" + pr.pts.map((p) => P(p).map((v) => v.toFixed(1)).join(",")).join("L");
           s.r.path.setAttribute("d", dd); s.r.glow.setAttribute("d", dd);
-          s.r.path.setAttribute("opacity", j === i ? 1 : 0.45); s.r.glow.setAttribute("opacity", j === i ? 1 : 0.3);
+          const keep = j === i ? 1 : (j >= chainFrom ? 1 : 1 - win(t, S[i].start, S[i].start + 0.4));
+          s.r.path.setAttribute("opacity", (j === i ? 1 : 0.45) * keep); s.r.glow.setAttribute("opacity", (j === i ? 1 : 0.3) * keep);
           pr.len = ease(win(t, s.r.t0, s.r.t1)) * s.r.L[s.r.L.length - 1];
           s.r.path.style.strokeDashoffset = j === i ? String(-t * 34) : "0";
           lastR = pr; lastJ = j;
         });
         S.forEach((s, j) => {  // tokens/boneco só na rota mais recente
-          if (s.tok) s.tok.els.forEach((e) => { if (j !== lastJ) e.style.opacity = 0; });
-          if (s.runner && j !== lastJ) s.runner.style.opacity = 0;
+          if (s.tok) s.tok.els.forEach((e) => { e.style.opacity = 0; });
+          if (s.runner) s.runner.style.opacity = 0;
         });
         const ls = lastJ >= 0 ? S[lastJ] : null;
-        if (ls && (ls.tok || ls.runner)) {
-          const moving = lastJ === i && t < ls.r.t1, h = P(lastR.head);
+        runnerOn = false;
+        if (ls && lastJ===i && t>=ls.r.t0 && (ls.tok || ls.runner)) {
+          const moving = lastJ === i && t >= ls.r.t0 && t < ls.r.t1, h = P(lastR.head);   // anda só enquanto a rota anda
           const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
           const right = sd[0] >= 0;
           const Lr = ls.r.L[ls.r.L.length - 1], stop = ls.r.marked ? Lr - (ls.tok ? ls.tok.size * 1.7 : 80) / k : Lr;
+          runnerOn = !!ls.runner && lastJ === i && finaleProgress < 0.5;
           if (ls.runner) {
             const q = pointAt(ls.r, Math.min(lastR.len, stop)), hp = P(q.p);
-            ls.runner.style.opacity = 1;
-            ls.runnerG.render(t, { x: hp[0], y: hp[1] - 4, s: 0.9, face: right ? 1 : -1, act: moving && lastR.len < stop ? "run" : "idle" });
+            ls.runner.style.opacity = lastJ === i ? 1 : 0;   // cena seguinte: volta só o boneco do canto
+            const rs = (V.runner_scale || 0.9) * (th ? tiltS(P0(q.p), th) : 1);
+            ls.runnerG.render(t, { x: hp[0], y: hp[1] - 4, s: rs, face: right ? 1 : -1, act: moving && lastR.len < stop ? "run" : "idle" });
           } else {
             const gap = ls.tok.size * 0.9 / k;
             ls.tok.els.forEach((e, m) => {
@@ -498,23 +618,24 @@
               const flip = (ls.tok.face === "L" && right) || (ls.tok.face === "R" && !right) ? -1 : 1;
               const walking = moving && lastR.len - row * gap < stop - row * gap * 0.6;
               const bob = walking ? -Math.abs(Math.sin(t * 10 + m * 1.3)) * 6 : -1.2 * Math.abs(Math.sin(t * 2.5 + m));
-              e.style.opacity = (lastR.len - row * gap > -0.5 * gap ? 1 : 0) * (1 - win(t, F0, F0 + 0.35));
+              const stay = lastJ === i ? 1 : 0;
+              e.style.opacity = (lastR.len - row * gap > -0.5 * gap ? 1 : 0) * (1 - finaleProgress) * stay;
               e.style.transform = "translate(" + (pp[0] - ls.tok.size / 2) + "px," + (pp[1] - ls.tok.size * 0.8 + bob) + "px) scaleX(" + flip + ")";
             });
           }
           veh.style.opacity = 0;
           glow.style.transform = "translate(" + (h[0] - 60) + "px," + (h[1] - 60) + "px) scale(" + (1.2 + 0.18 * Math.sin(t * 6)) + ")";
           glow.style.opacity = moving ? 0.7 : 0.25;
-        } else if (lastR && V.vehicle !== "none") {
+        } else if (lastR && lastJ===i && t>=S[i].r.t0 && V.vehicle !== "none") {
           const Lr = S[lastJ].r.L[S[lastJ].r.L.length - 1];
           if (S[lastJ].r.marked && lastR.len > Lr - 60 / k) lastR.head = pointAt(S[lastJ].r, Lr - 60 / k).p;
-          const h = P(lastR.head), moving = lastJ === i && t < S[i].r.t1;
+          const h = P(lastR.head), moving = lastJ === i && t >= S[i].r.t0 && t < S[i].r.t1;
           const sd = [ca * lastR.dir[0] - sa * lastR.dir[1], sa * lastR.dir[0] + ca * lastR.dir[1]];
           let tr = "translate(" + (h[0] - 40) + "px," + (h[1] - (rotates ? 40 : 52)) + "px)";
           if (rotates) tr += " rotate(" + Math.atan2(sd[1], sd[0]) + "rad)";
           else if (sd[0] < 0) tr += " scaleX(-1)";
           if (moving) tr += " translateY(" + 3 * Math.sin(t * 9) + "px)";
-          veh.style.transform = tr; veh.style.opacity = 1 - win(t, F0, F0 + 0.35);
+          veh.style.transform = tr; veh.style.opacity = 1 - finaleProgress;
           const pulse = 1 + 0.18 * Math.sin(t * 6);
           glow.style.transform = "translate(" + (h[0] - 60) + "px," + (h[1] - 60) + "px) scale(" + pulse + ")";
           glow.style.opacity = moving ? 0.9 : 0.35;
@@ -522,8 +643,12 @@
 
         // alfinetes
         S.forEach((s, j) => s.pins.forEach((p) => {
-          const q = P(p.xy), on = t >= p.cue && j <= i, u = win(t, p.cue, p.cue + 0.45);
-          const alive = j === i ? fadeWin(t, p.cue, s.end + 0.25, 0.01, 0.3) : (j === i - 1 ? 1 - win(t, s.end, s.end + 0.3) : 0);
+          if(S[i].card_layout==='document' && t>=S[i].card_cue){
+            p.el.style.opacity=0;p.ring?.setAttribute('opacity',0);p.ripple?.setAttribute('opacity',0);
+            if(p.sw){p.sw.style.opacity=0;p.burst.setAttribute('opacity',0);}return;
+          }
+          const q = P(p.xy), on = t >= p.cue && j === i, u = win(t, p.cue, p.cue + 0.45);
+          const alive = j === i ? fadeWin(t, p.cue, s.end, 0.01, 0.15) : 0;
           if (p.kind === "region") {
             p.el.style.opacity = 0.85 * Math.min(alive, out3(u));
             p.el.style.letterSpacing = lerp(0.5, 0.18, out3(u)) + "em";
@@ -550,16 +675,16 @@
             });
           }
           if (alive <= 0) { p.el.style.opacity = 0; return; }
+          const nm = p.el.querySelector(".name"), ul = p.el.querySelector(".uline"), cl = p.el.querySelector(".clip");
+          if (!p.nw) { p.nw = nm.offsetWidth; p.nh = nm.offsetHeight; }
           let right = p.side === "right" || (p.side === "auto" && q[0] < SW * 0.6);
           let down = false;
           if (p.side === "auto" && p.arrive) {
             right = p.arrive > 0;
-            const fits = right ? q[0] + (p.nw || 200) + 40 <= SW : q[0] - (p.nw || 200) - 40 >= 0;
+            const fits = right ? q[0] + p.nw + 40 <= SW : q[0] - p.nw - 40 >= 0;
             if (!fits) { right = !right; down = p.arriveY < 0 ? false : true; }
           }
           p.el.className = "pin " + p.kind + " " + (right ? "r" : "l") + (down ? " dn" : "");
-          const nm = p.el.querySelector(".name"), ul = p.el.querySelector(".uline"), cl = p.el.querySelector(".clip");
-          if (!p.nw) { p.nw = nm.offsetWidth; p.nh = nm.offsetHeight; }
           const w = p.nw + 24 + (p.sw ? 20 : 0), lu = out3(win(t, p.cue + 0.05, p.cue + 0.4));
           ul.style.width = w * lu + "px"; ul.style.left = right ? "0px" : -w * lu + "px";
           cl.style.height = p.nh + "px";
@@ -569,24 +694,50 @@
           p.el.style.opacity = alive;
         }));
 
+        const placedPhotos = [];
+        S.forEach((s, j) => (s.photos || []).forEach((ph, n) => {  // fotos presas aos lugares (pessoas e lugares)
+          const live = j === i;
+          if (!live || t < ph.cue) { ph.el.style.opacity = 0; return; }
+          const q = P(ph.xy), u = win(t, ph.cue, ph.cue + 0.5), sc = th ? clamp(tiltS(P0(ph.xy), th), 0.6, 1.4) : 1;
+          const al = j === i ? Math.min(win(t, ph.cue, ph.cue + 0.12), 1 - win(t, s.end - 0.3, s.end)) : 1 - win(t, s.end, s.end + 0.3);
+          if (!ph.w) { ph.w = ph.el.offsetWidth; ph.h = ph.el.offsetHeight; }
+          const dx = (ph.dx || 0) * 230;
+          ph.el.style.opacity = al * (1 - finaleProgress);
+          const baseX = clamp(q[0] - ph.w / 2 + dx, 90, 930 - ph.w);
+          const baseY = clamp(q[1] - ph.h - 74, 640, 1130 - ph.h);
+          const obstacles = placedPhotos.slice();
+          if (s.runner && +getComputedStyle(s.runner).opacity > 0.5) obstacles.push(s.runner.querySelector('g').getBoundingClientRect());
+          if (s.tok) s.tok.els.filter(e=>+getComputedStyle(e).opacity>.5).forEach(e=>obstacles.push(e.getBoundingClientRect()));
+          s.pins.filter(p=>+getComputedStyle(p.el).opacity>.5).forEach(p=>obstacles.push((p.el.querySelector('.name')||p.el).getBoundingClientRect()));
+          const overlap = (x,y,r) => Math.max(0,Math.min(x+ph.w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+ph.h,r.bottom)-Math.max(y,r.top));
+          const candidates = [[baseX,baseY], [90,baseY], [930-ph.w,baseY], [90,640], [930-ph.w,640], [90,1130-ph.h], [930-ph.w,1130-ph.h]];
+          candidates.sort((a,b) => obstacles.reduce((v,r)=>v+overlap(...a,r),0)-obstacles.reduce((v,r)=>v+overlap(...b,r),0));
+          const [px,py] = candidates[0];
+          ph.el.style.transform = "translate(" + px + "px," + py + "px) scale(" + (0.86 + 0.14*out3(u)) + ")";
+          if (al > 0.5) placedPhotos.push(ph.el.getBoundingClientRect());
+        }));
+
         S.forEach((s, j) => {
           const live = j === i || (j === i - 1 && t < s.end + 0.3);
           if (s.linkPath) {
-            const A = P(s.link[0]), B = P(s.link[1]), u = out3(win(t, s.start + 0.5, s.start + 1.3));
+            const [linkStart, linkEnd] = s.link_t || [s.start + 0.5, s.start + 1.3];
+            const A = P(s.link[0]), B = P(s.link[1]), u = out3(win(t, linkStart, linkEnd));
             const vis = live ? fadeWin(t, s.start, s.end + 0.3, 0.01, 0.3) : 0;
             s.linkPath.setAttribute("d", "M" + A.join(",") + "L" + [lerp(A[0], B[0], u), lerp(A[1], B[1], u)].join(","));
             s.linkPath.setAttribute("opacity", vis);
-            const m = ((t - s.start) % 1.6) / 1.6;
+            const pulse = Math.max(0, t - linkEnd);
+            const m = s.link_t && t < linkEnd ? u : (s.link_t ? pulse : t - s.start) % 1.6 / 1.6;
             s.linkDot.setAttribute("cx", lerp(A[0], B[0], m)); s.linkDot.setAttribute("cy", lerp(A[1], B[1], m));
-            s.linkDot.setAttribute("opacity", u >= 1 ? vis * Math.sin(Math.PI * m) : 0);
+            s.linkDot.setAttribute("opacity", s.link_t && u > 0 && u < 1 ? vis : u >= 1 ? vis * Math.sin(Math.PI * m) : 0);
           }
           if (s.tagEl) {
             const mid = s.link.length === 2 ? P([(s.link[0][0] + s.link[1][0]) / 2, (s.link[0][1] + s.link[1][1]) / 2])
                       : s.r ? P(s.r.pts[Math.floor(s.r.pts.length / 2)]) : [SW / 2, SH / 2];
-            const u = win(t, s.start + 1.1, s.start + 1.5);
+            const at = s.link_t ? s.link_t[1] : s.start + 1.1;
+            const u = win(t, at, at + 0.4);
             s.tagEl.style.opacity = live ? Math.min(u, 1 - win(t, s.end - 0.25, s.end)) : 0;
             if (!s.tw) { s.tw = s.tagEl.offsetWidth; s.th = s.tagEl.offsetHeight; }
-            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 30, SW - 30 - s.tw) + "px," + (mid[1] - s.th / 2) + "px) scale(" + (0.4 + 0.6 * back(u)) + ") rotate(" + (1 - u) * -8 + "deg)";
+            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 90, 930 - s.tw) + "px,1180px) scale(" + (0.94 + 0.06 * out3(u)) + ")";
           }
           if (s.cardEl) {
             const q = P(s.card_at), u = win(t, s.card_cue, s.card_cue + 0.45);
@@ -652,6 +803,15 @@
           if (s.fillG) s.fillG.setAttribute("opacity", j === i ? win(t, s.start + 0.2, s.start + 0.8) * (1 - win(t, s.end - 0.3, s.end)) : 0);
         });
 
+        S.forEach((s,j)=>{
+          if(s.cardEl && s.card_layout==='document'){
+            s.cardEl.classList.add('document');
+            s.cardEl.style.transformOrigin='50% 50%';
+            s.cardEl.style.transform='translate(110px,650px)';
+            s.cardEl.querySelector('img').style.transform='none';
+            s.stem.style.opacity=0;
+          }
+        });
         // selo de data
         const dk = dates.filter((d) => d[0] <= t + 1e-6);
         const dEl = $("date");
@@ -691,10 +851,10 @@
           if (wk === "fog") f.style.transform = "translate(" + (dir * ((t * 70) % 1600) - 300) + "px," + y0 + "px)";
         });
 
-        if (guide) { $("guide").style.opacity = 1; guide.render(t); }
+        if (guide) { $("guide").style.opacity = runnerOn ? 0 : 1; guide.render(t); }   // um boneco só: quando ele anda no mapa, sai do canto
 
         // final: a última frase sobe para o meio e cresce; texto de encerramento opcional
-        const ou = ease(win(t, F0, F0 + 0.35));
+        const ou = ease(finaleProgress);
         $("cap").style.opacity = 1 - ou;
         FW.forEach((w, n) => {
           const u = win(t, w.s - 0.05, w.s + 0.25);
@@ -707,7 +867,7 @@
           $("outro").style.opacity = u2; $("outro").style.transform = "translateY(" + (1 - out3(u2)) * 40 + "px) scale(" + (0.8 + 0.2 * back(u2)) + ")";
         }
         $("prog").style.boxShadow = "0 0 " + (14 + 30 * ou) + "px rgba(255,207,46," + (0.8 + 0.2 * ou) + ")";
-        $("guide").style.opacity = 1;
+        $("guide").style.opacity = runnerOn ? 0 : 1;
 
         // legenda: bloco entra com salto; palavra falada em amarelo
         G.forEach((g) => {
@@ -724,10 +884,20 @@
         });
       }
 
+      window.__layoutTimes = (s) => {
+        const end=s.start+s.dur, ts=[s.start+0.1,end-0.05];
+        for(let t=s.start+0.25;t<end;t+=0.25)ts.push(t);
+        return ts;
+      };
+      window.__layoutAllowOverlap = (a,b) => (a==='boneco' && b.startsWith('acessório do Viajante')) || (b==='boneco' && a.startsWith('acessório do Viajante'));
       window.__layout = function (t) {
         render(t);
         const out = [], vis = (e) => e && parseFloat(getComputedStyle(e).opacity) > 0.5;
-        const box = (name, e, r) => { r = r || e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ name, b: [r.left, r.top, r.right, r.bottom].map(Math.round) }); };
+        { // borda do mapa: o quadro (com tremor) nunca pode alcançar o que o mapa não cobre
+          const i0 = sceneAt(t), c0 = camAt(i0, t), vb = visibleBox(c0.x, c0.y, c0.s, angleAt(t, i0), tiltAt(t));
+          if (vb[0] < -2 || vb[1] < -2 || vb[2] > M.w + 2 || vb[3] > M.h + 2) out.push({ name: "borda do mapa vazia", b: [-90, -90, -80, -80] });
+        }
+        const box = (name, e, r) => { r = r || e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ name, id: e || name, b: [r.left, r.top, r.right, r.bottom].map(Math.round) }); };
         S.forEach((s) => {
           s.pins.forEach((p) => {
             if (p.kind === "region" || !vis(p.el)) return;
@@ -743,10 +913,14 @@
           if (vis(s.tagEl)) box("etiqueta " + s.id, s.tagEl);
           if (s.hEl && s.hWords.some(vis)) box("título", s.hEl);
           if (vis(s.cEl)) box("número " + s.counter, s.cEl.querySelector(".big"));
+          (s.photos || []).forEach((ph,n) => { if(vis(ph.el)) {box("foto "+s.id+":"+n,ph.el.querySelector('.ph'));box("legenda foto "+s.id+":"+n,ph.el.querySelector('.lb'));} });
+          if(s.runner && vis(s.runner))box("Viajante no mapa "+s.id,s.runner.querySelector('g'));
         });
+        document.querySelectorAll('#gshow .gshow,#gshow .gprop,#gshow .gsym').forEach((e,n)=>{if(vis(e))box((!e.classList.contains('gshow')?'acessório do Viajante ':'objeto do Viajante ')+n,e);});
         G.forEach((g) => { if (g.e.style.opacity === "1") { const sp = g.ws; if (sp.length) { const a = sp[0].getBoundingClientRect(), z = sp[sp.length - 1].getBoundingClientRect(); box("legenda", null, { left: Math.min(a.left, z.left), top: Math.min(a.top, z.top), right: Math.max(a.right, z.right), bottom: Math.max(a.bottom, z.bottom), width: 10, height: 10 }); } } });
         if (FW.some((w) => parseFloat(w.sp.style.opacity) > 0.5)) box("fechamento", $("finale"));
-        if (guide) { const r = $("guide").querySelector("g").getBoundingClientRect(); box("boneco", null, r); }
+        if (selo.el && parseFloat(selo.el.style.opacity) > 0.5) box("selo", selo.el);
+        if (guide && vis($("guide"))) { const r = $("guide").querySelector("g").getBoundingClientRect(); box("boneco", null, r); }
         return out;
       };
 

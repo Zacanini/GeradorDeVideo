@@ -30,3 +30,9 @@ __pycache__/
 .pytest_cache/
 node_modules/
 .tmp/
+
+# Atalhos de skills do Claude (links absolutos deste PC; recriados por scripts/sync-skills.cmd)
+.claude/skills/
+
+# fotos de perfil geradas (studio canais avatar)
+universo-palito/marca/*.png

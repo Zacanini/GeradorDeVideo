@@ -47,6 +47,18 @@ def check(script) -> None:
         meta = cat.get(v.set.name)
         if not meta:
             raise StudioError(f"cena {sc.id}: cenário '{v.set.name}' não existe (veja `studio sets`)")
+        if v.set.name.startswith("motion-"):
+            from studio.motion import validate_params, validate_events
+
+            validate_params(v.set.name, v.set.params, sc.visual.file)
+            validate_events(v.set.name, v.set.events)
+        if v.set.name == "elevador-cabine":
+            _check_elevador(sc)
+        known = meta.get("params", {})
+        bad = sorted(set(v.set.params) - set(known))
+        if bad:
+            raise StudioError(f"cena {sc.id}: parâmetro(s) {', '.join(bad)} não existe(m) em {v.set.name} "
+                              f"({', '.join(known) or 'nenhum'})")
         if v.set.start and v.set.start not in meta["spots"]:
             raise StudioError(f"cena {sc.id}: ponto '{v.set.start}' não existe em {v.set.name} ({', '.join(meta['spots'])})")
         count: dict[str, int] = {}
@@ -62,6 +74,36 @@ def check(script) -> None:
                 raise StudioError(f"cena {sc.id}: boneco com spot '{b.spot}' inexistente em {v.set.name}")
 
 
+# Cabine de elevador: ordem e folgas mínimas (s) entre estados, para cada um ser legível antes do seguinte.
+ELEVADOR_ORDEM = ("descer", "soltar", "pular", "parada")
+ELEVADOR_FOLGA = {("descer", "soltar"): 0.8, ("soltar", "pular"): 1.0, ("pular", "parada"): 1.6, ("soltar", "parada"): 1.0}
+
+
+def _check_elevador(sc) -> None:
+    v = sc.visual.set
+    acts = [e.do for e in v.events]
+    for name in ELEVADOR_ORDEM + ("vetor",):
+        if acts.count(name) > 1:
+            raise StudioError(f"cena {sc.id}: elevador-cabine aceita '{name}' uma única vez (o estado é função do tempo)")
+    order = [a for a in acts if a in ELEVADOR_ORDEM]
+    if order != [a for a in ELEVADOR_ORDEM if a in order]:
+        raise StudioError(f"cena {sc.id}: elevador-cabine exige a ordem descer, soltar, pular, parada (recebido: {', '.join(order)})")
+    if "pular" in acts and "soltar" not in acts:
+        raise StudioError(f"cena {sc.id}: 'pular' exige 'soltar' antes (Palito só flutua depois do cabo arrebentar)")
+    if "vetor" in acts and "soltar" in acts and acts.index("vetor") < acts.index("soltar"):
+        raise StudioError(f"cena {sc.id}: 'vetor' deve vir depois de 'soltar' (as setas mostram a queda)")
+    vel = v.params.get("velocidade", 87)
+    if isinstance(vel, bool) or not isinstance(vel, (int, float)) or not 1 <= vel <= 400:
+        raise StudioError(f"cena {sc.id}: velocidade deve ser um número de 1 a 400 km/h")
+    rot = v.params.get("rotulo_impacto", "IMPACTO")
+    if not isinstance(rot, str) or not 1 <= len(rot) <= 12:
+        raise StudioError(f"cena {sc.id}: rotulo_impacto deve ter de 1 a 12 caracteres")
+    for key in ("rotulo_descer", "rotulo_queda", "rotulo_pulo", "rotulo_parada"):
+        label = v.params.get(key, "x")
+        if not isinstance(label, str) or not 1 <= len(label) <= 24:
+            raise StudioError(f"cena {sc.id}: {key} deve ter de 1 a 24 caracteres")
+
+
 def event_times(sc, t: dict, words: list[dict]) -> list[float]:
     """Instante (s absolutos) de cada evento: quando a palavra `at` é falada (em ordem), senão início + offset_s."""
     from studio.brief import word_cue
@@ -70,10 +112,32 @@ def event_times(sc, t: dict, words: list[dict]) -> list[float]:
     for e in sc.visual.set.events:
         c = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], e.at, after) if e.at and words else None
         if c is None:
-            c = t["start_ms"] / 1000 + e.offset_s
+            if sc.visual.set.name.startswith("motion-") and e.at and words:
+                raise StudioError(f"cena {sc.id}: âncora de motion '{e.at}' ausente no áudio")
+            c = t["start_ms"] / 1000 + (e.offset_ms / 1000 if e.offset_ms is not None else e.offset_s)
         else:
             after = round(c * 1000) + 1
+        if sc.visual.set.name.startswith("motion-"):
+            c = max(t["start_ms"]/1000, c)
         out.append(round(c, 4))
+    if sc.visual.set.name.startswith("motion-"):
+        if any(c * 1000 >= t["start_ms"] + t["dur_ms"] for c in out):
+            raise StudioError(f"cena {sc.id}: evento de motion fora da cena")
+        if out != sorted(out):
+            raise StudioError(f"cena {sc.id}: eventos de motion fora de ordem")
+        if sc.visual.set.name == "motion-experimento":
+            by_action = {e.do: c for e, c in zip(sc.visual.set.events, out)}
+            for before, after, gap in [("pegar", "transportar", .45), ("transportar", "verter", 1.3), ("verter", "concluir", .65)]:
+                if before in by_action and after in by_action and by_action[after] < by_action[before] + gap:
+                    raise StudioError(f"cena {sc.id}: {after} antes de concluir {before}")
+    if sc.visual.set.name == "elevador-cabine":
+        by_action = {e.do: c for e, c in zip(sc.visual.set.events, out)}
+        for (before, after), gap in ELEVADOR_FOLGA.items():
+            if before in by_action and after in by_action and by_action[after] < by_action[before] + gap:
+                raise StudioError(f"cena {sc.id}: '{after}' precisa vir pelo menos {gap:g} s depois de '{before}'")
+        end = (t["start_ms"] + t["dur_ms"]) / 1000
+        if any(c >= end for c in out):
+            raise StudioError(f"cena {sc.id}: evento do elevador fora da cena")
     return out
 
 
@@ -89,8 +153,35 @@ def scene_set(sc, t: dict, words: list[dict], t_shift: float = 0.0) -> dict:
         evs.append({"do": e.do, "t": round(c - t_shift, 4), "text": e.text, "n": n,
                     "spot": _spot_for(meta, e.do, e.spot, n), "react": a.get("r", ""), "delay": a.get("a", 0.2),
                     "hold": a.get("h", 1.2)})
+    camera = []
+    if v.camera_moves:
+        from studio.brief import word_cue
+
+        end_ms = 0
+        for move in v.camera_moves:
+            cue = word_cue(words, t["start_ms"], t["start_ms"] + t["dur_ms"], move.at) if move.at and words else None
+            if move.at and words and cue is None:
+                raise StudioError(f"cena {sc.id}: âncora de câmera '{move.at}' ausente no áudio")
+            if move.at and not words and _norm(move.at) not in _norm(sc.narration):
+                raise StudioError(f"cena {sc.id}: âncora de câmera '{move.at}' ausente no roteiro")
+            at_ms = max(t["start_ms"], round(cue * 1000)) if cue is not None else t["start_ms"] + move.offset_ms
+            if at_ms < end_ms or at_ms + move.duration_ms > t["start_ms"] + t["dur_ms"]:
+                raise StudioError(f"cena {sc.id}: movimentos de câmera sobrepostos/fora da cena")
+            end_ms = at_ms + move.duration_ms
+            camera.append({"t": round(at_ms / 1000 - t_shift, 4), "dur": move.duration_ms / 1000,
+                           "focus": list(move.focus), "zoom": move.zoom})
+    params = params_of(meta, v.params)
+    if v.name.startswith("motion-"):
+        from studio.motion import validate_params
+
+        params = validate_params(v.name, params, sc.visual.file)
     return {"name": v.name, "spots": meta["spots"], "start": v.start or meta["start"], "focus": meta["focus"],
-            "camera": v.camera, "texts": v.texts, "events": evs}
+            "camera": v.camera, "camera_moves": camera, "texts": v.texts, "events": evs, "params": params}
+
+
+def params_of(meta: dict, given: dict) -> dict:
+    """Parâmetros do cenário: padrão do catálogo ([padrão, descrição]) + o que o roteiro mandou."""
+    return {**{k: d[0] for k, d in meta.get("params", {}).items()}, **given}
 
 
 def sfx_events(sc, t: dict, words: list[dict]) -> list[tuple[int, str]]:
@@ -111,8 +202,11 @@ def suggest(text: str, limit: int = 3) -> list[dict]:
     for name, m in catalog().items():
         found = [w for w in m.get("palavras", []) if f" {_norm(w)} " in norm]
         if found:
-            hits.append({"set": name, "titulo": m["titulo"], "palavras": found, "acoes": list(m["acoes"])})
-    hits.sort(key=lambda h: -len(h["palavras"]))
+            from studio.repertorio import recipes_for
+
+            hits.append({"set": name, "titulo": m["titulo"], "palavras": found, "acoes": list(m["acoes"]),
+                         "receitas": recipes_for(name)})
+    hits.sort(key=lambda h: (-len(h["palavras"]), h["set"]))
     return hits[:limit]
 
 
@@ -122,6 +216,7 @@ def listing() -> dict:
     for name, m in catalog().items():
         out[name] = {"titulo": m["titulo"], "temas": m["temas"], "spots": list(m["spots"]), "start": m["start"],
                      "acoes": {a: x["d"] + (f" [boneco: {x['spot']}]" if x.get("spot") else "") for a, x in m["acoes"].items()},
+                     **({"params": {k: f"{d[1]} (padrão: {d[0]})" for k, d in m["params"].items()}} if m.get("params") else {}),
                      **({"textos": m["textos"]} if m.get("textos") else {})}
     return out
 
@@ -131,6 +226,45 @@ DEMO_TEXT = {"destacar": "Saturno", "escrever": "F = m · a", "formula": "E = mc
              "hieroglifos": "3.000 a.C.", "contagem": "3 2 1", "subir": "+40%", "cair": "-89%", "bolha": "BOLHA",
              "votar": "312 x 201", "placa": "1687", "x": "Aqui!", "foto": "Suspeito", "revelar": "CULPADO",
              "girar": "1665 → 1687", "bandeira": "", "abrir-livro": "Principia"}
+
+
+# Roteiros de demonstração: "nome[@variante]" -> (params, [(ação, texto), ...]).
+# Variantes explicitam caminhos já existentes; não são cenários ou ações adicionais.
+DEMO = {
+    "rotinas-jogo": ({"mode": "rua"}, [("caminhar", ""), ("gesto", "")]),
+    "rotinas-jogo@rua": ({"mode": "rua"}, [("caminhar", ""), ("gesto", "")]),
+    "rotinas-jogo@porta": ({"mode": "porta"}, [("caminhar", ""), ("alcancar", ""), ("porta", ""), ("resumir", "")]),
+    "confluencia-rio": ({"mode": "sedimentos"}, [("sedimentos", ""), ("fluxo", "")]),
+    "confluencia-rio@sedimentos": ({"mode": "sedimentos"}, [("sedimentos", ""), ("fluxo", "")]),
+    "confluencia-rio@propriedades": ({"mode": "propriedades"}, [("temperatura", ""), ("densidade", ""), ("fluxo", "")]),
+    "confluencia-rio@mistura": ({"mode": "mistura"}, [("fluxo", ""), ("misturar", "")]),
+    "formula": ({"titulo": "Resolvendo uma equação", "passos": ["2x + \\cl{seis}{6} = 14", "2x = 14 - 6", "\\cl{dois}{2}x = 8",
+                                                                 "x = \\dfrac{8}{2} = 4"]},
+                [("destacar", "seis"), ("escrever", ""), ("escrever", ""), ("riscar", "dois"), ("escrever", ""), ("resultado", "")]),
+    "grafico": ({"funcoes": ["x^2", "2*x+1"], "x": [-3, 3], "y": [-2, 9], "titulo": "Parábola e reta", "area": [0, 2]},
+                [("desenhar", ""), ("ponto", ""), ("marcar", "2"), ("area", ""), ("desenhar", ""), ("tangente", "")]),
+    "geometria@pitagoras": ({"tipo": "pitagoras", "a": 3, "b": 4}, [("construir", ""), ("quadrados", ""), ("somar", "")]),
+    "geometria@circulo": ({"tipo": "circulo"}, [("construir", ""), ("diametro", ""), ("pi", "")]),
+    "geometria@angulos": ({"tipo": "angulos"}, [("construir", ""), ("angulos", "")]),
+    "elevador-cabine": ({"velocidade": 87}, [("descer", ""), ("soltar", ""), ("vetor", ""), ("pular", ""), ("parada", "")]),
+    "queda-livre": ({"altura": 45}, [("vetor", ""), ("soltar", ""), ("tempo", ""), ("comparar", "")]),
+    "lancamento": ({"v0": 20, "angulo": 50}, [("vetores", ""), ("lancar", ""), ("altura", ""), ("alcance", "")]),
+    "pendulo": ({}, [("soltar", ""), ("energia", ""), ("periodo", ""), ("rastro", "")]),
+    "plano-inclinado": ({"angulo": 30, "atrito": 0.2}, [("forcas", ""), ("decompor", ""), ("deslizar", "")]),
+    "colisao": ({"tipo": "elastica"}, [("momento", ""), ("colidir", "")]),
+    "colisao@inelastica": ({"tipo": "inelastica"}, [("momento", ""), ("colidir", "")]),
+    "ondas": ({}, [("onda", ""), ("comprimento", ""), ("frequencia", ""), ("amplitude", "")]),
+    "circuito": ({"tensao": 12, "resistencia": 4}, [("medir", ""), ("ligar", ""), ("desligar", ""), ("ligar", "")]),
+    "optica@prisma": ({"tipo": "prisma"}, [("raio", ""), ("dispersar", "")]),
+    "optica@lente": ({"tipo": "lente"}, [("raio", ""), ("focar", "")]),
+    "optica@espelho": ({"tipo": "espelho"}, [("raio", ""), ("refletir", "")]),
+    "tabela-periodica": ({}, [("destacar", "Au"), ("grupo", "gases nobres"), ("destacar", "C")]),
+    "atomo-bohr": ({"elemento": "Na"}, [("camadas", ""), ("saltar", ""), ("ion", "")]),
+    "molecula": ({"formula": "C2H6O"}, [("montar", ""), ("ligacoes", ""), ("rotular", ""), ("girar", "")]),
+    "molecula@agua": ({"formula": "H2O"}, [("montar", ""), ("rotular", ""), ("girar", "")]),
+    "reacao": ({"equacao": "CH4 + 2 O2 -> CO2 + 2 H2O"}, [("equacao", ""), ("reagir", ""), ("balancear", "")]),
+    "estados": ({"substancia": "água"}, [("agitar", ""), ("aquecer", ""), ("aquecer", ""), ("resfriar", "")]),
+}
 
 
 def gallery(names: list[str] | None = None, step: float = 2.6, fps: int = 10, workers: int = 4,
@@ -146,27 +280,29 @@ def gallery(names: list[str] | None = None, step: float = 2.6, fps: int = 10, wo
 
     cat = catalog()
     names = names or list(cat)
-    bad = [n for n in names if n not in cat]
+    bad = [n for n in names if n.split("@")[0] not in cat]
     if bad:
         raise StudioError(f"cenários inexistentes: {', '.join(bad)}")
     scenes, t, shots = [], 0.0, []
-    for n in names:
+    for full in names:
+        n = full.split("@")[0]
         m = cat[n]
-        acts = list(m["acoes"])
-        evs, count = [], {}
+        demo = DEMO.get(full) or DEMO.get(n)
         reps = 3 if n == "estrada-tempo" else 1
-        for j, a in enumerate([x for x in acts for _ in range(reps)]):
+        plan = demo[1] if demo else [(x, None) for x in m["acoes"] for _ in range(reps)]
+        evs, count = [], {}
+        for j, (a, txt) in enumerate(plan):
             meta = m["acoes"][a]
             c = count.get(a, 0)
             count[a] = c + 1
-            evs.append({"do": a, "t": round(t + 1.4 + j * step, 3), "text": DEMO_TEXT.get(a, "") if a != "placa" else
-                        ["1665", "1687", "1727"][c % 3], "n": c, "spot": _spot_for(m, a, "", c),
+            evs.append({"do": a, "t": round(t + 1.4 + j * step, 3), "text": txt if txt is not None else
+                        DEMO_TEXT.get(a, "") if a != "placa" else ["1665", "1687", "1727"][c % 3], "n": c, "spot": _spot_for(m, a, "", c),
                         "react": meta.get("r", ""), "delay": meta.get("a", 0.2), "hold": meta.get("h", 1.2)})
         dur = round(1.4 + len(evs) * step + 1.0, 3)
         texts = {"quadro-negro": ["Leis do movimento"], "detetive": ["Testemunha", "Arma"], "balanca": ["Ouro", "Penas"]}.get(n, [])
         scenes.append({"id": f"g{len(scenes)}", "kind": "set", "start": round(t, 3), "dur": dur, "trans": "fade", "beats": [],
                        "set": {"name": n, "spots": m["spots"], "start": m["start"], "focus": m["focus"], "camera": "auto",
-                               "texts": texts, "events": evs}})
+                               "texts": texts, "events": evs, "params": params_of(m, demo[0] if demo else {})}})
         shots += [(n, evs[0]["t"] + 1.1), (n, evs[-1]["t"] + 1.3)]
         t = round(t + dur, 3)
     total = t

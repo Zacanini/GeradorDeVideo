@@ -86,9 +86,17 @@ def voice_chain(cleanup: str) -> str:
     return chain + ("," + CLEANUP[cleanup] if CLEANUP[cleanup] else "")
 
 
+DUCK = {   # quanto a trilha abaixa sob a voz e quão rápido volta nas pausas
+    "forte": "threshold=0.02:ratio=8:attack=20:release=400",   # cortes de vídeo longo: a fala original manda
+    # vídeos do zero (etapa 3, medido nas referências): nas pausas a trilha volta logo e fica 15–24 dB abaixo do pico
+    # da fala, em vez de quase sumir (os nossos ficavam 25–28 dB abaixo e o vídeo "caía" a cada respiro)
+    "leve": "threshold=0.03:ratio=3:attack=15:release=250",
+}
+
+
 def music_graph(cleanup: str, music_gain_db: float, dur_s: float, swell_at: float | None = None,
-                swell_db: float = 7.0) -> str:
-    """[0:a] voz + [1:a] trilha -> [mix]. A trilha abaixa sozinha quando há fala (sidechaincompress).
+                swell_db: float = 7.0, duck: str = "forte") -> str:
+    """[0:a] voz + [1:a] trilha -> [mix]. A trilha abaixa sozinha quando há fala (sidechaincompress, `DUCK`).
     `swell_at` (s): a trilha sobe `swell_db` em 1,2 s a partir dali (final sem narração)."""
     fade_out = max(0.0, dur_s - 1.5)
     swell = ""
@@ -98,7 +106,7 @@ def music_graph(cleanup: str, music_gain_db: float, dur_s: float, swell_at: floa
     return (f"[0:a]{voice_chain(cleanup)},asplit=2[voice][sc];"
             f"[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:{dur_s:.3f},"
             f"asetpts=PTS-STARTPTS,volume={music_gain_db:.2f}dB{swell},afade=t=in:d=1,afade=t=out:st={fade_out:.3f}:d=1.5[m];"
-            f"[m][sc]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=400[md];"
+            f"[m][sc]sidechaincompress={DUCK[duck]}[md];"
             f"[voice][md]amix=inputs=2:duration=first:normalize=0[mix]")
 
 

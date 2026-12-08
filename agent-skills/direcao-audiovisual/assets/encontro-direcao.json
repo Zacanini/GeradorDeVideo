@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "project": "curiosidades-encontro-aguas",
+  "scope": "trecho",
+  "scene_ids": ["modelo", "correntes"],
+  "timing": "estimado",
+  "thesis": "Distinguir a cor das correntes de uma barreira: porções de água podem cruzar a interface.",
+  "visual_rule": "Modelo cartoon identificado; manter origem das duas correntes por posição e padrão, com rótulos de apoio.",
+  "continuity": "Exercício de duas cenas não consecutivas do roteiro: entre elas existe diferencas, fora deste escopo. Não concatenar como montagem final.",
+  "shots": [
+    {
+      "id": "estabelecer-modelo",
+      "scene_id": "modelo",
+      "recipe": "escala-contexto",
+      "start_ms": 0,
+      "end_ms": 6500,
+      "intent": "Reconhecer bolinhas como representação de sedimentos e localizar as duas correntes.",
+      "subject": "Confluência desenhada com duas correntes e sedimentos visíveis.",
+      "visual_action": "Selecionar um grupo de marcadores e aproximar a área útil preservando as duas origens.",
+      "composition": "Dois braços reconhecíveis na área superior/central; legenda numa faixa reservada; Investigador ao lado do alvo, sem cobrir a corrente.",
+      "camera": "Começar aberto e aproximar o grupo na palavra bolinhas; estabilizar antes de contraste.",
+      "guide": "Observar o grupo e acompanhar a aproximação com o olhar; o ponto de observação respeita o cenário.",
+      "audio": "Sem novo impacto; manter voz e trilha existentes, evitando competir com a definição de sedimentos.",
+      "exit_state": "Duas correntes e origem dos marcadores reconhecíveis. A cena diferencas vem a seguir no roteiro real.",
+      "implementation": "adaptar",
+      "implementation_evidence": "confluencia-rio/sedimentos existe; SetScene.camera tem opções fixas, não alvo por batida.",
+      "limitations": ["Adicionar aproximação por alvo/âncora sem cortar braços do rio e sem mover a legenda com o mundo."],
+      "acceptance": ["Marcadores legíveis em celular e relacionados à corrente; rótulo de modelo preservado.", "Quadros aberto e aproximado permitem identificar as duas origens."],
+      "beats": [
+        {"start_ms": 0, "end_ms": 1800, "at": "desenho", "action": "Estabelecer o modelo e as duas origens.", "evidence": "Rótulos dos rios e nota de modelo legíveis."},
+        {"start_ms": 1800, "end_ms": 3500, "at": "bolinhas", "action": "Selecionar e aproximar o grupo de sedimentos.", "evidence": "Bolinhas distinguíveis sem apagar o contexto."},
+        {"start_ms": 3500, "end_ms": 6500, "at": "contraste", "action": "Estabilizar e destacar o percurso em cada corrente.", "evidence": "Duas origens identificáveis durante a leitura."}
+      ]
+    },
+    {
+      "id": "troca-entre-correntes",
+      "scene_id": "correntes",
+      "recipe": "mecanismo-causal",
+      "start_ms": 0,
+      "end_ms": 8000,
+      "intent": "Ver pequenas porções atravessando a interface num modelo qualitativo, em vez de só ler turbulência.",
+      "subject": "Duas correntes com marcadores de origem e uma região de troca.",
+      "visual_action": "Acompanhar marcadores que entram num redemoinho, cruzam a interface e continuam no fluxo.",
+      "composition": "Interface grande no centro; ambas as margens de referência preservadas; legenda e Palito fora da área de troca.",
+      "camera": "Manter fixa durante o cruzamento para distinguir água em movimento de câmera em movimento.",
+      "guide": "Investigador acompanha a trajetória com o olhar; a confirmação só vem após o marcador cruzar.",
+      "audio": "Voz em primeiro plano; ambiente de água apenas se houver recurso local apropriado e após escuta. Não simular comprovação por impacto.",
+      "exit_state": "Marcadores de origens distintas aparecem além da interface; sair sem sugerir mistura instantânea e uniforme.",
+      "implementation": "adaptar",
+      "implementation_evidence": "confluencia-rio/misturar desenha redemoinho e move partículas; falta comprovar/implementar troca identificável nas duas direções.",
+      "limitations": ["Definir trajetórias determinísticas que atravessem a interface com origem reconhecível.", "Revisar se o modelo qualitativo e sua legenda não sugerem valores medidos nem mistura uniforme imediata."],
+      "acceptance": ["Sequência temporal mostra ao menos um percurso atravessando a interface.", "O observador distingue a origem sem depender apenas da cor.", "Mesmo instante fica igual após seek crescente, decrescente e isolado."],
+      "beats": [
+        {"start_ms": 0, "end_ms": 1800, "at": "correntes", "action": "Estabelecer avanço e origens.", "evidence": "Referência fixa e marcadores distinguíveis."},
+        {"start_ms": 1800, "end_ms": 5000, "at": "turbulência", "action": "Mostrar a região de troca com trajetórias visíveis.", "evidence": "Percurso cruza a interface; o texto não cobre o contato."},
+        {"start_ms": 5000, "end_ms": 8000, "at": "poucos", "action": "Sustentar o resultado sem homogeneizar o rio inteiro.", "evidence": "Troca local observável e contraste amplo ainda presente."}
+      ]
+    }
+  ]
+}

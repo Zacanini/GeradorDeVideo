@@ -1,0 +1,109 @@
+{
+ "_doc": "Ficha técnica do canal (lida por studio/channels.py). A personalidade está na bíblia: universo-palito/biblias.md.",
+ "canal": "Ciência com Palito",
+ "persona": "O Palito Cientista",
+ "secao": "## 1. Ciência com Palito",
+ "temas": [
+  "física",
+  "química",
+  "biologia",
+  "astronomia",
+  "átomo",
+  "energia",
+  "gravidade",
+  "luz",
+  "planeta",
+  "universo",
+  "célula",
+  "experimento",
+  "matemática",
+  "fórmula",
+  "buraco negro",
+  "estrela",
+  "nuclear"
+ ],
+ "voz": {
+  "voice": "pm_alex",
+  "speed": 1.08,
+  "pausa": 1.0
+ },
+ "boneco": {
+  "acessorios": [
+   "oculos-protecao",
+   "jaleco"
+  ],
+  "cor": "#2f6fd0",
+  "energia": 1.15,
+  "climas": [
+   "curious",
+   "excited"
+  ]
+ },
+ "roteiro": {
+  "look": "classic",
+  "music": "library/music/pad-estudio.mp3",
+  "humor": "médio",
+  "estrutura": [
+   "pergunta intrigante",
+   "hipótese errada e intuitiva",
+   "experimento ou simulação",
+   "resultado surpreendente",
+   "explicação simples",
+   "aplicação no dia a dia"
+  ]
+ },
+ "bordoes": {
+  "abertura": "Hipótese do dia: …",
+  "revelacao": "Ciência, meu amigo!",
+  "fechamento": "Testado e comprovado. Até o próximo experimento!"
+ },
+ "cenarios": [
+  "laboratorio",
+  "quadro-negro",
+  "formula",
+  "grafico",
+  "geometria",
+  "queda-livre",
+  "lancamento",
+  "pendulo",
+  "plano-inclinado",
+  "colisao",
+  "ondas",
+  "circuito",
+  "optica",
+  "tabela-periodica",
+  "atomo",
+  "atomo-bohr",
+  "molecula",
+  "reacao",
+  "estados",
+  "sistema-solar",
+  "planeta-terra",
+  "foguete",
+  "vulcao",
+  "macieira"
+ ],
+ "cta": [
+  "Comenta a sua hipótese antes do resultado!",
+  "Segue para o próximo experimento."
+ ],
+ "publicacao": {
+  "hashtags": [
+   "#ciencia",
+   "#ciênciacompalito",
+   "#fisica",
+   "#curiosidades"
+  ],
+  "descricao": "O Palito Cientista testa {tema}. Fontes na descrição. #ciênciacompalito"
+ },
+ "amostra": [
+  [
+   "curious",
+   "Hipótese do dia: um pedacinho de matéria menor que uma bola de tênis pode liberar energia para destruir uma cidade."
+  ],
+  [
+   "excited",
+   "Parece exagero? Então vamos abrir um átomo e ver o que tem lá dentro!"
+  ]
+ ]
+}
