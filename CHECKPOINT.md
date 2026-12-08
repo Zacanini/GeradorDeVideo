@@ -122,6 +122,22 @@ Testes: 74 ok (mapv2, repertório, mapform, contracts, sync, fila). Sem render n
 sprites desenhados (tropas/prédios) não feitos; mancha não respeita litoral (cobre mar); `map_engine` padrão segue
 v1. **Próximo:** retorno do usuário sobre as prévias; depois etapa 3 (acabamento geral) e etapa 1 enxuta.
 
+## >>> PONTO DE RETOMADA (2026-12-08, Claude Opus 5.5 — Claude Code) <<<
+- Branch `mapa-v2` (NÃO juntado à main, nada enviado): 6f74835/e91fba9 mapa novo; d0998e3/b9c7546 acabamento vertical.
+- Aguardando o usuário escolher: (1) eu sugerir temas, (2) ele mandar temas ou (3) fechar pendências da etapa 3
+  antes. Recomendação dada: produzir 2 vídeos reais (1 de mapa História com `map_engine: "v2"`, 1 vertical
+  Ciência/Curiosidades com fotos, cenários e `cta_box`) pelo fluxo normal (skill producao-video, `studio fila`,
+  revisor independente); nada publicado.
+- Ambiente: VPN do usuário (OpenVPN) corta a internet do Docker — pedir para desligar antes de downloads
+  (`studio fetch`, `studio geo flags` com `$env:STUDIO_NETWORK_MODE='bridge'`). Plano B das bandeiras:
+  `.tmp/terr.py` (container, lista) + `python .tmp/host_flags.py <slug> .tmp/miss.json` (host). Docker Desktop travou
+  por sockets órfãos após kills forçados: renomear `%LOCALAPPDATA%\Dockerun` e `%LOCALAPPDATA%\docker-secrets-engine`
+  (juntas) e reabrir. Não matar o Docker à força.
+- Testes: 278 ok; `test_galeria` (falha antiga, UI da galeria) e `test_evolucao` ("fontes mudaram", matriz do
+  método descontinuado) falham desde antes — não são regressão.
+- Projetos só de teste (nunca publicar): `teste-mapa-v2`, `teste-mapa-v2-ranking`, `teste-acabamento`,
+  `ref-mapa-1..7`, `ref-edicao-1..4`.
+
 ## Etapa 3 — acabamento (iniciada 2026-12-07, Claude Opus 5.5 — Claude Code)
 Mapa novo commitado no branch `mapa-v2` (6f74835 código, e91fba9 docs); não juntado à main.
 Diagnóstico pelas folhas dos finais verticais (nuvem, senha, máquina de experiências):
