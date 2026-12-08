@@ -17,13 +17,18 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
 - Se mudou o ponto de retomada, atualize o `CHECKPOINT.md`.
 - Memórias privadas de um harness (ex.: `~/.claude/.../memory`) não valem como fonte: o que importa vai para o
   `MEMORY.md`.
-- **Ao retomar a evolução audiovisual:** ler `PLANO_EVOLUCAO_AUDIOVISUAL.md` e executar
-  `studio evolucao status`. Preservar o objetivo `evolucao-audiovisual-2026-11`, as decisões e as evidências
-  anteriores; continuar pelo próximo bloco registrado. Perguntas/correções orientam esse trabalho, salvo
-  substituição/cancelamento explícitos. Não reinicializar a matriz para contornar pendências.
-- **Fechamento dessa recuperação:** não declarar o conjunto das etapas 1/2 recuperado nem iniciar a etapa 3 sem
-  `studio evolucao status --verificar-fechamento` com sucesso e revisão independente da cobertura inteira.
-  Atualizar estado/provas após cada bloco; testes de montagem ou amostras isoladas não aprovam o conjunto.
+- **Assinatura obrigatória (usuário, 2026-12-07):** toda entrada nova ou alterada no `MEMORY.md` e no
+  `CHECKPOINT.md` leva data e autor: `(AAAA-MM-DD, <modelo> — <harness>)`, ex.:
+  `(2026-12-07, Claude Opus 5.5 — Claude Code)` ou `(2026-11-28, GPT — Codex)`. Quando o agente que retoma o
+  trabalho é outro modelo/harness, o novo bloco do `CHECKPOINT.md` começa com
+  `Troca de agente: <anterior> → <atual>`.
+- **Evolução audiovisual — MÉTODO REPLANEJADO (usuário, 2026-12-07):** a auditoria item por item das etapas 1/2
+  (matriz `EVOLUCAO_AUDIOVISUAL.json`, provas por ID, `--verificar-fechamento` como porta obrigatória) foi
+  DESCONTINUADA por custo. O histórico e as fichas feitas continuam valendo como referência. Ordem nova:
+  **etapa 5 (mapa novo: globo + estilo dos vídeos de referência) primeiro**, depois etapa 3 (acabamento);
+  etapa 1 em formato enxuto (fichas curtas geradas do catálogo, numa sessão); etapas 2 e 4 viram prova na
+  produção (revisor + folha de quadros) e comparação antes/depois do mesmo trecho. Ponto de retomada no
+  `CHECKPOINT.md`.
 
 ## Como executar
 - Host é Windows (PowerShell). Sempre via o wrapper na raiz: `.\studio <comando>`

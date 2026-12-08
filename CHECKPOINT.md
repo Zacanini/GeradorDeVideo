@@ -1,4 +1,129 @@
-# Checkpoint — HANDOFF 2026-11-30 (noite, ~19h30 local): lote dos 10 em revisão; ZERO finais ainda
+# Checkpoint — ATUAL: mapa novo (etapa 5) a partir de vídeos de referência
+**(2026-12-07, Claude Opus 5.5 — Claude Code)** · Troca de agente: GPT — Codex (evolução, até 2026-11-29) e
+Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — Claude Code.
+
+> Este bloco vale mais que todos os de baixo, que são histórico.
+
+## Situação
+- **Produção:** lote de 30/11 fechado (14 finais com pacote). Postagem em lote de 05/12 agendada até 16/12
+  (YouTube/TikTok); `universo-palito/publicacoes.csv` é a fonte do que saiu. Nenhum vídeo em andamento.
+- **Evolução audiovisual:** o método do GPT (auditoria por ID das etapas 1/2, matriz `EVOLUCAO_AUDIOVISUAL.json`,
+  `--verificar-fechamento` obrigatório) foi **DESCONTINUADO pelo usuário** por custo. Ficou em 106/386 itens E1
+  (9ª família pêndulo/rampa feita, não registrada). As fichas em `agent-skills/direcao-audiovisual/references/`
+  seguem válidas como referência. Não retomar a matriz.
+- **Nova ordem:** (1) etapa 5 — mapa novo; (2) etapa 3 — acabamento; etapa 1 enxuta (fichas curtas do catálogo,
+  uma sessão) quando couber; etapas 2/4 viram prova na produção e antes/depois do mesmo trecho.
+
+## Etapa 5 — mapa novo (em andamento)
+Objetivo: mesclar o globo/atlas já aprovado (globo nas aberturas, atlas detalhado nas explicações, rios e
+fronteiras traçados, movimentos reutilizáveis + cache) com o estilo de animação de mapa e de câmera de 5 vídeos de
+referência enviados pelo usuário. O estilo vale só nas cenas de mapa.
+
+Referências (o usuário as enviou para análise em 2026-12-07):
+1. https://www.instagram.com/reel/DgZ83F7iOeQ/
+2. https://www.instagram.com/reel/DgcfWyBhZQZ/
+3. https://youtube.com/shorts/UKYQ6joiojQ
+4. https://youtube.com/shorts/ndQGS3q2a_g
+5. https://youtube.com/shorts/7lH3MtLOZpQ
+
+Passos:
+1. Baixar com `studio fetch` em projetos `ref-mapa-1..5` (só análise; nunca publicar).
+2. Extrair quadros densos e cortes, montar folhas de contato e medir câmera (zoom, inclinação, giro, velocidade).
+3. Escrever a ficha de estilo `agent-skills/direcao-audiovisual/references/mapa-estilo-referencias.md`:
+   câmera, traçado de rotas/fronteiras, rótulos, relevo, transições, som.
+4. Propor ao usuário o desenho do mapa novo (motor atual `templates/hyperframes/map-v1/` + `src/studio/mapform.py`)
+   e um trecho de teste antes/depois com um vídeo de mapa já postado.
+
+**Feito (2026-12-07, Claude Opus 5.5 — Claude Code):** passos 1–3. Os 5 vídeos estão em `projects/ref-mapa-1..5`
+(rights test-only). Ficha pronta: `agent-skills/direcao-audiovisual/references/mapa-estilo-referencias.md`.
+Achado central: as referências são plano-sequência (zero cortes), com algo novo no mapa a cada 1,5–2 s. A ref. 5
+tem o mesmo tema de `historia-brasil-unidade` (comparação em `ref-mapa-5/previews/nosso-unidade.png`).
+**Dados baixados (2026-12-07, Claude Opus 5.5 — Claude Code), com ok do usuário:** `studio geo pull` agora
+inclui Natural Earth estados/províncias (`states`, 4.596 polígonos, 27 do Brasil) e rios (`rivers`, 1.473
+linhas), de naciscdn.org, e NASA Black Marble 2016 3 km (`BlackMarble_2016_3km.jpg`, 13500×6750), de
+assets.science.nasa.gov. Tudo em `/models/geo` (volume Docker), com sha256 no manifest.
+**Custo do globo MEDIDO (2026-12-07, Claude Opus 5.5 — Claude Code):** núcleo `templates/hyperframes/map-v2/earth.js`
+(projeção ortográfica por pixel em canvas, texturas em níveis tipo mipmap: mundo 8192/4096/2048 + região a
+120/60/30 px por grau, saturação +30%; fundo em meia resolução, vetores em resolução cheia). Teste
+`.tmp/bench_globe.py` (voo globo → Brasil + preenchimento): ~37 s fixos por render + 0,068 s/quadro com 6 workers.
+Vídeo de 104 s ≈ 4 min, contra 521 s do map-v1 (`historia-brasil-unidade`). Risco descartado.
+**map-v2 CONSTRUÍDO, 1ª versão (2026-12-07, Claude Opus 5.5 — Claude Code):** `map_engine: "v2"` no roteiro usa
+`templates/hyperframes/map-v2/` (mesmo roteiro do v1): globo na abertura e no fecho, satélite colorido, câmera
+contínua, sem tilt e sem borda vazia; `fill_color`, `fill_style: listrado`, `fill_anim: relogio`, `states` +
+`states_country`, `map_borders`, `arrows`/`arrow_at`/`arrow_color`, `tag: "{km}"`, ano grande com régua, retratos
+em moldura dourada, documento em pergaminho, Palito maior, alerta `mapa_parado` (>2,5 s) no storyboard.
+Texturas esperam `window.__hf.buildReady`. Testes: `tests/test_mapv2.py` + mapform/contracts/sync (45 ok).
+Teste real: `projects/teste-mapa-v2` (cópia do unidade, rights test-only): prévia QC ok, render 230 s contra 487 s
+do v1; `previews/antes-depois-35s.mp4` enviado ao usuário. O roteiro antigo ainda tem 16 trechos parados.
+**Retorno do usuário (2026-12-07, Claude Opus 5.5 — Claude Code):** "até boa" para 1ª versão, mas longe das
+referências, sobretudo nos territórios. Halo azul do globo DESLIGADO (`opts.atmosphere`). Seta refeita (corpo
+afinando + ponta larga, contorno branco; antes parecia uma "salsicha"); conferida em storyboard e depois engrossada
+(mín. 16 px) sem nova conferência. **Próxima sessão = acabamento dos territórios**, nesta ordem: bordas lisas
+(vetor direto do Natural Earth em vez do contorno rasterizado), peça levantada com lateral (extrusão), contorno
+brilhante, bandeira como textura, nome dentro do território; satélite mais nítido de perto. Comparar storyboard
+com as referências antes de renderizar.
+**Referências 6 e 7 (2026-12-07, Claude Opus 5.5 — Claude Code):** pedidas e baixadas pelo usuário
+(`projects/ref-mapa-6` Mapa Que Mexe, `ref-mapa-7` Professor Bigodão; test-only). Análise e lista de trabalho nas
+seções 9–10 de `mapa-estilo-referencias.md`. Maior ganho: oceano claro com relevo do fundo do mar (NASA Blue
+Marble topo.bathy: mundo 2 km = 27 MB; blocos de 500 m ≈ 65 MB cada, mesmo site) — BAIXADO com ok do usuário
+(2026-12-07): mundo + B1, B2, C1, C2 (`studio geo pull --tiles ... --bathy`). `globe_textures` usa a batimetria
+quando há blocos para a região (senão a textura antiga); GLOBE_VERSION 2. Conferido no storyboard do teste:
+oceano azul com relevo do fundo do mar. Ainda mais escuro que o turquesa da ref. 6 (ajuste de cor fica no acabamento).
+Outros: bandeira desbotada no estado, cascata de estados, marcador com logo + valor + coroa, caixa "?", pódio,
+recortes viajando/clonando, mancha que se espalha, voo com borrão, leque de rotas.
+**Bloco 1 do acabamento FEITO (2026-12-07, Claude Opus 5.5 — Claude Code):** territórios do map-v2 agora usam
+polígonos vetoriais do Natural Earth em lon/lat (`geo.vector_shapes`, dados em `V.shapes`), sem o contorno
+rasterizado serrilhado; peça levantada (sombra + lateral empilhada, DEP 20 px, pulo de mola), brilho de borda na cor,
+topo com degradê de luz, contorno branco; nome dentro do território (`fill_labels`, nome em português do NE; não repete
+nome que um alfinete já diz); oceano turquesa (`geo.turquoise`, GLOBE_VERSION 4). Storyboard do teste sem problema de
+layout; 47 testes ok. Pendências vistas: rótulo de região ("BRASIL" do alfinete) ainda sai espaçado; nome do território
+pode ficar sob a plaquinha do retrato; espessura ainda discreta de longe. **Próximo: bloco 2 (bandeiras)**, depois
+bloco 3 (elementos das refs. 6 e 7) e prévia antes/depois nova.
+**Blocos 2 e 3 do acabamento + pendências do bloco 1 FEITOS (2026-12-07, Claude Opus 5.5 — Claude Code):**
+campos novos da cena `geo` (só `map_engine: "v2"`; o v1 recusa com mensagem): `fill_flag` (bandeira desbotada,
+`src/studio/flags.py` busca no Commons e guarda em `assets/media/bandeira-*.png` com licença; `studio geo flags <slug>`
+COM REDE antes do storyboard, que roda offline e avisa `bandeiras_faltando`), `fill_cascade` (cada território na
+palavra; os não falados em onda), `focus`/`focus_at` (resto vira cinza translúcido), `states: ["*"]`, `arrow_style:
+"tracejado"` (leque), `markers` (imagem/emoji, valor, coroa, caixa "?" com `reveal_at`, X com `cross_at`, halo),
+`podium` (topo, até `clear`; câmera desce o quadro), `spread` (mancha geodésica + seta de velocidade), `swarm`
+(clones que sobem com o `counter`), `token_image`/`token_halo` (recorte ou figurinha na rota); `map_motion_blur`
+(borrão automático nos voos). Território igual na cena seguinte continua no lugar. Nomes desviam de fotos,
+marcadores, alfinetes e legenda; com 9+ territórios só os grandes levam nome. Rótulo de região sem espaços.
+Marcador espera a câmera chegar. SEEK do storyboard refaz a busca quando `__hf.buildReady` resolve (as bandeiras
+não saíam). Sistema sabe usar: `studio repertorio --id mapa:v2` (ficha gerada do contrato, aparece em buscas por
+mapa/ranking/bandeira), skills producao-video/qualidade-palito/direcao-audiovisual, ficha de estilo §11, ADR-066;
+`revisar` conta os recursos novos. Testes: `tests/test_mapv2.py` (15) + repertório atualizado.
+Provas: `projects/teste-mapa-v2` (todas as cenas com recurso novo onde a fala pede; storyboard sem problema de
+layout) e `projects/teste-mapa-v2-ranking` (novo, 24 s, Censo 2022: pódio, foco, coroa, "?", X, clones; layout
+limpo). Prévia antiga guardada em `teste-mapa-v2/previews/antes_teste-mapa-v2_previa.mp4`.
+**Prévias renderizadas e enviadas (2026-12-07, Claude Opus 5.5 — Claude Code):** `teste-mapa-v2_previa.mp4` (104 s,
+render 272 s, QC ok), `antes-depois-acabamento.mp4` (16–58 s, antes × depois) e `teste-mapa-v2-ranking/previews/
+ranking_remoto.mp4` (24 s, render ~160 s, QC ok). Corrigido depois da 1ª prévia do ranking: foco seguido de foco
+mantém o resto apagado no voo (`focus_carry`); `at` do pódio não achado na fala cai no fim da cena (o Whisper
+escreve números como "44"); revelação da caixa "?" fica na palavra mesmo quando a entrada espera a câmera.
+**Retorno do usuário sobre as prévias (2026-12-07, Claude Opus 5.5 — Claude Code) e correções no SISTEMA:**
+(1) Colômbia/Equador/Venezuela com a "mesma bandeira" → `flags.signature` (eixo das listras + sequência de cores,
+HSV 24x16, emendas de 1 linha descartadas) agrupa bandeiras que se confundem; cena com ≤ 8 territórios troca por
+uma cor por território (`flag_off`/`shape_color`) e o storyboard avisa `bandeiras_parecidas`. (2) Espanha em foco
+sem pintura e recursos pouco usados → `mapform.map_opportunities`: país/estado em foco (alfinete de região, look)
+sem `fill`/`states` = `mapa_direcao.bloqueios`; citado só na fala = aviso (minúsculas com acento: "para" ≠ Pará).
+A fila PARA no storyboard com `mapa_parado`, bloqueios de mapa ou bandeira faltando. Também: `fill_at` (território
+entra numa palavra); `guide_at` com palavra curta ("paz", "eu") era ignorado em silêncio → agora cai no `word_cue`.
+Rótulo de região (BRASIL, COLÔMBIA) agora desvia do marcador e entra na checagem de layout (antes era ignorado).
+Roteiro do teste reescrito com recursos em toda cena (18 países hispânicos em cascata + foco no Brasil no gancho,
+Portugal/Brasil/Espanha com bandeira, coroa cortada "sem rei", união cortada, Pedro com estados e link, acordo e
+escravidão no pacto, república nos Farrapos, sorte × decisão no fim). Storyboard FINAL do teste: 0 bloqueios,
+0 mapa parado, layout limpo, sem bandeira faltando (render não pedido). A rede dos containers caiu (host acessa;
+Docker não, nem após reiniciar o Docker Desktop): as 10 bandeiras novas foram baixadas pelo host com
+`python .tmp/host_flags.py <slug> .tmp/miss.json` (mesmo `flags.ensure`/`images.get`, licença gravada; a lista vem de
+`.tmp/terr.py` no container). Se a rede do Docker seguir fora, investigar firewall/VPN do Windows.
+Testes: 74 ok (mapv2, repertório, mapform, contracts, sync, fila). Sem render novo (usuário não pediu).
+**Pendente (antigo):** o roteiro do teste ainda tinha 14 trechos de `mapa_parado` (densidade do roteiro antigo, não do motor);
+sprites desenhados (tropas/prédios) não feitos; mancha não respeita litoral (cobre mar); `map_engine` padrão segue
+v1. **Próximo:** retorno do usuário sobre as prévias; depois etapa 3 (acabamento geral) e etapa 1 enxuta.
+
+---
+# (Histórico) HANDOFF 2026-11-30 (noite, ~19h30 local): lote dos 10 em revisão
 > **Quem retomar (Claude Opus, Codex ou outro): leia este bloco primeiro; ele vale mais que os blocos antigos abaixo.**
 > O usuário decidiu (2026-11-30) que a orquestração do lote deve ser tocada por **Claude Opus em outra sessão**, não por Sonnet. Não reinicie nada: só continue.
 

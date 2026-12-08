@@ -36,6 +36,14 @@ aqui o que elas dizem. Regras e limites vêm do `AGENTS.md` (regras 5, 8, 10, 11
   Não escreva no roteiro uma cena que o formato não suporta (ex.: `set` dentro do formato `map`).
   Em vídeos de mapa a câmera é travada na cobertura do mapa (nunca mostra borda vazia; encolhe `span_km` demais) —
   veja `qualidade-palito`; confira a borda nos quadros da prévia.
+- **Mapa novo (`map_engine: "v2"`, padrão para mapas novos desde 2026-12-07):** globo + territórios em peça,
+  bandeiras, setas, marcadores com valor/coroa/"?"/X, pódio, mancha que se espalha e clones. Antes de escrever as
+  cenas, abra a ficha `studio repertorio --id mapa:v2` (tabela ideia da fala → campo, gerada do contrato) e o
+  [estilo das referências](../direcao-audiovisual/references/mapa-estilo-referencias.md). Com `fill_flag`, baixe as
+  bandeiras ANTES do storyboard (ele roda sem rede): `$env:STUDIO_NETWORK_MODE='bridge'; .\studio geo flags <slug>`;
+  se faltar alguma, o storyboard avisa em `bandeiras_faltando`. A fila PARA no storyboard com `mapa_parado`
+  (> 2,5 s sem novidade no mapa), com `mapa_direcao.bloqueios` (país/estado em foco sem estar pintado) e com
+  bandeira faltando. Bandeiras iguais (Colômbia/Equador/Venezuela) viram cores sozinhas (`bandeiras_parecidas`).
 - **Recurso sem ficha de família:** use o `studio repertorio` por intenção, leia a ação real e deixe
   explícito na revisão que o recurso não teve auditoria. Não presuma que "está no catálogo" é "está validado".
 - **Economia de tokens:** não leia transcrições, logs ou vídeos inteiros; use `--json`, resumos e as folhas

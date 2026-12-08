@@ -22,7 +22,7 @@ em 2026-11-27; siga o protocolo `direcao-audiovisual/references/revisao.md`.
 | ≥ 4 imagens reais por minuto | rosto de TODA pessoa citada, foto do lugar, do objeto, do documento, do evento |
 | ≥ 1 dado na tela | `stat`, `chart`, `timeline`, `say big/date`, `counter` no mapa |
 | ≥ 1 cenário 2D com o boneco atuando (vertical) | cena `set` do catálogo (`studio sets`), com ações na palavra |
-| Mapa interativo (formato map) | toda cena com rota, foto, contador, gesto ou clima, não só alfinete; o Viajante anda no mapa (`token: "guide"`) em ao menos uma cena |
+| Mapa interativo (formato map) | toda cena com rota, foto, contador, gesto ou clima, não só alfinete; o Viajante anda no mapa (`token: "guide"`) em ao menos uma cena. No mapa novo (`map_engine: "v2"`) contam também setas, marcadores, pódio, mancha, clones, cascata e foco; `mapa_parado` do storyboard vazio (novidade a cada ≤ 2,5 s) |
 | Gancho ≤ 26 palavras, impacto no 1º segundo | `say` ou foto forte na abertura |
 | Ápice entre 40% e 85% | uma cena `excited`/`tense`/`sad` (ou `playful`), com efeito, zoom, batalha ou revelação |
 | Fecho | "Esse foi mais um vídeo do Universo Palito!" + pergunta (o selo entra sozinho) |

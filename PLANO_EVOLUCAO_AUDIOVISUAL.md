@@ -1,5 +1,10 @@
 # Evolução audiovisual — plano de recuperação e continuidade
 
+> **REPLANEJADO (2026-12-07, Claude Opus 5.5 — Claude Code):** por decisão do usuário, a auditoria item por item
+> das etapas 1/2 abaixo foi descontinuada por custo. Objetivos e decisões de direção (globo/atlas, receitas,
+> referências) continuam valendo; o método de fechamento por matriz não. Ordem atual: etapa 5 (mapa novo, com
+> estilo de vídeos de referência) → etapa 3 → etapa 1 enxuta. Ver `AGENTS.md` e o topo do `CHECKPOINT.md`.
+
 Objetivo estável: `evolucao-audiovisual-2026-11`. Este é o mesmo trabalho iniciado com a pesquisa
 `pesquisa-motion-design-gerador-videos.md`, não um projeto novo nem substituição do plano aprovado.
 Data desta consolidação: 2026-11-28.
