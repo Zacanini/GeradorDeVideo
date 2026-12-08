@@ -131,7 +131,7 @@ v1. **Próximo:** retorno do usuário sobre as prévias; depois etapa 3 (acabame
 - Ambiente: VPN do usuário (OpenVPN) corta a internet do Docker — pedir para desligar antes de downloads
   (`studio fetch`, `studio geo flags` com `$env:STUDIO_NETWORK_MODE='bridge'`). Plano B das bandeiras:
   `.tmp/terr.py` (container, lista) + `python .tmp/host_flags.py <slug> .tmp/miss.json` (host). Docker Desktop travou
-  por sockets órfãos após kills forçados: renomear `%LOCALAPPDATA%\Dockerun` e `%LOCALAPPDATA%\docker-secrets-engine`
+  por sockets órfãos após kills forçados: renomear as pastas %LOCALAPPDATA%\Docker\run e %LOCALAPPDATA%\docker-secrets-engine
   (juntas) e reabrir. Não matar o Docker à força.
 - Testes: 278 ok; `test_galeria` (falha antiga, UI da galeria) e `test_evolucao` ("fontes mudaram", matriz do
   método descontinuado) falham desde antes — não são regressão.
