@@ -24,6 +24,11 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 
 ## O usuário
 - Fala português do Brasil; responder sempre em PT-BR, direto, sem enrolação.
+  - (2026-12-10, Claude Opus 5.5 — Claude Code) Pronúncia de marca: "Nvidia" no Brasil é "êni-vídia" (o Kokoro
+    falava "Vidía"). Dicionário `PRONUNCIA` em `src/studio/prosody.py` muda só a fala; legenda mantém a grafia.
+    Usuário ouviu "Êni vídia" e aprovou. Nome difícil novo: testar grafias e conferir com o Whisper.
+  - (2026-12-10, Claude Opus 5.5 — Claude Code) Corrigiu o agente por responder em inglês no meio de uma sessão
+    longa: TODA mensagem ao usuário em PT-BR, inclusive avisos curtos de andamento.
 - Acompanha muitas vezes pelo celular (Remote Control):
   - mande a cópia leve vertical (480×854, H.264/AAC) no player embutido na conversa, com folhas de contato ou
     storyboards quando houver revisão visual;
@@ -221,6 +226,8 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - **Lote 3 CONCLUÍDO (2026-11-25):** 15 temas aprovados pelo usuário, produzidos no modo autônomo; 15/15 finais com capa e textos. O usuário aprovou como estavam 5 vídeos que sobraram com trecho parado de 5,3 a 6,3 s (meta 5 s) após 3 rodadas: folga pequena acima da meta é aceitável para ele. Nada postado; ele perguntou sobre postar no YouTube/TikTok (pendente).
 - **Lote 4 v2 CONCLUÍDO (2026-11-26):** após o usuário reprovar os 15 finais por falhas visuais e escolher a opção 2, os três blocos foram corrigidos com revisão de roteiro/direção. Os 15 novos finais passaram em QC e conferência visual dirigida; versões v1 preservadas, nada publicado. Links, evidências e estado exato em `CHECKPOINT.md` e `.data/auditorias/lote4-v2/aprovacoes.json`. A aprovação antiga continua revogada; a entrega válida é a v2.
 - **Consumo de tokens (2026-11-26):** usuário considerou o gasto do Codex inviável em comparação ao Claude. Evitar consultas e comentários repetidos durante renders; aguardar resultados mecanicamente, corrigir em lote e ler só relatórios compactos. Preservar o capricho e os caches, sem reabrir planejamento aprovado.
+- **CORREÇÃO do usuário (2026-12-08): UM agente por vez, sempre.** No lote de 15, rodei 2–4 produtores Opus em paralelo, mais revisores. O limite de 5 h estourou duas vezes e o usuário ficou muito decepcionado. A regra já estava escrita ("um agente e um `fila run` por vez"); a fila existe para isso. Não repetir: um produtor por vez, e o próximo só começa quando o anterior entregar. (2026-12-08, Claude Opus 5.5 — Claude Code)
+  **Atualização do usuário (2026-12-08, mesmo dia):** liberou ATÉ 2 subagentes produtores em paralelo para criação (nunca mais que 2; revisão das prévias fica com o orquestrador; continua um `fila run` só). (2026-12-08, Claude Opus 5.5 — Claude Code)
 - **MODO AUTÔNOMO (2026-11-24):** o usuário aprova só os TEMAS. Prévia, revisão (`studio revisar` + skill
   `qualidade-palito`), correção (até 3 rodadas) e aprovação do final são do agente; publicar continua com ele.
 - **Padrão caprichado em TODO vídeo (2026-11-24):** o nível dos mais caprichados do lote 2 (dados, B-roll, animações,

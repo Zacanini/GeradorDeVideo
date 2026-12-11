@@ -229,5 +229,87 @@
   ],
   "cta": "Então, da próxima vez que olhar um cúmulo, lembra dos cem elefantes lá em cima. Esse foi mais um vídeo do Universo Palito! Quanto pesa uma nuvem de tempestade? Comenta a sua hipótese!",
   "data": "2026-12-01"
+ },
+ {
+  "slug": "ciencia-peso-do-ar",
+  "titulo": "Por que o ar não te esmaga?",
+  "gancho": "Por que o ar não te esmaga? Hipótese do dia: porque o ar não pesa nada.",
+  "piadas": [
+   "O salgadinho chega gordinho na serra. Eu também chego, mas por outro motivo."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "foguete",
+   "balanca",
+   "fundo-mar",
+   "formula",
+   "estados",
+   "quadro-negro",
+   "palco"
+  ],
+  "imagens": [
+   "Ar: céu acima de você",
+   "Elefante-africano: o macho passa de 5 t",
+   "Antes: vapor quente dentro",
+   "Depois: o ar de fora amassou",
+   "Pacote fechado: ar preso dentro",
+   "Serra do Rio do Rastro (SC)",
+   "Ilustração: o pacote estufa",
+   "Tampadas no alto, amassadas embaixo"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! E você, já viu um pacote estufar na serra? Comenta: já vi, ou nunca. E agora você sabe por que o ar não te esmaga.",
+  "data": "2026-12-11"
+ },
+ {
+  "slug": "ciencia-mar-salgado",
+  "titulo": "Por que o mar é salgado e o rio não?",
+  "gancho": "Por que o mar é salgado e o rio não? Hipótese do dia: alguém jogou sal no mar.",
+  "piadas": [
+   "Não fui eu. Eu juro."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "navio-mar",
+   "quadro-negro",
+   "reacao",
+   "motion-fluxo",
+   "estados",
+   "formula",
+   "fundo-mar",
+   "aldeia-rio",
+   "balanca",
+   "molecula",
+   "cidade-moderna",
+   "palco"
+  ],
+  "imagens": [
+   "Foz do Amazonas vista do satélite",
+   "Água barrenta do rio entrando no mar",
+   "Sal que a água deixou (Utah, EUA)",
+   "Cristal de sal (ilustração)",
+   "Salinas de Areia Branca (RN)",
+   "Sol evapora, o sal fica (ilustração)"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! E você: prefere praia ou cachoeira? Comenta: mar ou rio. Agora você sabe por que o mar é salgado.",
+  "data": "2026-12-11"
+ },
+ {
+  "slug": "ciencia-raios-brasil",
+  "titulo": "Por que o Brasil é campeão mundial de raios?",
+  "gancho": "Por que o Brasil é campeão mundial de raios?",
+  "piadas": [
+   "Eu contei. Cheguei no dois. Fui embora correndo."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Esse foi mais um vídeo do Universo Palito! E você: tem medo de raio? Comenta: tenho ou não. Agora você sabe por que o Brasil é campeão mundial de raios.",
+  "data": "2026-12-11"
  }
 ]

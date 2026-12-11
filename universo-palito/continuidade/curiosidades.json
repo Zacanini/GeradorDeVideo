@@ -324,5 +324,50 @@
   ],
   "cta": "Esse foi mais um vídeo do Universo Palito! Você já sentiu a terra tremer aqui no Brasil?",
   "data": "2026-12-01"
+ },
+ {
+  "slug": "curiosidades-amazonas-sem-ponte",
+  "titulo": "Por que o rio Amazonas não tem nenhuma ponte?",
+  "gancho": "O maior rio do mundo em volume de água não tem nenhuma ponte. Por quê?",
+  "piadas": [
+   "Quase toda travessia é feita de balsa. As cidades se ligam pelo próprio rio. Lá, o ônibus é o barco. E o ponto de ônibus... é o porto."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Esse foi mais um vídeo do Universo Palito! E você: valeria construir essa ponte? Comenta: ponte ou barco. Agora você sabe por que o rio Amazonas não tem nenhuma ponte.",
+  "data": "2026-12-10"
+ },
+ {
+  "slug": "curiosidades-neve-brasil",
+  "titulo": "Por que quase não neva no Brasil?",
+  "gancho": "Caso aberto: por que quase não neva no Brasil?",
+  "piadas": [
+   "Eu fui ver a neve. Levei casaco, luva e gorro. Nevou meia hora. E eu nem vi: estava no banheiro."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Esse foi mais um vídeo do Universo Palito! E você: já viu neve? Comenta: já vi ou nunca. Agora você sabe por que quase não neva no Brasil.",
+  "data": "2026-12-10"
+ },
+ {
+  "slug": "curiosidades-sertao-seca",
+  "titulo": "Por que o Sertão tem seca e a Amazônia não?",
+  "gancho": "Por que o Sertão tem seca, e a Amazônia, aqui do lado, quase não?",
+  "piadas": [
+   "É como uma floresta inteira suando. Só que o suor dela vira chuva."
+  ],
+  "bordoes": [
+   "revelacao"
+  ],
+  "cenarios": [],
+  "imagens": [],
+  "cta": "Esse foi mais um vídeo do Universo Palito! E na sua cidade, chove muito ou pouco? Comenta: muito ou pouco. Agora você sabe por que o Sertão tem seca e a Amazônia não.",
+  "data": "2026-12-11"
  }
 ]

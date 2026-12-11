@@ -377,5 +377,70 @@
   ],
   "cta": "Troca a sua hoje, combinado? Esse foi mais um vídeo do Universo Palito! Qual tecnologia eu desmonto agora?",
   "data": "2026-12-01"
+ },
+ {
+  "slug": "tecnologia-ia-criptografia",
+  "titulo": "A IA achou falhas no cadeado da internet. Sua senha ainda está segura?",
+  "gancho": "Atualização disponível: a IA achou falhas no cadeado da internet. Sua senha ainda está segura?",
+  "piadas": [
+   "E a sua senha? Lembra da um dois três quatro cinco seis?",
+   "Ela cai antes de qualquer cadeado entrar no jogo."
+  ],
+  "bordoes": [
+   "abertura",
+   "revelacao"
+  ],
+  "cenarios": [
+   "detetive",
+   "formula",
+   "quadro-negro",
+   "balanca",
+   "relogio",
+   "palco"
+  ],
+  "imagens": [
+   "O cadeado do https",
+   "Troca de chaves, na lousa",
+   "Whitfield Diffie (com Martin Hellman)",
+   "Anthropic e OpenAI",
+   "Governo dos EUA avisado"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Você ainda confia no cadeado da internet? Comenta sim ou não. E a sua senha, está segura?",
+  "data": "2026-12-11"
+ },
+ {
+  "slug": "tecnologia-nvidia-espaco",
+  "titulo": "Por que a Nvidia quer colocar computador de IA no espaço?",
+  "gancho": "Por que a Nvidia quer mandar um computador de inteligência artificial para o espaço?",
+  "piadas": [
+   "E o calor dos chips? Fácil: o espaço é gelado. Pera aí. Não é bem assim.",
+   "Sabe a garrafa térmica? Ela tem vácuo entre as paredes para o café não esfriar. O espaço é uma garrafa térmica gigante."
+  ],
+  "bordoes": [
+   "abertura"
+  ],
+  "cenarios": [
+   "cidade-moderna",
+   "planeta-terra",
+   "quadro-negro",
+   "estados",
+   "foguete",
+   "balanca"
+  ],
+  "imagens": [
+   "Nvidia + SpaceX",
+   "Estação Espacial (exemplo)",
+   "Chips GPU",
+   "Chip + ventoinha",
+   "Painéis solares",
+   "Vácuo entre paredes",
+   "Radiadores",
+   "Estação Espacial",
+   "Foguete da SpaceX",
+   "Starlink (atuais)",
+   "Lixo espacial"
+  ],
+  "cta": "Esse foi mais um vídeo do Universo Palito! Computador em órbita: genial ou lixo espacial? Comenta! Afinal: por que ir para o espaço?",
+  "data": "2026-12-11"
  }
 ]

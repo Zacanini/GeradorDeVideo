@@ -5,7 +5,40 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
 > Este bloco vale mais que todos os de baixo, que são histórico.
 
 ## Situação
-- **Próximo lote (2026-12-07, Claude Opus 5.5 — Claude Code):** mix de 15 vídeos aprovado a partir das métricas do canal (ver `MEMORY.md` › Métricas do canal). A lista exata de temas foi proposta e aguarda o ok do usuário. Os 2 de Tecnologia são notícia atual e saem primeiro.
+- **LOTE DE 15 EM PRODUÇÃO (2026-12-08, Claude Opus 5.5 — Claude Code):** temas aprovados; brief, regras e lições em
+  `.data/lote-2026-12-08/brief.md`. **UM agente produtor por vez** (correção do usuário) + um `fila run`. Revisão das
+  prévias: o orquestrador faz (`studio revisar` + folha de quadros), sem agente revisor extra.
+  - Nvidia: FINAL + pacote prontos. Rio: prévia aprovada, final na fila. Japoneses: cena "resposta" reenquadrada
+    (Brasil+EUA), final na fila (conferir essa cena na folha do final). Cripto: rodada 2 na fila (prévia).
+  - (2026-12-10, Claude Opus 5.5 — Claude Code) FINAIS aprovados (9): Nvidia, Rio, Cripto, Paraguai, Italianos,
+    Guianas, Japoneses, Brasil×Argentina, Independência. Na fila: finais Amazonas e Neve; prévia peso do ar.
+    Produtores: Sertão (12) e raios (14). Falta começar: mar salgado (15). Correções do motor map v2 nesta rodada:
+    bandeira por pedaço (ultramar), enquadramento pelo antimeridiano, cta_box conta como novidade, alucinação do
+    Whisper no fim sai da legenda, fechamento conta letras. O limite de 5 h estourou 3 vezes: produtores com teto
+    de ~100 mil tokens.
+    (2026-12-10 01:35, Claude Opus 5.5 — Claude Code) BUG do vertical corrigido: foto da pilha (explainer-v1) entrava no
+    tamanho natural e só o canto superior esquerdo aparecia. Cripto e Nvidia voltaram à fila para refazer o final;
+    peso do ar aprovado na prévia, final na fila. Produtores: raios (14) e mar salgado (15).
+    (2026-12-10 02:20, Claude Opus 5.5 — Claude Code) PAUSA PARA DESLIGAR O PC. Para retomar:
+    1. Abrir o Docker Desktop (C:\Users\Matheus\AppData\Local\Programs\DockerDesktop\Docker Desktop.exe) e rodar
+       `.\studio fila run --esperar 21600` em segundo plano: os pedidos pendentes estão salvos em `.data/fila/*.json`
+       e um render interrompido recomeça do zero (voz e storyboard ficam em cache).
+    2. Pendentes na fila: finais de peso do ar, Cripto e Nvidia (refazer por causa das fotos e da pronúncia).
+       Neve: final pronto (conferir folha). Sertão: prévia saiu LIMPA, conferir folha e mandar o final.
+    3. Mar salgado: produtor TERMINOU, prévia na fila (conferir fórmula com acento e "+90%" do RN, dado de 2007).
+    3b. Produtor interrompido: raios (`ciencia-raios-brasil`). O trabalho
+       está em `projects/<slug>/plan/` (script, narration, direction, notas-producao.md). Retomar com produtor novo
+       que leia as notas e siga até storyboard limpo + `fila add`.
+    4. Depois: revisar cada prévia/final, aprovar e fechar o lote.
+    (2026-12-11 19:55, Claude Opus 5.5 — Claude Code) RETOMADO. Finais aprovados: + Neve, + Peso do ar (10 no total
+    com Amazonas pendente de conferir a folha). Na fila: finais Cripto, Nvidia (pronúncia "Êni vídia"), Sertão;
+    prévias mar salgado e raios (storyboard limpo, fechado por mim após o produtor cair por erro de conexão).
+    (2026-12-11 20:50, Claude Opus 5.5 — Claude Code) LOTE 2026-12-08 CONCLUÍDO: 15/15 finais aprovados, com pacote
+    (capa + textos) em `projects/<slug>/output/`. Nada publicado: publicação só com o ok do usuário.
+    Melhoria possível (não feita): raios é o mais fraco no visual (2 fotos; explicação só com marcadores, o map v2
+    não tem nuvem em corte). Alterações de código desta rodada ainda NÃO commitadas (branch mapa-v2).
+  - Motor: mapa v2 é o padrão do contrato; v2 agora desenha a `cta_box`; `revisar`/`sync` contam os eventos do v2
+    (antes acusavam "trecho parado" falso).
 - **Produção:** lote de 30/11 fechado (14 finais com pacote). Postagem em lote de 05/12 agendada até 16/12
   (YouTube/TikTok); `universo-palito/publicacoes.csv` é a fonte do que saiu. Nenhum vídeo em andamento.
 - **Evolução audiovisual:** o método do GPT (auditoria por ID das etapas 1/2, matriz `EVOLUCAO_AUDIOVISUAL.json`,
