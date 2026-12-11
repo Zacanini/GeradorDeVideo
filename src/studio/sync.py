@@ -145,6 +145,31 @@ def scene_events(script, sc, t: dict, words: list[dict], previous_photo: str = "
             c = cue(g.guide_at)
             if c is not None:
                 ev.append((c, f"mapa: boneco {g.guide_action}" + (f" {g.guide_show}" if g.guide_show else "")))
+        # mapa novo (v2): marcadores, setas, foco, territórios, pódio, mancha e enxame também são novidade na tela
+        for mk in g.markers:
+            for w, what in ((mk.at, "entra"), (mk.reveal_at, "revela"), (mk.cross_at, "ganha X")):
+                c = cue(w) if w else None
+                if c is not None:
+                    ev.append((c, f"mapa: marcador {mk.value or mk.icon or mk.place} {what}"))
+        if g.arrows:
+            c = cue(g.arrow_at) if g.arrow_at else None
+            ev.append((c if c is not None else t0 + 0.3, "mapa: setas"))
+        if (g.fill or g.states) and g.fill_at:
+            c = cue(g.fill_at)
+            if c is not None:
+                ev.append((c, "mapa: territórios entram"))
+        if g.focus:
+            c = cue(g.focus_at) if g.focus_at else None
+            if c is not None:
+                ev.append((c, "mapa: foco"))
+        for pe in g.podium:
+            c = cue(pe.at) if pe.at else None
+            if c is not None:
+                ev.append((c, "mapa: degrau do pódio"))
+        for fx, name in ((g.spread, "mancha"), (g.swarm, "enxame")):
+            if fx:
+                c = cue(fx.at) if fx.at else None
+                ev.append((c if c is not None else t0 + 0.2, f"mapa: {name}"))
     return sorted(ev), missing
 
 

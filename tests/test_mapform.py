@@ -70,7 +70,7 @@ def test_check_unknown_place_and_region():
     with pytest.raises(StudioError, match="Atenas"):
         mapform.check(bad)
     with pytest.raises(StudioError, match="fora"):
-        mapform.check(_script(places={"Rio": {"lat": -22.9, "lon": -43.2}}))
+        mapform.check(_script(map_engine="v1", places={"Rio": {"lat": -22.9, "lon": -43.2}}))   # v1: só a região
     with pytest.raises(StudioError, match="region"):
         mapform.check(_script(region=None))
 

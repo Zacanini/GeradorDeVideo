@@ -557,10 +557,10 @@ class Script(_Model):
     map_tilt: int = Field(0, ge=0, le=50, description="formato map: câmera em perspectiva (graus, ~30–40): o mapa inclina e o boneco anda grande sobre ele")
     map_max_zoom: float = Field(1.6, ge=1, le=20, description="map: ampliação máxima do mapa base. Aumente para enquadrar cidades próximas em episódios com travessias continentais; a imagem de satélite fica mais suave no zoom")
     map_borders: list[str] = Field([], description="map v2: países (ISO3, ex. BRA) com as divisas dos estados sempre desenhadas, finas")
-    map_engine: Literal["v1", "v2"] = Field("v1", description="map: v1 = mapa plano escuro (atual); v2 = Terra inteira colorida: abre no "
+    map_engine: Literal["v1", "v2"] = Field("v2", description="map: v2 (PADRÃO desde 2026-12-08) = Terra inteira colorida: abre no "
                                                                "globo, mergulha na região, viagens longas pelo globo, territórios em peça com nome, bandeiras, setas, "
                                                                "marcadores, pódio, mancha e clones (campos 'map v2' das cenas geo; ficha: "
-                                                               "`studio repertorio --id mapa:v2`)")
+                                                               "`studio repertorio --id mapa:v2`); v1 = mapa plano escuro antigo, só para reproduzir vídeos antigos")
     map_motion_blur: bool = Field(True, description="map v2: borrão de movimento automático nos voos rápidos da câmera")
     publicacao: Publish = Field(default_factory=Publish, description="textos de publicação e capa (studio pacote); nada é postado")
     guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")

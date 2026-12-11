@@ -111,6 +111,9 @@ def _voice_key(text: str, voice: str, speed: float, mood: str = "neutral", last:
     k = {"t": text, "v": voice, "s": speed, "m": "kokoro-v1.0", "mood": mood, "last": last, "pv": VERSION}
     if tone:
         k["tone"] = tone
+    from studio.prosody import falado
+    if falado(text) != text:   # só cenas com palavra do dicionário de pronúncia regravam
+        k["fala"] = falado(text)
     return sha256_json(k)[:12]
 
 

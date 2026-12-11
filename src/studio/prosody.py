@@ -48,6 +48,16 @@ MOOD_ST = {"neutral": 0.0, "happy": 0.8, "excited": 1.2, "curious": 0.4, "tense"
 MARK_ST = {"!": 0.9, "?": 0.6, "…": -0.3}
 # O rubberband deixa a voz fina e metalizada acima de ~1 semitom (usuário, 2026-11-30): o desvio é limitado.
 PITCH_CAP_ST = 0.8
+# pronúncia: só o texto que vai para a voz muda; a legenda continua com a grafia do roteiro (script_spelling).
+# Marca/nome que o Kokoro lê errado -> grafia fonética. Usuário, 2026-12-10: "Nvidia" saía "Vidía" (N mudo).
+PRONUNCIA = {"Nvidia": "Êni vídia"}
+_PRON = re.compile(r"\b(" + "|".join(map(re.escape, PRONUNCIA)) + r")\b", re.I)
+
+
+def falado(text: str) -> str:
+    """Texto como deve ser FALADO (aplica PRONUNCIA)."""
+    low = {k.lower(): v for k, v in PRONUNCIA.items()}
+    return _PRON.sub(lambda m: low[m.group(1).lower()], text)
 COMIC_BEAT = 1.9   # playful: a pausa antes do arremate (última frase) cresce
 # perguntas abertas (começam com estas palavras, depois de conectivos como "e", "mas", "então")
 WH = ("qual", "quais", "quem", "como", "onde", "aonde", "quando", "quanto", "quanta", "quantos", "quantas",
@@ -246,7 +256,7 @@ def synth(kokoro, text: str, voice, speed: float, mood: str = "neutral", last: b
     """Fala inteira da cena: frase por frase, com a velocidade e as pausas do plano."""
     clause = MOODS.get(mood, MOODS["neutral"])[2]
     pieces, sr = [], 24000
-    for p in plan(text, mood, last, tone):
+    for p in plan(falado(text), mood, last, tone):
         a, sr = kokoro.create(p["text"], voice=voice, speed=float(np.clip(speed * p["speed"], 0.6, 1.5)),
                               lang="pt-br", clause_pause=clause)
         a = _trim(np.asarray(a, dtype=np.float32), sr)

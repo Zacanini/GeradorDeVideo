@@ -15,9 +15,9 @@ def _script(**extra) -> Script:
     return Script.model_validate(base)
 
 
-def test_template_for_escolhe_v2_so_quando_pedido():
-    assert mapform.template_for(_script()) == "map-v1"
-    assert mapform.template_for(_script(map_engine="v2")) == "map-v2"
+def test_template_for_v2_e_o_padrao():
+    assert mapform.template_for(_script()) == "map-v2"
+    assert mapform.template_for(_script(map_engine="v1")) == "map-v1"
 
 
 def test_km_lisboa_rio():
@@ -72,7 +72,7 @@ def test_oceano_turquesa_nao_mexe_na_terra():
 # ── acabamento (blocos 2 e 3): bandeiras, cascata, foco, marcadores, pódio, mancha, clones ──
 
 def test_campos_do_mapa_novo_recusados_no_v1_com_mensagem_clara():
-    s = _script(places={"Rio": {"lat": -22.9, "lon": -43.2}}, scenes=[{"id": "a", "narration": "ola", "visual": {
+    s = _script(map_engine="v1", places={"Rio": {"lat": -22.9, "lon": -43.2}}, scenes=[{"id": "a", "narration": "ola", "visual": {
         "kind": "geo", "geo": {"look": ["Rio"], "markers": [{"place": "Rio", "value": "1º"}]}}}])
     with pytest.raises(Exception, match="map_engine"):
         mapform.check(s)
@@ -180,3 +180,73 @@ def test_fila_para_no_mapa_parado_e_no_territorio_sem_pintura():
     assert "mapa parado" in motivo and "sem pintura" in motivo
     _, ok = _resumo("storyboard", {"layout_problems": [], "mapa_parado": [], "mapa_direcao": {"bloqueios": [], "avisos": ["x"]}})
     assert ok is None
+
+
+def test_mapa_v2_desenha_chamada_encenada():
+    """map-v2 desenha a caixa de comentário/seguir (cta_box) e põe o som nos mesmos instantes."""
+    from pathlib import Path
+
+    from studio import mapform
+
+    html = (Path(__file__).resolve().parents[1] / "templates/hyperframes/map-v2/index.html").read_text(encoding="utf-8")
+    assert "V.cta_box" in html and "drawCta(t)" in html
+    assert "fboxes: fl ? flagBoxes(G, x.sh.rings)" in html   # bandeira por pedaço (ultramar)
+    assert "W360 / 2" in html   # enquadramento pelo caminho curto (antimeridiano)
+    data = {"scenes": [], "cta_box": {"kind": "comentario", "text": "RIO", "t": 10.0, "end": 12.0}}
+    ev = mapform.sfx_events(None, data)
+    assert (10500, "tick") in ev and any(n == "pop" for _, n in ev)
+
+
+def test_marcadores_do_mapa_v2_contam_como_novidade():
+    """revisar/sync: marcador, seta e foco do v2 são acontecimentos (senão o capricho acusa trecho parado falso)."""
+    from studio.sync import scene_events
+
+    s = _script(scenes=[{"id": "a", "narration": "o rio virou capital e depois perdeu",
+                         "visual": {"kind": "geo", "geo": {"look": ["Rio"], "markers": [
+                             {"place": "Rio", "icon": "🏛️", "at": "capital", "cross_at": "perdeu"}]}}}])
+    words = [{"text": w, "word": w, "start_ms": 400 * i, "end_ms": 400 * i + 300} for i, w in
+             enumerate("o rio virou capital e depois perdeu".split())]
+    t = {"id": "a", "start_ms": 0, "dur_ms": 3000}
+    ev, _ = scene_events(s, s.scenes[0], t, words, "")
+    assert any("marcador" in d and "entra" in d for _, d in ev) and any("ganha X" in d for _, d in ev)
+
+
+def test_legenda_descarta_alucinacao_do_whisper_no_fim():
+    """'Obrigado.' ouvido no silêncio final não está no roteiro: não vai para a legenda nem para o fechamento."""
+    s = _script(scenes=[{"id": "a", "narration": "agora você sabe",
+                         "visual": {"kind": "geo", "geo": {"look": ["Rio"]}}}])
+    words = [{"text": w, "start_ms": 300 * i, "end_ms": 300 * i + 200} for i, w in
+             enumerate(["agora", "você", "sabe.", "Obrigado."])]
+    got = mapform.script_spelling(s, [{"id": "a", "start_ms": 0, "dur_ms": 2000}], words)
+    assert [w["text"] for w in got] == ["agora", "você", "sabe"]
+
+
+def test_caixa_de_comentario_conta_como_novidade_no_mapa():
+    data = {"duration": 8.0, "scenes": [{"start": 2.0}],
+            "cta_box": {"kind": "comentario", "text": "RIO", "t": 5.0, "end": 10.0}}
+    assert mapform.idle_gaps(data, limit=4.0) == []
+
+
+def test_fechamento_conta_letras_quando_whisper_junta_palavras():
+    s = _script(scenes=[{"id": "a", "narration": "Comenta: ponte ou barco. Agora você sabe por que não tem ponte.",
+                         "visual": {"kind": "geo", "geo": {"look": ["Rio"]}}}])
+    ws = "Comenta ponte ou barco. Agora você sabe porque não tem ponte.".split()
+    shown = [{"text": w, "start_ms": 300 * i, "end_ms": 300 * i + 200} for i, w in enumerate(ws)]
+    got = mapform.finale_words(s, [{"id": "a", "start_ms": 0, "dur_ms": 9000}], shown)
+    assert got[0]["text"] == "Agora"
+
+
+def test_foto_da_pilha_do_vertical_enquadra_pelo_foco():
+    """Sem esta regra a foto entra no tamanho natural e só o canto superior esquerdo aparece (elefante virava céu)."""
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[1] / "templates/hyperframes/explainer-v1/index.html").read_text(encoding="utf-8")
+    assert ".print .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }" in html
+
+
+def test_pronuncia_muda_so_a_fala_e_so_as_cenas_afetadas():
+    from studio import brief, prosody
+    assert prosody.falado("A Nvidia e a NVIDIA anunciaram.") == "A Êni vídia e a Êni vídia anunciaram."
+    assert prosody.falado("Sem marca aqui.") == "Sem marca aqui."
+    # cena sem a palavra mantém a chave antiga (não regrava); com a palavra, muda
+    assert brief._voice_key("Sem marca aqui.", "v", 1.0) == brief._voice_key("Sem marca aqui.", "v", 1.0)
+    assert brief._voice_key("A Nvidia.", "v", 1.0) != brief._voice_key("A Nvidiaa.", "v", 1.0)

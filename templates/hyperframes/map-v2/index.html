@@ -141,6 +141,30 @@
       #outro { position: relative; margin-top: 26px; text-align: center; opacity: 0; font-size: 50px !important; color: #fff;
                font-family: var(--condb); font-size: 64px; line-height: 1.1; text-transform: uppercase;
                text-shadow: 0 5px 20px rgba(0,0,0,0.9); }
+      /* chamada para ação ENCENADA (brief.cta_box), igual ao explainer-v1: caixa de comentário digitando / botão seguir */
+      .ctabox { position: relative; margin: 34px auto 0; width: 820px; opacity: 0; text-align: left; -webkit-text-stroke: 0;
+                font-family: system-ui, sans-serif; text-transform: none; line-height: 1.2; }
+      .ctabox .card2 { background: #fff; border-radius: 26px; padding: 20px 24px 22px; color: #1b1d2a;
+                       box-shadow: 0 18px 40px rgba(0,0,0,0.5); }
+      .ctabox .hd { font-size: 26px; font-weight: 800; color: #7a7f8f; margin-bottom: 12px; }
+      .ctabox .row { display: flex; align-items: center; gap: 16px; }
+      .ctabox .av { width: 62px; height: 62px; border-radius: 50%; background: var(--accent); flex: none;
+                    display: flex; align-items: center; justify-content: center; font-size: 34px; }
+      .ctabox .inp { flex: 1; height: 66px; border-radius: 33px; border: 3px solid #d9dbe3; padding: 0 22px;
+                     display: flex; align-items: center; font-size: 38px; font-weight: 900; color: #1b1d2a; white-space: pre; }
+      .ctabox .inp .ch { opacity: 0; }
+      .ctabox .caret { display: inline-block; width: 4px; height: 40px; background: #1b1d2a; margin-left: 3px; }
+      .ctabox .btn { flex: none; height: 66px; padding: 0 26px; border-radius: 33px; background: #e9ebf1; color: #9aa0ae;
+                     font-size: 30px; font-weight: 900; display: flex; align-items: center; }
+      .ctabox .btn.on { background: var(--accent); color: #111; }
+      .ctabox .echo { position: absolute; right: -10px; display: flex; align-items: center; gap: 8px; opacity: 0;
+                      background: #fff; color: #1b1d2a; border-radius: 22px; padding: 6px 16px 6px 8px; font-size: 26px;
+                      font-weight: 900; box-shadow: 0 8px 18px rgba(0,0,0,0.45); }
+      .ctabox .echo i { width: 34px; height: 34px; border-radius: 50%; display: inline-block; }
+      .ctabox .follow { display: flex; align-items: center; gap: 18px; }
+      .ctabox .follow .nm { flex: 1; font-size: 40px; font-weight: 900; }
+      .ctabox .follow .btn2 { height: 70px; padding: 0 34px; border-radius: 35px; background: #ff2d55; color: #fff;
+                              font-size: 34px; font-weight: 900; display: flex; align-items: center; }
       .heading { position: absolute; left: 60px; right: 60px; top: 220px; text-align: center; color: var(--ink);
                  font-family: var(--condb); font-size: 104px; line-height: 1.02; text-transform: uppercase; }
       .heading .w { display: inline-block; opacity: 0; text-shadow: 0 5px 22px rgba(0,0,0,0.85); white-space: pre; }
@@ -389,6 +413,16 @@
       const sceneTilt = (i) => Math.max(S[i].tilt || 0, i ? S[i - 1].tilt || 0 : 0);
       function bboxOf(pts) { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
       function fit(pts, span) {
+        // lugares dos dois lados do antimeridiano (Japão + EUA): pelo caminho curto (Pacífico), não pela média
+        // das longitudes, que caía do lado oposto da Terra (África)
+        const W360 = 360 * M.k * M.scale;
+        if (pts.length > 1) {
+          const b0 = bboxOf(pts);
+          if (b0[2] - b0[0] > W360 / 2) {
+            const wrapped = pts.map((q) => (q[0] < (b0[0] + b0[2]) / 2 ? [q[0] + W360, q[1]] : q));
+            if (bboxOf(wrapped)[2] - bboxOf(wrapped)[0] < b0[2] - b0[0]) pts = wrapped;
+          }
+        }
         const b = bboxOf(pts), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
         const verticalPadding = V.module ? 1.9 : 1.6;
         const need = Math.max((b[2] - b[0]) * 1.5, (b[3] - b[1]) * verticalPadding * SW / SH, km(240));
@@ -617,6 +651,56 @@
       });
       const F0 = FW.length ? FW[0].s - 0.2 : Infinity;
       $("finale").appendChild($("outro"));   // chamada final logo abaixo da frase
+      // chamada para ação encenada (brief.cta_box): entra em C.t e fica até o fim; tudo em função de t (render)
+      const CTA = (() => {
+        const C = V.cta_box; if (!C || !C.kind) return null;
+        const box = document.createElement("div"); box.className = "ctabox"; $("finale").appendChild(box);
+        $("finale").style.top = "480px";   // com a caixa, o fechamento sobe (abaixo do selo) e sobra espaço para o boneco
+        const o = { C, box, t0: C.t };
+        if (C.kind === "comentario") {
+          box.innerHTML = '<div class="card2"><div class="hd">Comentários</div><div class="row"><div class="av">🙂</div>' +
+            '<div class="inp"></div><div class="btn">Publicar</div></div></div>';
+          const inp = box.querySelector(".inp");
+          o.btn = box.querySelector(".btn");
+          o.chars = [...C.text].map((c) => { const e = document.createElement("span"); e.className = "ch"; e.textContent = c; inp.appendChild(e); return e; });
+          o.caret = document.createElement("span"); o.caret.className = "caret"; inp.appendChild(o.caret);
+          o.tt = o.t0 + 0.5; o.step = Math.min(0.09, 0.9 / Math.max(1, o.chars.length)); o.tp = o.tt + o.chars.length * o.step + 0.25;
+          o.echoes = ["#4d9bff", "#ff6b6b", "#3ee07a", "#b37dff"].map((c, i) => {
+            const e = document.createElement("div"); e.className = "echo"; e.innerHTML = '<i style="background:' + c + '"></i>';
+            e.append(C.text); e.style.top = (150 + i * 52) + "px"; e.style.right = (-10 + (i % 2) * 70) + "px"; box.appendChild(e); return e;
+          });
+        } else {
+          box.innerHTML = '<div class="card2"><div class="follow"><div class="av">🧍</div><div class="nm">Universo Palito</div>' +
+            '<div class="btn2"><span class="a">SEGUIR</span><span class="b" style="display:none">SEGUINDO ✓</span></div></div></div>';
+          o.b2 = box.querySelector(".btn2"); o.tc = o.t0 + 0.9;
+        }
+        return o;
+      })();
+      function drawCta(t) {
+        if (!CTA) return;
+        const u = win(t, CTA.t0, CTA.t0 + 0.45);
+        CTA.box.style.opacity = u;
+        CTA.box.style.transform = "translateY(" + (1 - out3(u)) * 60 + "px) scale(" + (0.9 + 0.1 * back(u)) + ")";
+        if (CTA.C.kind === "comentario") {
+          CTA.chars.forEach((c, i) => { c.style.opacity = t >= CTA.tt + i * CTA.step ? 1 : 0; });
+          const blink = Math.floor((t - CTA.t0) / 0.25) % 2;
+          CTA.caret.style.opacity = t < CTA.tp && t >= CTA.t0 && blink ? 1 : 0;
+          CTA.btn.className = "btn" + (t >= CTA.tp - 0.15 ? " on" : "");
+          const pr = t >= CTA.tp && t < CTA.tp + 0.16 ? 1 - 0.12 * Math.sin(Math.PI * (t - CTA.tp) / 0.16) : 1;
+          CTA.btn.style.transform = "scale(" + pr + ")";
+          CTA.echoes.forEach((e, i) => {
+            const v = win(t, CTA.tp + 0.25 + i * 0.18, CTA.tp + 0.55 + i * 0.18);
+            e.style.opacity = v; e.style.transform = "translateX(" + (1 - out3(v)) * 40 + "px) scale(" + (0.7 + 0.3 * back(v)) + ")";
+          });
+        } else {
+          const on = t >= CTA.tc + 0.1;
+          const pr = t >= CTA.tc && t < CTA.tc + 0.18 ? 1 - 0.14 * Math.sin(Math.PI * (t - CTA.tc) / 0.18) : 1;
+          CTA.b2.style.transform = "scale(" + pr + ")";
+          CTA.b2.style.background = on ? "#e9ebf1" : "#ff2d55"; CTA.b2.style.color = on ? "#4b5060" : "#fff";
+          CTA.b2.querySelector(".a").style.display = on ? "none" : "inline";
+          CTA.b2.querySelector(".b").style.display = on ? "inline" : "none";
+        }
+      }
 
       let lastNum = 0;
       S.forEach((s) => { const m = /^(\d+)(.*)$/.exec(s.counter || ""); if (m) { s.cFrom = lastNum; s.cTo = +m[1]; s.cRest = m[2]; lastNum = s.cTo; } });
@@ -755,6 +839,15 @@
         rings.forEach((r) => r.forEach(([lo, la]) => { const q = EARTH.project(G, lo, la); if (q[2]) b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])]; }));
         return b;
       }
+      // caixas da bandeira: a peça principal + cada pedaço SEPARADO (território ultramarino) ganha a própria bandeira;
+      // sem isso a bandeira esticava sobre a caixa do país inteiro (Holanda+Caribe, França+Guiana) e só uma faixa aparecia
+      function flagBoxes(G, rings) {
+        const bx = rings.map((r) => screenBox(G, [r])).filter((q) => q[2] > q[0] && q[3] > q[1])
+          .sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]));
+        const out = [];
+        bx.forEach((q) => { if (!out.some((o) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) out.push(q); });
+        return out;
+      }
       const shade = (rgb, f) => "rgb(" + rgb.map((v) => Math.round(clamp(v * f, 0, 255))).join(",") + ")";
       // bandeiras (fill_flag): imagem + cor média (lateral da peça)
       const FLAGS = {};
@@ -791,9 +884,11 @@
           VCTX.save(); VCTX.globalCompositeOperation = "destination-out"; VCTX.fill(P2, "evenodd"); VCTX.restore();  // relevo aparece
           VCTX.save(); VCTX.clip(P2, "evenodd");
           const im = o.flag.img, iw = im.naturalWidth, ih = im.naturalHeight, bw = b[2] - b[0], bh = b[3] - b[1];
-          const sc = Math.max(bw / iw, bh / ih) * 1.04;
           VCTX.globalAlpha = o.al * 0.72 * (1 - o.dim);
-          if (o.dim < 1) VCTX.drawImage(im, (b[0] + b[2]) / 2 - iw * sc / 2, (b[1] + b[3]) / 2 - ih * sc / 2, iw * sc, ih * sc);
+          if (o.dim < 1) (o.fboxes && o.fboxes.length ? o.fboxes : [b]).forEach((fb) => {
+            const fs = Math.max((fb[2] - fb[0]) / iw, (fb[3] - fb[1]) / ih) * 1.04;
+            VCTX.drawImage(im, (fb[0] + fb[2]) / 2 - iw * fs / 2, (fb[1] + fb[3]) / 2 - ih * fs / 2, iw * fs, ih * fs);
+          });
           const gl = VCTX.createLinearGradient(0, b[1], 0, b[3]);
           gl.addColorStop(0, "rgba(255,255,255,0.24)"); gl.addColorStop(1, "rgba(255,255,255,0.04)");
           VCTX.globalAlpha = o.al; VCTX.fillStyle = gl; VCTX.fillRect(b[0], b[1], bw, bh);
@@ -836,7 +931,7 @@
             clip = new Path2D(); clip.moveTo(cx, cy); clip.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * ease(x.u)); clip.closePath();
           }
           const fl = s.fill_flag && !s.flag_off ? flagOf(x.sh.n) : null;
-          piece(P2, b, s.shape_color && s.shape_color[x.sh.n] ? FILL[s.shape_color[x.sh.n]] : rgb, { al: al * (x.relo ? 1 : win(t, x.t0, x.t0 + 0.12)), lift, clip, flag: fl,
+          piece(P2, b, s.shape_color && s.shape_color[x.sh.n] ? FILL[s.shape_color[x.sh.n]] : rgb, { al: al * (x.relo ? 1 : win(t, x.t0, x.t0 + 0.12)), lift, clip, flag: fl, fboxes: fl ? flagBoxes(G, x.sh.rings) : null,
                               striped: s.fill_style === "listrado", dim: x.dim, focus: x.focus });
         });
       }
@@ -1418,6 +1513,7 @@
           const u2 = win(t, FW[FW.length - 1].e, FW[FW.length - 1].e + 0.35);
           $("outro").style.opacity = u2; $("outro").style.transform = "translateY(" + (1 - out3(u2)) * 40 + "px) scale(" + (0.8 + 0.2 * back(u2)) + ")";
         }
+        drawCta(t);
         $("prog").style.boxShadow = "0 0 " + (14 + 30 * ou) + "px rgba(255,207,46," + (0.8 + 0.2 * ou) + ")";
         $("guide").style.opacity = runnerOn ? 0 : 1;
 

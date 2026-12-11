@@ -27,8 +27,8 @@ TEMPLATE = "map-v1"
 
 
 def template_for(script: Script) -> str:
-    """map-v2 (globo + região, etapa 5) quando o roteiro pede `map_engine: v2`; senão o map-v1."""
-    return "map-v2" if getattr(script, "map_engine", "v1") == "v2" else TEMPLATE
+    """map-v2 (globo + região) é o padrão; map-v1 só quando o roteiro pede `map_engine: v1` (vídeos antigos)."""
+    return TEMPLATE if getattr(script, "map_engine", "v2") == "v1" else "map-v2"
 W, H = 1080, 1920
 FPS = 30
 
@@ -136,7 +136,7 @@ def _is_v2(comp: Path) -> bool:
 def map_data(project: Project, script: Script, timeline: list[dict], words: list[dict], comp: Path,
              size: tuple[int, int] = (W, H), max_side: int = 14000) -> dict:
     from studio import geo
-    from studio.brief import _auto_credit, _media, item_cues, word_cue
+    from studio.brief import _auto_credit, _media, cta_box, item_cues, word_cue
 
     bdir, meta = basemap(project, script, size, max_side)
     (comp / "assets").mkdir(exist_ok=True)
@@ -307,6 +307,7 @@ def map_data(project: Project, script: Script, timeline: list[dict], words: list
             "style": script.caption_style, "groups": groups, "outro": script.outro,
             "finale": finale_words(script, timeline, shown),
             "selo": selo_data(script, timeline, shown),
+            "cta_box": cta_box(script, timeline, words),
             **speech_data(project, script, timeline, words),
             "map": {"w": meta["width"], "h": meta["height"], "low": meta["low_scale"], "kmpx": meta["km_per_px"],
                     "max_zoom": script.map_max_zoom, "bbox": list(meta["bbox"]), "scale": frame.scale, "k": frame.k,
@@ -474,6 +475,12 @@ def finale_words(script: Script, timeline: list[dict], shown: list[dict], max_wo
     words = [w for w in shown if last["start_ms"] <= w["start_ms"] < last["start_ms"] + last["dur_ms"]]
     sent = [x for x in re.split(r"(?<=[.!?])\s+", script.scenes[-1].narration.strip()) if x.strip()]
     n = min(len(sent[-1].split()) if sent else len(words), max_words, len(words))
+    if sent:   # conta pelas LETRAS da frase: o Whisper junta ("por que" -> "porque") ou separa palavras
+        alvo, got, k = len(re.sub(r"\W", "", sent[-1])), 0, 0
+        while k < len(words) and got < alvo:
+            k += 1
+            got += len(re.sub(r"\W", "", words[-k]["text"]))
+        n = min(k, max_words)
     if n < 3:
         return []
     out = [{"text": w["text"], "s": round(w["start_ms"] / 1000, 3), "e": round(w["end_ms"] / 1000, 3), "hl": False}
@@ -564,6 +571,10 @@ def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> 
                 heard[i1]["end_ms"] = heard[i2 - 1]["end_ms"]
                 for k in range(i1 + 1, i2):
                     heard[k]["text"] = ""
+        ops = sm.get_opcodes()
+        if ops and ops[-1][0] == "delete":   # sobra no fim da cena que o roteiro não tem: alucinação do Whisper
+            for k in range(ops[-1][1], ops[-1][2]):   # no silêncio final ("Obrigado.", "Legendas...")
+                heard[k]["text"] = ""
         out += [w for w in heard if w["text"].strip()]
     return out
 
@@ -612,7 +623,7 @@ def _geo_composition(project: Project, script: Script, i: int, t: dict, words: l
     comp = prepare_composition(TEMPLATE, project.scratch("clips", sc.id))
     data = map_data(project, sub, tl, lw, comp, size, max_side=3 * max(size))
     data.update({"module": True, "canvas": list(size), "groups": [], "finale": [], "guide": False, "outro": "",
-                 "mouth": [], "mouth_w": [], "selo": None})  # o selo é do vídeo hospedeiro, não do mapa embutido
+                 "mouth": [], "mouth_w": [], "selo": None, "cta_box": None})  # o selo é do vídeo hospedeiro, não do mapa embutido
     return sub, comp, data
 
 
@@ -783,6 +794,9 @@ def idle_gaps(data: dict, limit: float = IDLE_MAX_S) -> list[dict]:
             if fx:
                 moving.append((fx["t"], fx["t"] + (fx[dur] if dur else 2.2)))
                 ev.append(fx["t"])
+    cb = data.get("cta_box")   # a caixa de comentário entrando e digitando também é novidade na tela
+    if cb:
+        ev += [cb["t"], cb["t"] + 0.5 + min(0.09, 0.9 / max(1, len(cb["text"]))) * len(cb["text"])]
     ev.append(data["duration"])
     ev = sorted(e for e in ev if e is not None)
     out = []
@@ -924,6 +938,11 @@ def sfx_events(script: Script, data: dict) -> list[tuple[int, str]]:
         if s.get("outline") or s.get("fill"):
             ev.append((max(0, t0 - 600), "riser"))
             ev.append((t0 + 300, "boom"))
+    cb = data.get("cta_box")   # chamada encenada (mesmos instantes do template)
+    if cb:
+        tp = cb["t"] + 0.5 + min(0.09, 0.9 / max(1, len(cb["text"]))) * len(cb["text"]) + 0.25
+        ev += ([(round((cb["t"] + 0.5) * 1000), "tick"), (round(tp * 1000), "pop")] if cb["kind"] == "comentario"
+               else [(round((cb["t"] + 0.9) * 1000), "pop")])
     return sorted(ev)
 
 

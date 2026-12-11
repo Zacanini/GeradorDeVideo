@@ -36,7 +36,7 @@ aqui o que elas dizem. Regras e limites vêm do `AGENTS.md` (regras 5, 8, 10, 11
   Não escreva no roteiro uma cena que o formato não suporta (ex.: `set` dentro do formato `map`).
   Em vídeos de mapa a câmera é travada na cobertura do mapa (nunca mostra borda vazia; encolhe `span_km` demais) —
   veja `qualidade-palito`; confira a borda nos quadros da prévia.
-- **Mapa novo (`map_engine: "v2"`, padrão para mapas novos desde 2026-12-07):** globo + territórios em peça,
+- **Mapa novo (`map_engine: "v2"`, PADRÃO do contrato desde 2026-12-08; `"v1"` só para reproduzir vídeos antigos):** globo + territórios em peça,
   bandeiras, setas, marcadores com valor/coroa/"?"/X, pódio, mancha que se espalha e clones. Antes de escrever as
   cenas, abra a ficha `studio repertorio --id mapa:v2` (tabela ideia da fala → campo, gerada do contrato) e o
   [estilo das referências](../direcao-audiovisual/references/mapa-estilo-referencias.md). Com `fill_flag`, baixe as
