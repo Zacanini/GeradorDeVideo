@@ -112,7 +112,10 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
     shift_ms = seg["f0"] * 1000 / FPS
     groups = []
     if words and script.caption_style != "none":
-        for g in group_words(words, *WIDE_GROUPING[script.caption_style]):
+        from studio.mapform import script_spelling
+
+        shown = script_spelling(script, timeline, words)   # legenda com a grafia do roteiro (não a do Whisper)
+        for g in group_words(shown, *WIDE_GROUPING[script.caption_style]):
             if seg["start_ms"] <= g["start_ms"] < seg["end_ms"]:
                 groups.append({"start_ms": round(g["start_ms"] - shift_ms),
                                "end_ms": round(min(g["end_ms"], seg["end_ms"]) - shift_ms),
@@ -532,7 +535,10 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         chapters.write_text(chapters_text(segs), encoding="utf-8")
         from studio.captions import write_srt
 
-        all_groups = group_words(words, *WIDE_GROUPING[script.caption_style]) if words else []
+        from studio.mapform import script_spelling
+
+        all_groups = (group_words(script_spelling(script, timeline, words), *WIDE_GROUPING[script.caption_style])
+                      if words else [])
         write_srt(out.with_suffix(".srt"), all_groups)
 
         probe = ffprobe_json(out)

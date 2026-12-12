@@ -66,5 +66,5 @@
        border-radius: calc(12px * var(--ret-k)); background: #fff; color: #111; border: calc(4px * var(--ret-k)) solid var(--ret-accent);
        font-family: var(--ret-cond); font-size: calc(36px * var(--ret-k)); text-transform: uppercase; white-space: nowrap;
        transform-origin: 100% 0; }
-.ret .ret-plant .pin { width: calc(18px * var(--ret-k)); height: calc(18px * var(--ret-k)); border-radius: 50%;
+.ret .ret-plant .pin { flex: none; position: relative; margin-right: calc(4px * var(--ret-k)); width: calc(18px * var(--ret-k)); height: calc(18px * var(--ret-k)); border-radius: 50%;
        background: var(--ret-accent); box-shadow: 0 0 0 calc(3px * var(--ret-k)) #111; }
