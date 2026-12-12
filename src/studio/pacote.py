@@ -66,6 +66,37 @@ def _full_credit(line: str) -> str:
     return re.sub(r"\s*\(uploader[^)]*\)", "", body)
 
 
+def _grouped_credits(short: list[str]) -> list[str]:
+    """"Autor (Licença)" agrupado por licença -> ["Public domain: A; B", "CC BY-SA 4.0: C"] (cabe no limite da rede)."""
+    groups: dict[str, list[str]] = {}
+    for c in short:
+        m = re.match(r"^(.*?)\s*\(([^()]*)\)$", c)
+        author, lic = (m.group(1).strip(), m.group(2).strip()) if m else (c.strip(), "")
+        if author and author not in groups.setdefault(lic, []):
+            groups[lic].append(author)
+    return [f"{lic}: {'; '.join(a)}" if lic else "; ".join(a) for lic, a in groups.items()]
+
+
+FULL_LIST = " … (lista completa na descrição do YouTube)"
+
+
+def _cut_credit(line: str, room: int) -> str:
+    """Corta a linha de créditos num separador para caber em `room` caracteres, com aviso da lista completa."""
+    if len(line) <= room:
+        return line
+    cut = line[:max(0, room - len(FULL_LIST))]
+    k = max(cut.rfind("; "), cut.rfind(" · "))
+    return (cut[:k] if k > 0 else cut).rstrip(" ;·") + FULL_LIST
+
+
+def _chapters(project: Project) -> list[str]:
+    """Capítulos do vídeo longo (output/capitulos.txt, gerado no render): "00:37 Título" por linha."""
+    path = project.path("output", "capitulos.txt")
+    if not path.exists():
+        return []
+    return [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if re.match(r"^\d+:\d\d", ln.strip())]
+
+
 def _tags(*groups) -> list[str]:
     seen, out = set(), []
     for g in groups:
@@ -102,31 +133,61 @@ def texts(project: Project, script, ficha: dict) -> dict:
     # canal único (Universo Palito) em todas as redes: cada texto diz qual Palito apresenta
     nome = ficha.get("persona", "O Palito")
     apresenta = f"{EMOJI.get(script.channel, '')} Com {nome[:1].lower() + nome[1:]}".strip()
-    yt_tags = _tags(assunto, ["#universopalito"], canal_tags, ["#shorts"])
-    yt = "\n".join(x for x in [
-        script.hook, resumo, "", apresenta if nome.lower() not in linha_canal.lower() else None, linha_canal, cta,
-        segue, "",
-        "Fontes:" if fontes else "", *[f"- {f}" for f in fontes], "",
-        "Imagens e música:" if midia_full else "", *[f"- {_full_credit(m)}" for m in midia_full],
-        "", voz, "", " ".join(yt_tags)] if x is not None)
-    yt = re.sub(r"\n{3,}", "\n\n", yt).strip()
-    if len(yt) > LIMITS["youtube_descricao"]:   # muitas fontes: tira os links (título e editora bastam)
-        for f in fontes:
-            yt = yt.replace(f"- {f}", "- " + " — ".join(f.split(" — ")[:2]))
+    vertical = getattr(script, "format", "vertical") == "vertical"
+    # vídeo longo (wide): capítulos na descrição; #shorts só no vertical
+    caps = [] if vertical else _chapters(project)
+    yt_tags = _tags(assunto, ["#universopalito"], canal_tags, ["#shorts"] if vertical else [])
+
+    def _yt(fontes_txt: list[str], midia_txt: list[str]) -> str:
+        txt = "\n".join(x for x in [
+            script.hook, resumo, "", apresenta if nome.lower() not in linha_canal.lower() else None, linha_canal, cta,
+            segue, "",
+            "Capítulos:" if caps else "", *caps, "",
+            "Fontes:" if fontes_txt else "", *[f"- {f}" for f in fontes_txt], "",
+            "Imagens e música:" if midia_txt else "", *[f"- {m}" for m in midia_txt],
+            "", voz, "", " ".join(yt_tags)] if x is not None)
+        return re.sub(r"\n{3,}", "\n\n", txt).strip()
+
+    fontes_curtas = [" — ".join(f.split(" — ")[:2]) for f in fontes]   # título e editora bastam
+    midia_links = [_full_credit(m) for m in midia_full]
+    yt = _yt(fontes, midia_links)
+    for f_txt, m_txt in ((fontes_curtas, midia_links), (fontes_curtas, midia_short),
+                         (fontes_curtas, _grouped_credits(midia_short))):
+        if len(yt) <= LIMITS["youtube_descricao"]:
+            break
+        yt = _yt(f_txt, m_txt)   # muitas fontes/imagens: tira os links, depois agrupa os créditos por licença
 
     ig_tags = _tags(["#universopalito"], canal_tags[:2], assunto[:3])
-    ig = "\n".join([titulo, "", resumo, "", apresenta, cta, segue, "",
-                    "Créditos: " + "; ".join(midia_short) if midia_short else "",
-                    "Fontes: " + "; ".join(f.split(" — ")[0] for f in fontes) if fontes else "",
-                    voz, "", " ".join(ig_tags)])
-    ig = re.sub(r"\n{3,}", "\n\n", ig).strip()
+
+    def _ig(cred: str, com_fontes: bool) -> str:
+        return re.sub(r"\n{3,}", "\n\n", "\n".join([
+            titulo, "", resumo, "", apresenta, cta, segue, "", cred,
+            "Fontes: " + "; ".join(f.split(" — ")[0] for f in fontes) if fontes and com_fontes else "",
+            voz, "", " ".join(ig_tags)])).strip()
+
+    cred_lista = "Créditos: " + "; ".join(midia_short) if midia_short else ""
+    cred_grupo = "Créditos: " + " · ".join(_grouped_credits(midia_short)) if midia_short else ""
+    ig = _ig(cred_lista, True)
+    for cred, com_fontes in ((cred_grupo, True), (cred_grupo, False)):
+        if len(ig) <= LIMITS["instagram"]:
+            break
+        ig = _ig(cred, com_fontes)
+    if len(ig) > LIMITS["instagram"]:   # ainda grande: corta a lista e aponta para a completa
+        ig = _ig(_cut_credit(cred_grupo, len(cred_grupo) - (len(ig) - LIMITS["instagram"])), False)
 
     tk_tags = _tags(["#universopalito"], canal_tags[:1], assunto[:2], ["#fyp"])
-    tk = "\n".join([script.hook or titulo, apresenta, cta, "",
-                    "Créditos: " + "; ".join(midia_short) if midia_short else "", voz, " ".join(tk_tags)])
-    tk = re.sub(r"\n{3,}", "\n\n", tk).strip()
 
-    out = {"youtube": {"titulo": titulo, "descricao": yt, "hashtags": yt_tags},
+    def _tk(cred: str) -> str:
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(
+            [script.hook or titulo, apresenta, cta, "", cred, voz, " ".join(tk_tags)])).strip()
+
+    tk = _tk(cred_lista)
+    if len(tk) > LIMITS["tiktok"]:
+        tk = _tk(cred_grupo)
+    if len(tk) > LIMITS["tiktok"]:
+        tk = _tk(_cut_credit(cred_grupo, len(cred_grupo) - (len(tk) - LIMITS["tiktok"])))
+
+    out = {"youtube": {"titulo": titulo, "descricao": yt, "hashtags": yt_tags, "formato": "longo" if not vertical else "shorts"},
            "instagram": {"legenda": ig, "hashtags": ig_tags},
            "tiktok": {"legenda": tk, "hashtags": tk_tags}}
     alerts = []
@@ -147,7 +208,8 @@ def texts(project: Project, script, ficha: dict) -> dict:
 def _md(slug: str, t: dict, capa: str) -> str:
     y, i, k = t["youtube"], t["instagram"], t["tiktok"]
     parts = [f"# Pacote de publicação: {slug}", "", "Nada foi postado. Copie os textos para cada rede.", "",
-             f"Capa: `{capa}`", "", "## YouTube Shorts", "", "**Título**", "", "```", y["titulo"], "```", "",
+             f"Capa: `{capa}`", "", "## YouTube" + (" Shorts" if y.get("formato", "shorts") == "shorts" else " (vídeo longo)"),
+             "", "**Título**", "", "```", y["titulo"], "```", "",
              "**Descrição**", "", "```", y["descricao"], "```", "", "## Instagram Reels", "", "```", i["legenda"], "```",
              "", "## TikTok", "", "```", k["legenda"], "```", ""]
     if t["alertas"]:
@@ -212,29 +274,86 @@ gd.render(1.15);
 </script></body></html>"""
 
 
-def cover(project: Project, script, ficha: dict, persona: dict) -> Path:
+TW, TH = 1280, 720          # miniatura do YouTube para vídeo longo (16:9)
+
+
+def thumb_html(script, ficha: dict, persona: dict, image: Path | None) -> str:
+    """Miniatura 16:9 do vídeo longo: texto grande à esquerda sobre sombra lateral, Palito grande à direita."""
+    c = script.publicacao.capa
+    canal = script.channel or ""
+    cor = persona.get("cor", "#2f6fd0")
+    texto = c.texto or script.title
+    fx, fy = c.foco
+    bg = (f'<div id="bg" style="background-image:url(\'{image.as_uri()}\');background-position:{fx * 100:.0f}% '
+          f'{fy * 100:.0f}%"></div>' if image else '<div id="bg" class="plain"></div>')
+    data = {"persona": persona, "act": c.acao or ACT.get(canal, "point"), "mood": c.clima or "excited"}
+    guide = (WORKSPACE / "templates" / "hyperframes" / "shared" / "guide.js").as_uri()
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{{margin:0;width:{TW}px;height:{TH}px;overflow:hidden;background:#111;font-family:"Noto Sans","DejaVu Sans",sans-serif}}
+#bg{{position:absolute;inset:0;background-size:cover;filter:saturate(1.15) contrast(1.05)}}
+#bg.plain{{background:radial-gradient(circle at 60% 40%,{cor} 0%,#15121c 75%)}}
+#shade{{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,8,14,.92) 0%,rgba(8,8,14,.8) 38%,
+  rgba(8,8,14,.25) 66%,rgba(8,8,14,.15) 100%)}}
+#tag{{position:absolute;top:44px;left:48px;padding:10px 24px;border-radius:999px;background:{cor};
+  color:#fff;font-weight:900;font-size:30px;box-shadow:0 6px 18px rgba(0,0,0,.45)}}
+#txt{{position:absolute;left:48px;width:760px;top:130px;height:520px;display:flex;align-items:center;
+  font-weight:900;font-size:118px;line-height:1.0;color:#fff;-webkit-text-stroke:5px rgba(0,0,0,.9);paint-order:stroke fill;
+  text-shadow:0 8px 26px rgba(0,0,0,.75)}}
+#txt b{{color:#ffd23f}}
+svg{{position:absolute;inset:0}}
+</style></head><body>{bg}<div id="shade"></div><div id="tag">{html.escape(CHANNEL_NAME.get(canal, canal))}</div>
+<div id="txt"><div>{_cover_text(texto, c.destaque)}</div></div>
+<svg id="s" width="{TW}" height="{TH}" viewBox="0 0 {TW} {TH}"></svg>
+<script src="{guide}"></script>
+<script>
+const D = {json.dumps(data, ensure_ascii=False)};
+const box = document.getElementById("txt"), txt = box.firstElementChild;
+let fs = 118; while ((txt.getBoundingClientRect().height > 500 || txt.scrollWidth > 760) && fs > 60) {{ fs -= 6; box.style.fontSize = fs + "px"; }}
+const lay = document.createElementNS("http://www.w3.org/2000/svg", "g"); document.getElementById("s").appendChild(lay);
+const tr = txt.getBoundingClientRect();
+const gd = Guide(lay, {{ home: {{ x: 1040, y: {TH - 24}, s: 3.7 }},
+  beats: [{{ t: 0.2, act: D.act, hold: 9, fx: false, target: D.act === "point" ? () => [tr.right - 40, tr.top + tr.height / 2] : undefined }}],
+  persona: D.persona, mouth: () => 0.55, mood: () => ({{ name: D.mood, prev: null, since: -9 }}) }});
+gd.render(1.15);
+</script></body></html>"""
+
+
+def _shoot(project: Project, page_html: str, name: str, size: tuple[int, int]) -> Path:
     from studio.finish import _chrome
 
-    c = script.publicacao.capa
-    rel = c.imagem or _first_image(script)
-    image = (WORKSPACE / rel) if rel else None
-    if image is not None and not image.exists():
-        raise StudioError(f"capa: imagem {rel} não existe")
     work = project.scratch("pacote")
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
-    page = work / "capa.html"
-    page.write_text(cover_html(script, ficha, persona, image), encoding="utf-8")
-    png = work / "capa.png"
+    work.mkdir(parents=True, exist_ok=True)
+    page = work / f"{name}.html"
+    page.write_text(page_html, encoding="utf-8")
+    png = work / f"{name}.png"
+    png.unlink(missing_ok=True)
     cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
-           f"--window-size={W},{H}", "--virtual-time-budget=4000", f"--screenshot={png}", page.as_uri()]
+           f"--window-size={size[0]},{size[1]}", "--virtual-time-budget=4000", f"--screenshot={png}", page.as_uri()]
     subprocess.run(cmd, capture_output=True, timeout=120, check=False)
     if not png.exists():
-        raise StudioError("capa: o Chrome não gerou a imagem")
-    out = project.path("output", "capa.jpg")
+        raise StudioError(f"{name}: o Chrome não gerou a imagem")
+    out = project.path("output", f"{name}.jpg")
     out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(png), "-q:v", "2", str(out)], check=True)
     return out
+
+
+def _cover_image(script) -> Path | None:
+    rel = script.publicacao.capa.imagem or _first_image(script)
+    image = (WORKSPACE / rel) if rel else None
+    if image is not None and not image.exists():
+        raise StudioError(f"capa: imagem {rel} não existe")
+    return image
+
+
+def cover(project: Project, script, ficha: dict, persona: dict) -> Path:
+    shutil.rmtree(project.scratch("pacote"), ignore_errors=True)
+    return _shoot(project, cover_html(script, ficha, persona, _cover_image(script)), "capa", (W, H))
+
+
+def thumbnail(project: Project, script, ficha: dict, persona: dict) -> Path:
+    """Miniatura 1280x720 (`output/miniatura.jpg`) para o vídeo longo horizontal."""
+    return _shoot(project, thumb_html(script, ficha, persona, _cover_image(script)), "miniatura", (TW, TH))
 
 
 def pacote(slug: str, so: str = "") -> dict:
@@ -249,12 +368,15 @@ def pacote(slug: str, so: str = "") -> dict:
     res: dict = {"project": slug, "canal": script.channel}
     if so != "textos":
         res["capa"] = project.rel(cover(project, script, ficha, persona(script)))
+        if script.format != "vertical":
+            res["miniatura"] = project.rel(thumbnail(project, script, ficha, persona(script)))
     if so != "capa":
         t = texts(project, script, ficha)
         project.path("output", "publicacao.json").write_text(json.dumps(t, ensure_ascii=False, indent=1) + "\n",
                                                              encoding="utf-8")
         md = project.path("output", "publicacao.md")
-        md.write_text(_md(slug, t, "output/capa.jpg"), encoding="utf-8")
+        md.write_text(_md(slug, t, "output/capa.jpg" if script.format == "vertical"
+                          else "output/miniatura.jpg (YouTube, 16:9) e output/capa.jpg (vertical)"), encoding="utf-8")
         res["textos"] = project.rel(md)
         res["alertas"] = t["alertas"]
     if project.path("output", f"{slug}.mp4").exists():

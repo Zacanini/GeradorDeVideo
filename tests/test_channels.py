@@ -192,6 +192,26 @@ def test_descricao_youtube_longa_tira_links_das_fontes(tmp_path):
     assert "- Fonte número 3 — Editora 3" in yt and "exemplo.gov.br" not in yt
 
 
+def test_pacote_do_video_longo_cabe_nos_limites_e_tem_capitulos(tmp_path):
+    from studio import pacote
+    (tmp_path / "output").mkdir()
+    midia = "\n".join(f"- img{i}.jpg: Autor {i} — {'Public domain' if i % 2 else 'CC BY-SA 4.0'} — "
+                      f"https://commons.wikimedia.org/wiki/File:{'x' * 60}{i}.jpg" for i in range(250))
+    fontes = "\n".join(f"- [f{i}] Fonte {i} — Editora {i} — https://exemplo.org/{i}" for i in range(25))
+    (tmp_path / "output" / "creditos.txt").write_text(f"Fontes:\n{fontes}\nMídia:\n{midia}\n", encoding="utf-8")
+    (tmp_path / "output" / "capitulos.txt").write_text("00:00 Abertura\n00:37 O rio\n", encoding="utf-8")
+    s = _script(channel="historia", hook="Três contra um.", format="wide")
+    t = pacote.texts(type("P", (), {"path": lambda self, *p: tmp_path.joinpath(*p)})(), s, channels.get("historia"))
+    yt = t["youtube"]["descricao"]
+    assert not [a for a in t["alertas"] if "caracteres" in a], t["alertas"]
+    assert "Capítulos:\n00:00 Abertura\n00:37 O rio" in yt and "#shorts" not in t["youtube"]["hashtags"]
+    assert "Public domain: Autor 1; Autor 3" in yt
+    assert pacote._grouped_credits(["A (PD)", "B (CC)", "A (PD)", "C"]) == ["PD: A", "CC: B", "C"]
+    v = pacote.texts(type("P", (), {"path": lambda self, *p: tmp_path.joinpath(*p)})(), _script(channel="historia"),
+                     channels.get("historia"))
+    assert "#shorts" in v["youtube"]["hashtags"] and "Capítulos:" not in v["youtube"]["descricao"]
+
+
 def test_moldes_de_gancho_e_cta_com_recompensa_em_todo_canal():
     for k in CANAIS:
         c = channels.get(k)
