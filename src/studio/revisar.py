@@ -10,7 +10,10 @@ Blocos:
 - boneco × clima: fala pesada com cena alegre, ou piada sem clima `playful`;
 - padrão caprichado: densidade de acontecimentos, maior trecho parado, fotos, dados, cenários com o boneco,
   mapa interativo;
-- engajamento: gancho, ápice e chamada final.
+- engajamento: gancho, ápice e chamada final;
+- retenção (papéis do roteiro): bloqueia sem gancho/cartão de conflito, sem regancho na janela (short 45–60%; wide a
+  cada ≤ 90 s e em todo capítulo) e sem eco final que retome a 1ª cena; avisa pergunta ao público fora de 30–70%,
+  nenhuma finta, plantio sem pagamento e lista fora de ordem. Folha própria com um quadro em cada efeito.
 
 Veredito: "limpo" (nenhum problema; avisos de capricho podem existir) ou "revisar".
 """
@@ -179,11 +182,95 @@ def _capricho(script, timeline, words) -> tuple[dict, list[dict], list[dict]]:
     return m, problemas, avisos
 
 
+# papéis de retenção (camada 4, 2026-12-12): presença e posição dos papéis que o motor desenha
+REGANCHO_JANELA = (0.45, 0.60)          # short: novo gancho começa nessa fração da duração
+PERGUNTA_JANELA = (0.30, 0.70)
+WIDE_MAX_SEM_GANCHO_MS = 90_000
+_VAZIAS = {"porque", "quando", "entao", "ainda", "sobre", "entre", "depois", "antes", "muito", "mesmo", "outra", "outro",
+           "essa", "esse", "isso", "aquele", "aquela", "nossa", "nosso", "voce", "sabe", "tinha", "foram", "estava", "sempre",
+           "nunca", "agora", "assim", "onde", "como", "cada", "todo", "toda", "todos", "todas", "nada", "coisa", "pode"}
+
+
+def _chaves(texto: str) -> set[str]:
+    from studio.brief import _norm
+
+    return {w for w in (_norm(x) for x in texto.split()) if len(w) >= 4 and w not in _VAZIAS}
+
+
+def _retencao(script, timeline, words=()) -> tuple[list[dict], list[str]]:
+    """Problemas (bloqueiam) e avisos dos papéis de retenção do roteiro (`Scene.roles`, `Script.retention`)."""
+    from studio.retention import word_ms
+
+    probs: list[dict] = []
+    av: list[str] = []
+    P = lambda det, t=None, cena=None: probs.append({"t": t, "tipo": "retenção", **({"cena": cena} if cena else {}),
+                                                     "detalhe": det})
+    total = timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]
+    pares = list(zip(script.scenes, timeline))
+
+    def momento(sc, t) -> int:   # onde o papel acontece: a palavra do cue, senão o início da cena
+        w = word_ms(list(words), t, sc.cue.at) if sc.cue and sc.cue.at else None
+        return w if w is not None else t["start_ms"]
+
+    papel = lambda r: [(sc, t, momento(sc, t)) for sc, t in pares if r in sc.roles]
+    first = script.scenes[0]
+    if "gancho" not in first.roles:
+        P("cena 0 sem o papel `gancho` (conflito na 1ª frase)", 0.0, first.id)
+    if not script.retention.hook_card:
+        P("sem `retention.hook_card`: o quadro 0 precisa do cartão de conflito (2 linhas curtas)", 0.0)
+    re_ = papel("regancho")
+    if script.format == "wide":
+        marcos = sorted([0] + [m for _, _, m in re_] + [m for _, _, m in papel("gancho")] + [total])
+        for a, b in zip(marcos, marcos[1:]):
+            if b - a > WIDE_MAX_SEM_GANCHO_MS:
+                P(f"{(b - a) / 1000:.0f} s sem `regancho`/`gancho` (de {a / 1000:.0f} s a {b / 1000:.0f} s; máx. 90 s)",
+                  round(a / 1000, 1))
+        from studio.longform import segments
+
+        for seg in segments(script, timeline):
+            if seg["chapter"] and not any(seg["start_ms"] <= m < seg["end_ms"] for _, _, m in re_):
+                P(f"capítulo {seg['chapter']['n']} ({seg['chapter']['title'][:40]}) sem `regancho`",
+                  round(seg["start_ms"] / 1000, 1))
+    else:
+        lo, hi = (round(f * total) for f in REGANCHO_JANELA)
+        if not any(lo <= m <= hi for _, _, m in re_):
+            onde = ", ".join(f"{m / total:.0%}" for _, _, m in re_) or "nenhum"
+            P(f"sem `regancho` começando entre 45% e 60% ({lo / 1000:.1f}–{hi / 1000:.1f} s); hoje: {onde}",
+              round(lo / 1000, 1))
+    ecos = [sc for sc in script.scenes if "eco_final" in sc.roles]
+    if not ecos:
+        P("sem `eco_final`: a última fala precisa rimar com a primeira (fecha o loop)", round(total / 1000 - 1, 1))
+    else:
+        chaves0 = _chaves(first.narration)
+        if not any(_chaves(sc.narration) & chaves0 for sc in ecos):
+            P(f"`eco_final` ({ecos[-1].id}) não retoma nenhuma palavra-chave da 1ª cena "
+              f"({', '.join(sorted(chaves0)[:6]) or '—'})", None, ecos[-1].id)
+    for sc, t, m in papel("pergunta_publico"):
+        f = m / total
+        if not PERGUNTA_JANELA[0] <= f <= PERGUNTA_JANELA[1]:
+            av.append(f"pergunta ao público em {f:.0%} ({sc.id}); o lugar dela é entre 30% e 70%")
+    if not papel("finta"):
+        av.append("nenhuma `finta` (a resposta óbvia que se revela errada, com carimbo na tela)")
+    plantios = papel("plantio")
+    for sc, t, m in plantios:
+        if not any(m2 > m for _, _, m2 in papel("pagamento")):
+            av.append(f"`plantio` em {sc.id} sem `pagamento` depois")
+    cl = script.retention.checklist
+    if cl:
+        ordem = {sc.id: i for i, sc in enumerate(script.scenes)}
+        idx = [ordem.get(it.scene) for it in cl.items]
+        faltam = [it.scene for it, i in zip(cl.items, idx) if i is None]
+        if faltam:
+            av.append(f"lista: itens em cena inexistente ({', '.join(faltam)})")
+        ok = [i for i in idx if i is not None]
+        if ok != sorted(ok):
+            av.append("lista: itens fora da ordem das cenas")
+    return probs, av
+
+
 def _engajamento(script, timeline) -> list[str]:
     av = []
     first = script.scenes[0]
-    if len(first.narration.split()) > 26:
-        av.append(f"gancho longo: {len(first.narration.split())} palavras (≤ 26, promessa em ~2 s)")
     if not (first.say or first.visual.shots or first.visual.kind in ("title", "geo", "set", "stat")):
         av.append("abertura sem impacto visual no 1º segundo")
     n = len(script.scenes)
@@ -286,6 +373,9 @@ def revisar(slug: str, final: bool = False) -> dict:
     dens, prob_d, avisos = _capricho(script, timeline, words)
     problemas += prob_d
     avisos += _engajamento(script, timeline)
+    prob_r, av_r = _retencao(script, timeline, words)
+    problemas += prob_r
+    avisos += av_r
     qc = project.path("qc.json" if final else "qc_preview.json")
     if qc.exists():
         q = json.loads(qc.read_text(encoding="utf-8"))
@@ -294,9 +384,15 @@ def revisar(slug: str, final: bool = False) -> dict:
 
     ts = _review_times(script,timeline,words,problemas,voz)
     folha = _folha(str(video), ts, project.path("previews", "revisao.png"))
+    from studio.retention import cue_moments, retention_data
+
+    efeitos = cue_moments(retention_data(script, timeline, words))   # um quadro em cada efeito de retenção
+    folha_r = _folha(str(video), [ms / 1000 for _, ms in efeitos], project.path("previews", "revisao_retencao.png"))
     res = {"project": slug, "video": project.rel(video), "veredito": "revisar" if problemas else "limpo",
            "problemas": problemas, "conferir_voz": voz, "capricho": dens, "avisos": avisos,
            "quadros": project.rel(folha) if folha else None,
+           "quadros_retencao": {"folha": project.rel(folha_r), "efeitos": [f"{lab} {ms / 1000:.1f}s" for lab, ms in efeitos]}
+                               if folha_r else None,
            "cobertura_visual": {"quadros": len(ts), "metodo": "cenas, destaques e transições", "exige_conferencia": True}}
     project.path("previews", "revisao.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return res
