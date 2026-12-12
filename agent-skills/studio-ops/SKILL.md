@@ -35,7 +35,7 @@ Na raiz do repositório (Windows/PowerShell): `.\studio <comando>`. Saída: JSON
 | `.\studio canais avatar` | Fotos de perfil em `universo-palito/marca/`: os 5 Palitos juntos (canal único em todas as redes) e uma por Palito (capa de série) | ~15 s |
 | `.\studio canais banner` | Capa do canal no YouTube (2560x1440, faixa do celular conferida) em `universo-palito/marca/` | ~10 s |
 | `.\galeria` (ou atalho "Galeria Palito") | Galeria local no navegador (Python do Windows, sem Docker): prévias, finais, capas, textos; marca onde foi publicado em `universo-palito/publicacoes.csv`. Ao mudar `scripts/galeria.py`, reinicie a galeria aberta | instantâneo |
-| `.\studio pacote <slug> [--so capa\|textos]` | Capa e textos de publicação (Shorts, Reels, TikTok); registra no caderno. Não posta | ~10 s |
+| `.\studio pacote <slug> [--so capa\|textos]` | Capa e textos de publicação (Shorts, Reels, TikTok); no vídeo longo (wide), também a miniatura 16:9 `output/miniatura.jpg` e os capítulos na descrição do YouTube. Registra no caderno. Não posta | ~10 s |
 | `.\studio storyboard <slug>` | Um quadro por cena → `previews/storyboard.png` | ~3 s por cena |
 | `.\studio narrate <slug>` | Narração Kokoro pt-br por cena + tempos das palavras (Whisper) | ~2 s por cena + ~1× a duração |
 | `.\studio produce <slug>` | Mixa, anima as cenas (explainer-v1), renderiza, QC e créditos | ~2× a duração |
