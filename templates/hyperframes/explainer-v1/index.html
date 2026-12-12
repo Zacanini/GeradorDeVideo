@@ -596,7 +596,20 @@
       const RET = Retention(rootEl, V.retention, wideFmt
         ? { W: 1920, H: 1080, punch: stage, hookY: 250, midY: 420, stamp: { right: 40, y: 40 }, list: { right: 40, y: 110, w: 380 }, plant: { right: 40, y: 40 } }
         : { W: 1080, H: 1920, punch: stage, hookY: 420, midY: 720, stamp: { x: 40, y: 240 }, list: { x: 40, y: 310, w: 440 },
-            plant: { right: 170, y: 1150 }, listPulse: 2.6, hideStamp: (t) => busyTop(t), avoid: (t) => busyTop(t) });
+            plant: { right: 170, y: 1150 }, plantSpots: [{ right: 170, y: 1150 }, { right: 170, y: 240 }, { right: 170, y: 560 }],
+            listPulse: 2.6, hideStamp: (t) => busyTop(t), avoid: (t) => busyTop(t), collides: stageTextAt });
+      // textos do palco visíveis (cenário, foto, cena) que a lista e o cartão do plantio não podem cobrir
+      function stageTextAt(r) {
+        const els = document.querySelectorAll("#sets text, #setfronts text, .scene .cap, .scene .plabel, .scene .credit, .scene .print .note, .scene .h-xl, .scene .h-l, .scene .kin, .scene .num");
+        for (const e of els) {
+          const b = e.getBoundingClientRect();
+          if (b.width < 2 || b.right < r.left || b.left > r.right || b.bottom < r.top || b.top > r.bottom) continue;
+          let op = 1;
+          for (let n = e; n && n !== document.body && op > 0.3; n = n.parentElement) { const cs = getComputedStyle(n); op *= cs.display === "none" || cs.visibility === "hidden" ? 0 : +cs.opacity; }
+          if (op > 0.3) return true;
+        }
+        return false;
+      }
       // o canto de cima é das ênfases (say) e do selo: carimbo e lista saem enquanto elas estão na tela
       function busyTop(t) {
         if (selo.el && parseFloat(selo.el.style.opacity || "0") > 0.05) return true;

@@ -19,7 +19,7 @@
   const vis = (e) => e && parseFloat(e.style.opacity || "0") > 0.5;
 
   window.Retention = function (parent, data, o = {}) {
-    const none = { render() {}, boxes() {}, stampOn: () => false, el: null };
+    const none = { render() {}, boxes() {}, stampOn: () => false, areas: () => [], listRect: () => null, el: null };
     if (!data) return none;
     const W = o.W || 1080, H = o.H || 1920, k = o.scale || (W > H ? 0.62 : 1);
     const root = mk(parent, "ret");
@@ -110,6 +110,7 @@
       if (list) {
         const away = o.avoid ? o.avoid(t) : false;
         let a = win(t, list.t0, list.t0 + 0.35) * live * (away ? 0 : 1);
+        if (a > 0 && o.collides && o.collides(list.el.getBoundingClientRect())) a = 0;   // texto do palco embaixo: sai
         if (o.listPulse) {   // tela apertada (vertical): a lista inteira aparece só em volta de cada ✓ novo
           const P = o.listPulse;
           a *= Math.max(0, ...list.rows.map((r) => Math.min(win(t, r.t - 0.75, r.t - 0.45), 1 - win(t, r.t + P, r.t + P + 0.35))));
@@ -147,7 +148,13 @@
             c.el.style.opacity = on ? u * (1 - out) : 0;
             c.el.style.transform = `translate(-50%, -50%) translateX(${(1 - u) * 260}px) skewX(-6deg)`;
           }
-        } else if (c.el) {   // plantio / pagamento: entra, fica até o fim da cena
+        } else if (c.el) {   // plantio / pagamento: entra, fica até o fim da cena (no 1º canto livre de `plantSpots`)
+          if (on && o.collides && o.plantSpots) {
+            for (const sp of o.plantSpots) {
+              c.el.style.right = sp.right + "px"; c.el.style.top = sp.y + "px";
+              if (!o.collides(c.el.getBoundingClientRect())) break;
+            }
+          }
           const u = win(t, c.t, c.t + 0.3), out = win(t, c.end - 0.3, c.end);
           c.el.style.opacity = on ? u * (1 - out) * live : 0;
           const glow = c.role === "pagamento" ? Math.max(0, Math.sin(win(t, c.t, c.t + 1.2) * Math.PI)) : 0;
