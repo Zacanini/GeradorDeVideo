@@ -487,10 +487,15 @@
       // módulo depois de outra cena geo: começa onde a anterior terminou (plano contínuo), não no globo
       const PREV = (() => {
         const p = V.prev_view; if (!p) return null;
-        if (p.look.length) return fit(p.look, p.span);
-        if (p.route.length > 1) { const e = p.route[p.route.length - 1]; return p.follow ? { x: e[0], y: e[1], s: p.span || FOLLOW_SPAN } : fit(p.route, p.span); }
-        if (p.pins.length) return fit(p.pins, p.span || (p.pins.length === 1 ? FOLLOW_SPAN : null));
-        if (p.link.length) return fit(p.link, p.span);
+        const pushed = (c) => ({ ...c, s: c.s * 0.91 });   // a cena anterior termina com a aproximação lenta (own)
+        if (p.look.length) {
+          let c = fit(p.look, p.span);
+          if (WIDE && !p.span && (p.markers || []).length) c = fit(p.look.concat(p.markers.map((m) => [m[0], m[1] - 230 * c.s / SW])), null);
+          return pushed(c);
+        }
+        if (p.route.length > 1) { const e = p.route[p.route.length - 1]; return p.follow ? { x: e[0], y: e[1], s: (p.span || FOLLOW_SPAN) * 0.95 } : pushed(fit(p.route, p.span)); }
+        if (p.pins.length) return pushed(fit(p.pins, p.span || (p.pins.length === 1 ? FOLLOW_SPAN : null)));
+        if (p.link.length) return pushed(fit(p.link, p.span));
         return null;
       })();
       function camClamp(c, th) {

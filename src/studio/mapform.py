@@ -696,7 +696,8 @@ def _prev_view(script: Script, i: int, data: dict) -> dict | None:
         look = [px(f"@{min(p[0] for p in pts)},{min(p[1] for p in pts)}"),
                 px(f"@{max(p[0] for p in pts)},{max(p[1] for p in pts)}")]
     return {"look": look, "span": (g.span_km / m["kmpx"]) if g.span_km else None, "follow": g.follow,
-            "route": [px(r) for r in g.route], "pins": [px(r) for r in g.pins], "link": [px(r) for r in g.link]}
+            "route": [px(r) for r in g.route], "pins": [px(r) for r in g.pins], "link": [px(r) for r in g.link],
+            "markers": [px(m.place) for m in g.markers]}
 
 
 def geo_guide_beats(sc, t: dict, words: list[dict]) -> list[dict]:
@@ -828,8 +829,11 @@ def embed_geo(project: Project, script: Script, indices: list[int], timeline: li
             names.append(clip.name)
             evs += [(t["start_ms"] + ms, name) for ms, name in ev]
             shutil.copy2(clip, comp / "assets" / "clips" / f"{sc.id}.mp4")
+            # vizinha também geo (mesmo segmento): troca seca, plano contínuo (o template não funde pelo escuro)
+            geo_at = lambda k: 0 <= k < len(script.scenes) and k in indices and script.scenes[k].visual.kind == "geo"
+            near = (' data-prev-geo="1"' if geo_at(i - 1) else "") + (' data-next-geo="1"' if geo_at(i + 1) else "")
             tags.append(f'<video id="geo-{sc.id}" class="clip geoclip" src="assets/clips/{sc.id}.mp4" muted playsinline '
-                        f'data-start="{start:.4f}" data-duration="{dur:.4f}" data-track-index="{30 + n}"></video>')
+                        f'data-start="{start:.4f}" data-duration="{dur:.4f}" data-track-index="{30 + n}"{near}></video>')
     index = comp / "index.html"
     index.write_text(index.read_text(encoding="utf-8").replace("<!--__CLIPS__-->", "\n".join(tags)), encoding="utf-8")
     return names, evs
