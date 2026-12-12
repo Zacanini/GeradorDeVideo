@@ -131,7 +131,7 @@
                     font-weight: 900; padding: 8px 22px; border-radius: 10px; }
       .lower .line { margin-top: 14px; font-size: 38px; font-weight: 700; line-height: 1.2;
                      text-shadow: 0 4px 16px rgba(0,0,0,0.8); }
-      .credit { position: absolute; right: 72px; top: 30px; font-size: 20px; font-weight: 600; opacity: 0.85;
+      .credit { position: absolute; right: 112px; top: 72px; /* cabe mesmo no punch de 1,1 do regancho */ font-size: 20px; font-weight: 600; opacity: 0.85;
                 color: #fff; background: rgba(0, 0, 0, 0.5); padding: 6px 12px; border-radius: 8px; max-width: 900px;
                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
 
@@ -669,7 +669,23 @@
         tl.fromTo(sayFlash, { opacity: x.style === "name" ? 0.1 : 0.26 }, { opacity: 0, duration: 0.45, ease: "power2.out", ...NIR }, x.ta);
         tl.fromTo(sayDim, { opacity: 0 }, { opacity: 1, duration: 0.2, ...NIR }, x.ta);
         tl.to(sayDim, { opacity: 0, duration: 0.3 }, x.ta + x.hold);
+        // o título da foto ocupa o mesmo centro: some enquanto a ênfase está na tela (filter, não opacity,
+        // para não brigar com as entradas/saídas do próprio título)
+        (s.sayWin = s.sayWin || []).push([x.ta - 0.05, x.ta + x.hold + 0.3]);
       }));
+      V.scenes.forEach((s) => {
+        const lows = s.sceneEl ? s.sceneEl.querySelectorAll(".lower") : [];
+        if (!lows.length || !s.sayWin) return;
+        const wins = [];   // ênfases seguidas viram uma janela só (sem o título piscar entre elas)
+        s.sayWin.sort((a, b) => a[0] - b[0]).forEach((w) => {
+          const last = wins[wins.length - 1];
+          if (last && w[0] <= last[1] + 0.4) last[1] = Math.max(last[1], w[1]); else wins.push(w.slice());
+        });
+        wins.forEach(([a, b]) => {
+          tl.fromTo(lows, { filter: "opacity(1)" }, { filter: "opacity(0)", duration: 0.15, ...NIR }, a);
+          tl.fromTo(lows, { filter: "opacity(0)" }, { filter: "opacity(1)", duration: 0.3, ...NIR }, b);
+        });
+      });
 
       // legenda
       const box = document.getElementById("caption");
