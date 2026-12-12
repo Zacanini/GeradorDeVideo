@@ -67,7 +67,12 @@ SOUNDS = {
     "chime": ("aevalsrc='0.3*sin(2*PI*880*t)*exp(-3*t)+0.2*sin(2*PI*1320*t)*exp(-4*t)+0.12*sin(2*PI*2640*t)*exp(-6*t)"
               "':d=1.6:s=48000", 1.6),
 }
-GAIN = {"whoosh": -4, "swish": -12, "riser": -8, "boom": -2, "hit": -6, "tick": -14, "pop": -9,  # dB, relativo à base
+SOUNDS["thud"] = ("aevalsrc='0.9*sin(2*PI*(78-28*t)*t)*exp(-14*t)+0.12*(2*random(0)-1)*exp(-60*t)':d=0.45:s=48000,"
+                   "lowpass=f=900", 0.45)
+# tema documentário (história, guerra): nada de som de desenho animado; None = some
+THEMES = {"documentario": {"pop": "thud", "poof": "swish", "appear": "swish", "fly": "swish", "boing": None,
+                           "bubble": None, "sparkle": None, "zap": None, "chime": None, "applause": None}}
+GAIN = {"thud": -8, "whoosh": -4, "swish": -12, "riser": -8, "boom": -2, "hit": -6, "tick": -14, "pop": -9,  # dB, relativo à base
         "step": -5, "run_step": -6, "appear": -3, "fly": -9, "poof": -5, "boing": -5, "bubble": -6, "sparkle": -5,
         "land": -7, "thunder": -3, "rumble": -4, "applause": -8, "zap": -9, "chime": -8}
 GUIDE_SOUNDS = {"step", "run_step", "appear", "fly", "poof", "boing", "bubble", "sparkle", "land"}
@@ -213,6 +218,19 @@ def merge(video: list[tuple[int, str]], guide: list[tuple[int, str, float]], vid
             last = ms
         out.append((ms, n, pan, guide_db))
     return sorted(out)
+
+
+def themed(evs: list, theme: str) -> list:
+    """Troca/remove sons conforme o tema (`sfx_theme` do roteiro); eventos (ms, som, ...) mantêm o resto."""
+    table = THEMES.get(theme)
+    if not table:
+        return evs
+    out = []
+    for e in evs:
+        new = table.get(e[1], e[1])
+        if new:
+            out.append((e[0], new, *e[2:]))
+    return out
 
 
 def mix(narration: Path, evs: list, base_db: float, out: Path, log: Path) -> dict:

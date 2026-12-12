@@ -726,6 +726,7 @@ def script_media(script: Script) -> list[str]:
             files.append(visual.geo.card)
     if script.music:
         files.append(script.music)
+    files.extend(c.file for c in getattr(script, "music_cues", []))
     return list(dict.fromkeys(files))
 
 

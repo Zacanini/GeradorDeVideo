@@ -565,6 +565,11 @@ class Retention(_Model):
     checklist: Checklist | None = Field(None, description="lista com ✓ que se acumula na tela (progresso da história)")
 
 
+class MusicCue(_Model):
+    scene: str = Field(description="id da cena em que esta trilha começa")
+    file: str = Field(description="trilha licenciada (library/music/x.mp3, com .license.json)")
+
+
 class Scene(_Model):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,40}$")
     roles: list[RetentionRole] = Field([], description="papéis de retenção desta cena (gancho, finta, regancho...); o "
@@ -656,6 +661,9 @@ class Script(_Model):
     backdrops: Literal["auto", "off"] = Field("auto", description="wide: foto escurecida atrás das cenas de texto")
     sfx: bool = Field(True, description="wide: efeitos sonoros (whoosh, impacto, subida, tique) gerados pelo studio")
     sfx_db: float = Field(-16.0, ge=-40, le=0, description="volume base dos efeitos sonoros")
+    sfx_theme: Literal["padrao", "documentario"] = Field(
+        "padrao", description="paleta dos efeitos: padrao (shorts, inclui pop/boing/bolha/brilho) ou documentario "
+                              "(história/guerra: troca os sons cartunescos por baque, vento e tique discretos)")
     look: Literal["classic", "cinema"] = Field(
         "classic", description="identidade visual: classic (sans, marca-texto, fundo azul) ou cinema (documentário "
                                "histórico: serifa elegante, cor quente/sépia, película, capítulos em itálico + versais)")
@@ -663,12 +671,28 @@ class Script(_Model):
     guide_sfx_db: float = Field(-20.0, ge=-40, le=0, description="volume base dos sons do boneco (abaixo dos do vídeo)")
     music: str | None = None
     music_db: float = Field(-22.0, ge=-40, le=-6)
+    music_cues: list[MusicCue] = Field([], description="wide: trilha por trecho — cada item troca a música a partir da "
+                                                       "cena `scene` (fusão de ~2 s); a 1ª cena sem item usa `music`")
     loudness_target_lufs: float = -14.0
     true_peak_dbtp: float = -1.5
     retention: Retention = Field(default_factory=Retention, description="contrato de retenção: cartão de conflito, "
                                                                         "grande pergunta e lista com ✓")
     scenes: list[Scene]
     sources: list[Source] = []
+
+    @model_validator(mode="after")
+    def _check_music_cues(self) -> "Script":
+        ids = [sc.id for sc in self.scenes]
+        pos = []
+        for cue in self.music_cues:
+            if cue.scene not in ids:
+                raise ValueError(f"music_cues: cena '{cue.scene}' não existe")
+            pos.append(ids.index(cue.scene))
+        if pos != sorted(pos) or len(set(pos)) != len(pos):
+            raise ValueError("music_cues: cenas fora de ordem ou repetidas")
+        if self.music_cues and self.format != "wide":
+            raise ValueError("music_cues: só no formato wide")
+        return self
 
     @model_validator(mode="after")
     def _check_checklist(self) -> "Script":

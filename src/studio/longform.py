@@ -36,6 +36,42 @@ def _seg_idx(script: Script, seg: dict) -> list[int]:
     return [i for i, sc in enumerate(script.scenes) if sc.id in ids]
 
 
+def music_bed(project, script: Script, timeline: list[dict], total_ms: int, log) -> str | None:
+    """`music_cues`: monta UMA trilha contínua com a música de cada trecho (cada faixa igualada a −20 LUFS,
+    entra em fusão de 2 s na cena do cue). Devolve o caminho relativo (com .license.json) ou None."""
+    if not script.music_cues:
+        return script.music
+    from studio.finish import WORKSPACE, integrated_lufs, licensed_file
+    from studio.media import run_ffmpeg
+
+    start = {sc.id: t["start_ms"] for sc, t in zip(script.scenes, timeline)}
+    parts = ([(0, script.music)] if script.music and start[script.music_cues[0].scene] > 0 else [])
+    parts += [(start[c.scene], c.file) for c in script.music_cues]
+    args, graph, labels, lic = [], [], [], []
+    for i, (t0, rel) in enumerate(parts):
+        path = licensed_file(rel)
+        t1 = parts[i + 1][0] if i + 1 < len(parts) else total_ms
+        dur = (t1 - t0) / 1000
+        gain = -20.0 - integrated_lufs(path, min(dur, 120.0), log)
+        args += ["-stream_loop", "-1", "-i", str(path)]
+        fin = 0.6 if i == 0 else 2.0
+        graph.append(f"[{i}:a]atrim=0:{dur + 2:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
+                     f"aformat=channel_layouts=stereo,volume={gain:.2f}dB,afade=t=in:d={fin},"
+                     f"afade=t=out:st={dur:.3f}:d=2,adelay={max(0, t0 - (1000 if i else 0))}:all=1[m{i}]")
+        labels.append(f"[m{i}]")
+        meta = json.loads((WORKSPACE / (rel + ".license.json")).read_text(encoding="utf-8"))
+        lic.append(f"{meta.get('title') or Path(rel).stem} — {meta.get('author', '')} ({meta.get('license')})")
+    graph.append("".join(labels) + f"amix=inputs={len(labels)}:normalize=0:duration=longest,"
+                                   f"atrim=0:{total_ms / 1000 + 2:.3f}[o]")
+    out = project.path("assets", "audio", "trilha-trechos.wav")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    run_ffmpeg([*args, "-filter_complex", ";".join(graph), "-map", "[o]", "-c:a", "pcm_s16le", str(out)], log)
+    Path(str(out) + ".license.json").write_text(json.dumps(
+        {"license": "trilhas combinadas: " + "; ".join(lic), "source": "music_cues do roteiro (studio)",
+         "author": "Kevin MacLeod (incompetech.com)"}, ensure_ascii=False), encoding="utf-8")
+    return project.rel(out)
+
+
 def segments(script: Script, timeline: list[dict]) -> list[dict]:
     """Abertura (cenas antes do 1º capítulo) + um segmento por capítulo, com limites em quadros inteiros."""
     segs: list[dict] = []
@@ -419,7 +455,8 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         work = project.scratch("produce")
         work.mkdir(parents=True, exist_ok=True)
         audio = work / "audio.m4a"
-        mix = SimpleNamespace(audio_cleanup="off", music_duck="leve", music=script.music, music_db=script.music_db,
+        mix = SimpleNamespace(audio_cleanup="off", music_duck="leve", music=music_bed(project, script, timeline, total, log),
+                              music_db=script.music_db,
                               loudness_target_lufs=script.loudness_target_lufs, true_peak_dbtp=script.true_peak_dbtp)
         from studio import sfx
         from studio.mapform import speech_data
@@ -471,8 +508,8 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
 
         # áudio: narração + efeitos do vídeo + sons do boneco (convivência em sfx.merge) + trilha
         voice_src, sfx_info = narration, None
-        evs = sfx.merge((sfx.events(script, timeline, words) + geo_evs) if script.sfx else [], guide_evs, script.sfx_db,
-                        script.guide_sfx_db)
+        evs = sfx.themed(sfx.merge((sfx.events(script, timeline, words) + geo_evs) if script.sfx else [], guide_evs,
+                                   script.sfx_db, script.guide_sfx_db), script.sfx_theme)
         if evs:
             voice_src = work / "narration_sfx.wav"
             sfx_info = sfx.mix(narration, evs, script.sfx_db, voice_src, log)
