@@ -50,7 +50,10 @@ MARK_ST = {"!": 0.9, "?": 0.6, "…": -0.3}
 PITCH_CAP_ST = 0.8
 # pronúncia: só o texto que vai para a voz muda; a legenda continua com a grafia do roteiro (script_spelling).
 # Marca/nome que o Kokoro lê errado -> grafia fonética. Usuário, 2026-12-10: "Nvidia" saía "Vidía" (N mudo).
-PRONUNCIA = {"Nvidia": "Êni vídia"}
+PRONUNCIA = {"Nvidia": "Êni vídia",
+             # Guerra do Paraguai (2026-12-12): nomes estrangeiros que o Kokoro lê como português
+             "Lynch": "Lintch", "Hayes": "Rêis", "Rutherford": "Râderford", "Taunay": "Tonê", "d'Eu": "dêu",
+             "Ñu": "Nhú", "Pilcomayo": "Pilcomáio", "Misiones": "Missiônes", "Cotegipe": "Cotejípe"}
 _PRON = re.compile(r"\b(" + "|".join(map(re.escape, PRONUNCIA)) + r")\b", re.I)
 
 
