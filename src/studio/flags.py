@@ -76,14 +76,32 @@ def _retry(fn, *a, **k):
     return None
 
 
-def ensure(project: Project, shapes: list[dict]) -> tuple[dict[str, str], list[str]]:
-    """{nome do território: arquivo licenciado do projeto} para cada forma; e a lista do que não deu."""
+def override_for(shape: dict, flag_files: dict[str, str] | None) -> str | None:
+    """Bandeira de época do roteiro (`flag_files`) para o território: chave casa com nome, rótulo ou nome em inglês."""
+    if not flag_files:
+        return None
+    names = {_norm(n) for n in (shape.get("name"), shape.get("label"), shape.get("en")) if n}
+    return next((rel for k, rel in flag_files.items() if _norm(k) in names), None)
+
+
+def ensure(project: Project, shapes: list[dict],
+           flag_files: dict[str, str] | None = None) -> tuple[dict[str, str], list[str]]:
+    """{nome do território: arquivo licenciado do projeto} para cada forma; e a lista do que não deu.
+    `flag_files` (roteiro): bandeira de época escolhida pelo autor, usada antes de procurar a atual no Commons."""
     from studio import images
+    from studio.finish import WORKSPACE
 
     got: dict[str, str] = {}
     faltam: list[str] = []
     for sh in shapes:
         name = sh["name"]
+        own = override_for(sh, flag_files)
+        if own is not None:
+            if (WORKSPACE / own).is_file():
+                got[name] = own
+            else:
+                faltam.append(f"{name}: flag_files aponta para arquivo inexistente ({own})")
+            continue
         rel = _existing(project, name)
         if rel is None:
             try:
@@ -130,7 +148,7 @@ def prefetch(slug: str) -> dict:
     project = Project(slug).require()
     script = Script.model_validate_json(project.path("plan", "script.json").read_text(encoding="utf-8"))
     terr = territories(script)
-    got, faltam = ensure(project, terr)
+    got, faltam = ensure(project, terr, script.flag_files)
     return {"project": slug, "territorios": len(terr), "bandeiras": len(got), "faltam": faltam}
 
 

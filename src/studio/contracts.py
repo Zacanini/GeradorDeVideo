@@ -266,6 +266,38 @@ class MapSwarm(_Model):
     halo: MapColor = Field("", description="anel sob cada clone: verde = em casa, vermelho = praga/problema")
 
 
+class MapZone(_Model):
+    """map v2: polígono livre desenhado como território em peça (mesma entrada animada, nome dentro): fronteira
+    histórica, zona disputada (listrado), território de época. Use quando o país atual do Natural Earth mostraria a
+    fronteira ERRADA para a época."""
+    name: str = Field(min_length=1, description="identificador da zona (único na cena)")
+    label: str = Field("", description="nome escrito dentro da zona (vazio = sem nome; `name` é só identificador)")
+    coords: list[tuple[float, float]] = Field(min_length=3, description="polígono [[lon, lat], ...] (3+ pontos, "
+                                                                        "sem repetir o primeiro no fim)")
+    color: MapColor = Field("", description="cor da peça (vazio = `fill_color` da cena, senão amarelo)")
+    style: Literal["solido", "listrado"] = Field("solido", description="listrado = território disputado")
+    at: str = Field("", description="palavra em que a zona entra (vazio = no início da cena, em sequência)")
+    flag: str = Field("", description="bandeira licenciada da zona (projects/<slug>/assets/media/...); vazio = cor")
+    cross_at: str = Field("", description="palavra em que a zona é riscada com X vermelho e apaga (deixou de valer)")
+
+    @model_validator(mode="after")
+    def _valid_polygon(self) -> "MapZone":
+        for lon, lat in self.coords:
+            if not (-180 <= lon <= 180 and -85 <= lat <= 85):
+                raise ValueError(f"zona '{self.name}': ponto [{lon}, {lat}] fora de lon -180..180 / lat -85..85 "
+                                 "(a ordem é [lon, lat])")
+        pts = list(self.coords)
+        if len({(round(x, 6), round(y, 6)) for x, y in pts}) < 3:
+            raise ValueError(f"zona '{self.name}': precisa de 3+ pontos distintos")
+        area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1])) / 2
+        if abs(area) < 1e-4:
+            raise ValueError(f"zona '{self.name}': polígono sem área (pontos alinhados?)")
+        lons = [x for x, _ in pts]
+        if max(lons) - min(lons) > 180:
+            raise ValueError(f"zona '{self.name}': atravessa o antimeridiano; divida em duas zonas")
+        return self
+
+
 class GeoStep(_Model):
     """Uma cena do formato map (template map-v1): o que a câmera mostra e o que se desenha no mapa.
     Lugares são chaves de `Script.places` ou "@lat,lon" (ponto de passagem sem rótulo, p/ desviar de terra)."""
@@ -338,6 +370,16 @@ class GeoStep(_Model):
     token_image: str = Field("", description="map v2: recorte licenciado (PNG transparente) que anda na ponta da rota "
                                              "no lugar do emoji do `token`")
     token_halo: MapColor = Field("", description="map v2: anel colorido sob o que anda na rota")
+    zones: list[MapZone] = Field([], description="map v2: polígonos livres em peça (fronteira histórica, zona "
+                                                 "disputada listrada, território de época), com nome dentro")
+
+    @model_validator(mode="after")
+    def _unique_zones(self) -> "GeoStep":
+        names = [z.name for z in self.zones]
+        dup = sorted({n for n in names if names.count(n) > 1})
+        if dup:
+            raise ValueError(f"zones: nome repetido na cena ({', '.join(dup)})")
+        return self
 
 
 class Shot(_Model):
@@ -598,6 +640,10 @@ class Script(_Model):
                                                                "marcadores, pódio, mancha e clones (campos 'map v2' das cenas geo; ficha: "
                                                                "`studio repertorio --id mapa:v2`); v1 = mapa plano escuro antigo, só para reproduzir vídeos antigos")
     map_motion_blur: bool = Field(True, description="map v2: borrão de movimento automático nos voos rápidos da câmera")
+    flag_files: dict[str, str] = Field({}, description="map v2 (map e cenas geo): bandeira de ÉPOCA por território, "
+                                                       "usada pelo `fill_flag` antes de baixar a atual do Commons: "
+                                                       "{\"Brazil\": \"projects/<slug>/assets/media/bandeira-imperio.png\"} "
+                                                       "(chave = nome do país/estado em inglês ou português)")
     publicacao: Publish = Field(default_factory=Publish, description="textos de publicação e capa (studio pacote); nada é postado")
     guide: bool = Field(True, description="boneco palito apresentador em todo vídeo do zero (fala, aponta, reage, solta objetos da mão)")
     outro: str = Field("", description="chamada final embaixo da última frase no fechamento (ex.: siga para mais)")

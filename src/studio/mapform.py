@@ -454,7 +454,7 @@ def _zones(project: Project, g, item: dict, s0: float, cue, comp: Path, px, cred
     for n, z in enumerate(g.zones):
         ring = [[round(lon, 4), round(lat, 4)] for lon, lat in z.coords]
         _, cx, cy = _ring_area_centroid([tuple(q) for q in ring])
-        zd = {"name": z.name, "label": "" if z.label == "-" else (z.label or z.name).upper(), "rings": [ring],
+        zd = {"name": z.name, "label": "" if z.label in ("", "-") else z.label.upper(), "rings": [ring],
               "c": [round(cx, 4), round(cy, 4)], "color": z.color or g.fill_color or "amarelo", "style": z.style,
               "t": cue(z.at, s0 + 0.4 + 0.5 * n), "cross_t": cue(z.cross_at, -1) if z.cross_at else None, "flag": None}
         if z.flag:

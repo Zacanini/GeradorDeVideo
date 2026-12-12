@@ -96,8 +96,12 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
         from studio.mapform import speech_data
         from studio.stageform import resolve_beats
 
+        from studio.mapform import geo_guide_beats
+
         for item, i in zip(scenes, idx):
             item["beats"] = resolve_beats(script.scenes[i], by_id[script.scenes[i].id], words)
+            # cena geo (mapa embutido): guide_action/guide_at viram ação do boneco DESTE vídeo (ADR 046)
+            item["beats"] += geo_guide_beats(script.scenes[i], by_id[script.scenes[i].id], words)
         f0, f1 = seg["f0"], seg["f0"] + seg["frames"] + 30
         # boca: só a janela do segmento (+1 s), com zeros antes, para o índice continuar absoluto
         data.update({"mouth": [0] * f0 + sp.get("mouth", [])[f0:f1], "mouth_w": [0.5] * f0 + sp.get("mouth_w", [])[f0:f1],
@@ -248,6 +252,22 @@ def fit_check(comp: Path, log: Path) -> list[dict]:
 
 
 # ── storyboard ────────────────────────────────────────────────────────────────
+def _geo_alerts(project: Project, script: Script, rep: dict) -> dict:
+    """Alertas das cenas geo (map-v2 embutido) no storyboard do wide: mapa parado > 2,5 s, direção do mapa
+    (território em foco sem pintar), bandeiras faltando ou parecidas."""
+    from studio.mapform import map_opportunities
+
+    if not any(sc.visual.kind == "geo" for sc in script.scenes) or script.map_engine != "v2":
+        return {}
+    out: dict = {"mapa_parado": rep.get("mapa_parado", []), "mapa_direcao": map_opportunities(script)}
+    if rep.get("bandeiras_parecidas"):
+        out["bandeiras_parecidas"] = rep["bandeiras_parecidas"]
+    if rep.get("bandeiras_faltando"):
+        out["bandeiras_faltando"] = {"itens": rep["bandeiras_faltando"][:12], "corrigir":
+            f"$env:STUDIO_NETWORK_MODE='bridge'; .\\studio geo flags {project.slug}  (depois refaça o storyboard)"}
+    return out
+
+
 def storyboard_wide(project: Project, script: Script, timeline: list[dict], words: list[dict], brand: dict,
                     timing: str, chapter: int | None) -> dict:
     from studio.brief import SEEK_JS
@@ -267,6 +287,7 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
     from studio.retention import cue_moments, cue_shots, retention_data
 
     todos = cue_moments(retention_data(script, timeline, words))
+    geo_rep: dict = {}   # alertas dos mapas embutidos (mesmas regras do formato map)
     for seg in segs:
         comp = prepare_composition(TEMPLATE, project.scratch("storyboard", f"seg{seg['index']:02d}"))
         data = segment_data(project, script, seg, timeline, words, comp, brand, total, speech)
@@ -274,7 +295,7 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
         from studio.mapform import embed_geo
 
         embed_geo(project, script, _seg_idx(script, seg), timeline, words, comp, seg["f0"] / FPS, (W, H), 6,
-                  log, still=True)
+                  log, still=True, report=geo_rep)
         problems += fit_check(comp, log)
         index = comp / "index.html"
         index.write_text(index.read_text(encoding="utf-8").replace("</body>", SEEK_JS + "</body>"), encoding="utf-8")
@@ -303,6 +324,8 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
         rb = project.path("previews", "storyboard_retencao.png")
         grid(rshots, rb, log, tile=(480, 270), per_row=4)
         extra["storyboard_retencao"] = {"folha": project.rel(rb), "efeitos": efeitos}
+    extra.update(_geo_alerts(project, script, geo_rep))
+    problems += geo_rep.get("layout", [])
     return {"project": project.slug, "format": "wide", "timing": timing, "storyboards": boards, **extra,
             "layout_problems": problems, "pacing": pacing(script, timeline, words=words), "duration_s": round(total / 1000, 1),
             "chapters": [{"n": (s["chapter"] or {}).get("n", 0), "start_s": round(s["start_ms"] / 1000, 1),
@@ -404,6 +427,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
         speech = _speech(project, script, timeline, words, segs)
         guide_evs: list = []
         geo_evs: list = []
+        geo_rep: dict = {}   # mapas embutidos: tempo de render por clipe novo, mapa parado, bandeiras
 
         cache_dir = project.scratch("segments_preview" if preview else "segments")
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -415,7 +439,7 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
             from studio.mapform import embed_geo
 
             clips, gev = embed_geo(project, script, _seg_idx(script, seg), timeline, words, comp, seg["f0"] / FPS,
-                                   (W, H), workers, log)
+                                   (W, H), workers, log, report=geo_rep)
             geo_evs += gev
             if script.guide and script.guide_sfx:   # sons do boneco deste segmento (tempo absoluto)
                 try:
@@ -504,6 +528,9 @@ def produce_wide(project: Project, script: Script, nar: dict, quality: str, work
               "total_seconds": round(time.monotonic() - t0, 1), "contact_sheet": project.rel(contact),
               "credits": project.rel(credits), "chapters": project.rel(chapters),
               "size_mb": round(out.stat().st_size / 1024**2, 2)}
+        if geo_rep:   # cenas geo: clipes renderizados nesta rodada (s de render por s de mapa) e alertas do mapa
+            qc["geo"] = {k: geo_rep[k] for k in ("render", "mapa_parado", "bandeiras_faltando", "bandeiras_parecidas")
+                         if geo_rep.get(k)}
         write_json(qc_path, qc)
         ctx["outputs"] = [project.rel(out), project.rel(credits), project.rel(contact), project.rel(chapters)]
         ctx["notes"] = (f"dur={got_ms / 1000:.1f}s segs={len(segs)} (render {rendered}, cache {reused}) "

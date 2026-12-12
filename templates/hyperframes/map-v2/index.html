@@ -458,8 +458,7 @@
         const b = bboxOf(pts), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
         const verticalPadding = V.module ? (WIDE ? 2.1 : 1.9) : 1.6;
         const need = Math.max((b[2] - b[0]) * 1.5, (b[3] - b[1]) * verticalPadding * SW / SH, km(240));
-        // 16:9: o assunto sobe um pouco (a faixa de baixo é da legenda do vídeo hospedeiro)
-        const y = V.module ? (WIDE ? cy + need * SH / SW * 0.05 : cy) : cy + need * 0.06;
+        const y = V.module ? cy : cy + need * 0.06;   // 16:9: faixa útil (ano/título em cima, legenda embaixo) é centrada
         return { x: cx, y, s: span || need };
       }
       S.forEach((s, i) => {
@@ -474,6 +473,12 @@
         else if (s.r && !s.follow) s.cam = fit(s.route, s.span);
         else if (!s.r && s.pins.length) s.cam = fit(s.pins.map((p) => p.xy), s.span || (s.pins.length === 1 ? FOLLOW_SPAN : null));
         else if (!s.r && s.link.length) s.cam = fit(s.link, s.span);
+        // 16:9: marcadores (disco ~170 px acima do lugar) cabem inteiros, abaixo do ano/título do topo
+        if (WIDE && s.cam && !s.span && (s.markers || []).length) {
+          const base = s.look.length ? s.look : s.r ? s.route : s.pins.length ? s.pins.map((p) => p.xy) : s.link;
+          const up = 230 * s.cam.s / SW;
+          s.cam = fit(base.concat(s.markers.map((m) => [m.xy[0], m.xy[1] - up])), null);
+        }
       });
       // pódio no topo: o enquadramento desce (o assunto fica abaixo dele, sem colidir)
       { let on = false;
