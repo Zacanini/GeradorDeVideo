@@ -676,12 +676,14 @@ def host_zones(script: Script, size: tuple[int, int]) -> list[dict]:
 
 
 def _prev_view(script: Script, i: int, data: dict) -> dict | None:
-    """Cena anterior também geo: o clipe começa no enquadramento final dela (plano contínuo), não no globo."""
+    """O clipe começa no enquadramento final do ÚLTIMO mapa mostrado (plano contínuo, mesmo com fotos/cartões no
+    meio); só a 1ª cena geo do vídeo abre no globo."""
     from studio import geo
 
-    if i == 0 or script.scenes[i - 1].visual.kind != "geo":
+    prev = [j for j in range(i) if script.scenes[j].visual.kind == "geo"]
+    if not prev:
         return None
-    g = script.scenes[i - 1].visual.geo
+    g = script.scenes[prev[-1]].visual.geo
     m = data["map"]
     frame = geo.Frame(tuple(m["bbox"]), m["scale"])
 
