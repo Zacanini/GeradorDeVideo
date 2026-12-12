@@ -204,6 +204,18 @@
           "title": "Callouts",
           "type": "array"
         },
+        "retention": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClipRetention"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "cartão de conflito, carimbos e efeitos de retenção (finta, regancho, pergunta, plantio)"
+        },
         "cover_band": {
           "anyOf": [
             {
@@ -236,6 +248,112 @@
         "rationale"
       ],
       "title": "Clip",
+      "type": "object"
+    },
+    "ClipBeat": {
+      "additionalProperties": false,
+      "description": "Efeito de retenção num momento do corte (mesmo componente do vídeo do zero, shared/retention.js).\nfinta: carimbo torto \"ERRADO\"; regancho: soco de câmera + cartão curto; pergunta_publico: escurece + \"?\";\nplantio/pagamento: cartãozinho que planta e depois paga. `at_ms` em ms do ORIGINAL.",
+      "properties": {
+        "role": {
+          "enum": [
+            "finta",
+            "regancho",
+            "pergunta_publico",
+            "plantio",
+            "pagamento"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "at_ms": {
+          "minimum": 0,
+          "title": "At Ms",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "default": 1600,
+          "maximum": 6000,
+          "minimum": 600,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "text": {
+          "default": "",
+          "maxLength": 60,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "at_ms"
+      ],
+      "title": "ClipBeat",
+      "type": "object"
+    },
+    "ClipRetention": {
+      "additionalProperties": false,
+      "description": "Papéis de retenção num corte de vídeo longo (camada 3 aplicada ao long-to-shorts).",
+      "properties": {
+        "hook": {
+          "default": [],
+          "description": "cartão de conflito no quadro 0: linhas curtas em versais, a última na cor de destaque (ex.: ['3 PAÍSES', 'CONTRA 1'])",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Hook",
+          "type": "array"
+        },
+        "hook_ms": {
+          "default": 1800,
+          "description": "quanto tempo o cartão de conflito fica na tela",
+          "maximum": 4000,
+          "minimum": 800,
+          "title": "Hook Ms",
+          "type": "integer"
+        },
+        "stamps": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ClipStamp"
+          },
+          "title": "Stamps",
+          "type": "array"
+        },
+        "beats": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ClipBeat"
+          },
+          "title": "Beats",
+          "type": "array"
+        }
+      },
+      "title": "ClipRetention",
+      "type": "object"
+    },
+    "ClipStamp": {
+      "additionalProperties": false,
+      "description": "Carimbo de data/lugar no canto do corte (fica até o próximo). `at_ms` em ms do ORIGINAL.",
+      "properties": {
+        "at_ms": {
+          "minimum": 0,
+          "title": "At Ms",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at_ms",
+        "text"
+      ],
+      "title": "ClipStamp",
       "type": "object"
     },
     "Cut": {

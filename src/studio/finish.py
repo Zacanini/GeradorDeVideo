@@ -481,6 +481,28 @@ def keyword_top(face: tuple[int, int] | None, caption_top: int) -> int:
     return KW_TOPS[0]  # rosto ocupa a tela toda: fica no alto, cobrindo o mínimo (testa)
 
 
+def clip_retention_data(ret, to_final, duration_ms: int, accent: str | None = None) -> dict | None:
+    """`Clip.retention` (ms do original) → dados de shared/retention.js (ms da linha final do corte)."""
+    if ret is None:
+        return None
+    stamps = []
+    for s in sorted(ret.stamps, key=lambda s: s.at_ms):
+        t = to_final(s.at_ms)
+        if 0 <= t < duration_ms - 500:
+            stamps.append({"t": t, "text": s.text})
+    cues = []
+    for b in sorted(ret.beats, key=lambda b: b.at_ms):
+        t = to_final(b.at_ms)
+        end = min(t + b.duration_ms, duration_ms - 100)
+        if t < 0 or end - t < 500:
+            continue
+        cues.append({"role": b.role, "scene": "", "t": t, "end": end, "text": b.text})
+    hook = {"lines": list(ret.hook), "t1": min(ret.hook_ms, duration_ms - 500)} if ret.hook else None
+    if not (hook or stamps or cues):
+        return None
+    return {"accent": accent, "total": duration_ms, "hook": hook, "stamps": stamps, "checklist": None, "cues": cues}
+
+
 def callouts_data(items: list, to_final, duration_ms: int, framing: dict | None = None,
                   caption_top: int = 1310) -> list[dict]:
     out = []

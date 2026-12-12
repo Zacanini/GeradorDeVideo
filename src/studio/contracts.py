@@ -139,6 +139,31 @@ class Callout(_Model):
     suffix: str = ""
 
 
+class ClipStamp(_Model):
+    """Carimbo de data/lugar no canto do corte (fica até o próximo). `at_ms` em ms do ORIGINAL."""
+    at_ms: int = Field(ge=0)
+    text: str = Field(min_length=1, max_length=40)
+
+
+class ClipBeat(_Model):
+    """Efeito de retenção num momento do corte (mesmo componente do vídeo do zero, shared/retention.js).
+    finta: carimbo torto "ERRADO"; regancho: soco de câmera + cartão curto; pergunta_publico: escurece + "?";
+    plantio/pagamento: cartãozinho que planta e depois paga. `at_ms` em ms do ORIGINAL."""
+    role: Literal["finta", "regancho", "pergunta_publico", "plantio", "pagamento"]
+    at_ms: int = Field(ge=0)
+    duration_ms: int = Field(1600, ge=600, le=6000)
+    text: str = Field("", max_length=60)
+
+
+class ClipRetention(_Model):
+    """Papéis de retenção num corte de vídeo longo (camada 3 aplicada ao long-to-shorts)."""
+    hook: list[str] = Field([], max_length=3, description="cartão de conflito no quadro 0: linhas curtas em versais, "
+                                                          "a última na cor de destaque (ex.: ['3 PAÍSES', 'CONTRA 1'])")
+    hook_ms: int = Field(1800, ge=800, le=4000, description="quanto tempo o cartão de conflito fica na tela")
+    stamps: list[ClipStamp] = []
+    beats: list[ClipBeat] = []
+
+
 class Clip(_Model):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,40}$")
     source_in_ms: int = Field(ge=0)
@@ -153,6 +178,8 @@ class Clip(_Model):
     remove: list[Cut] = Field([], description="trechos cortados de dentro do clip (pausas, vícios, repetições)")
     broll: list[BRoll] = []
     callouts: list[Callout] = []
+    retention: ClipRetention | None = Field(
+        None, description="cartão de conflito, carimbos e efeitos de retenção (finta, regancho, pergunta, plantio)")
     cover_band: tuple[int, int] | None = Field(
         None, description="faixa [y0, y1] em px da saída (1080x1920) com legenda já gravada no original: "
                           "fica desfocada e a nossa legenda entra por cima. Sem isso, o draft tenta detectar sozinho")

@@ -22,7 +22,8 @@ from studio.contracts import Clip, EditPlan, MediaInfo
 from studio.finish import (broll_html, build_broll, color_filter, compare_video, face_text_overlap, licensed_file,
                            measure_color, music_graph, integrated_lufs, probe_layout, safe_zone_report,
                            source_clipping, voice_chain, word_energy, zoom_keyframes, text_stats, place_overlays,
-                           TEXT_BUSY, burned_caption_band, cover_caption_top, blank_band, callouts_data)
+                           TEXT_BUSY, burned_caption_band, cover_caption_top, blank_band, callouts_data,
+                           clip_retention_data)
 from studio.framing import analyze, build_filter
 from studio.hashing import sha256_file, sha256_json
 from studio.ingest import _parse_ebur128, source_hash
@@ -401,6 +402,11 @@ def draft(slug: str, clip_id: str | None = None, quality: str = "standard", work
                 extra["caption_top"] = place["caption_top"]
             extra["callouts"] = callouts_data(clip.callouts, lambda t: map_time_forward(t, keep), duration_ms,
                                               framing_data, extra.get("caption_top", default_top))
+            if clip.retention is not None:
+                ret = clip_retention_data(clip.retention, lambda t: map_time_forward(t, keep), duration_ms,
+                                          load_brand(plan.brand).get("accent"))
+                if ret:
+                    extra["retention"] = ret
             if place["shrink_video"]:
                 extra["video_box"] = place["video_box"]
                 extra["title_until"] = 0

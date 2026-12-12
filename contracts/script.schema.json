@@ -1,5 +1,58 @@
 {
   "$defs": {
+    "Checklist": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "default": "",
+          "description": "título curto da lista (opcional)",
+          "maxLength": 40,
+          "title": "Title",
+          "type": "string"
+        },
+        "items": {
+          "description": "itens na ordem em que são marcados; a lista se acumula na tela",
+          "items": {
+            "$ref": "#/$defs/ChecklistItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Checklist",
+      "type": "object"
+    },
+    "ChecklistItem": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "item curto da lista (ex.: 'Tomar Humaitá')",
+          "maxLength": 40,
+          "title": "Text",
+          "type": "string"
+        },
+        "scene": {
+          "description": "id da cena em que o item é marcado com ✓",
+          "title": "Scene",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra da narração em que o item ganha o ✓ (vazio = início da cena)",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "scene"
+      ],
+      "title": "ChecklistItem",
+      "type": "object"
+    },
     "Cover": {
       "additionalProperties": false,
       "properties": {
@@ -554,6 +607,15 @@
           ],
           "title": "Token Halo",
           "type": "string"
+        },
+        "zones": {
+          "default": [],
+          "description": "map v2: polígonos livres em peça (fronteira histórica, zona disputada listrada, território de época), com nome dentro",
+          "items": {
+            "$ref": "#/$defs/MapZone"
+          },
+          "title": "Zones",
+          "type": "array"
         }
       },
       "title": "GeoStep",
@@ -1010,6 +1072,114 @@
       "title": "MapSwarm",
       "type": "object"
     },
+    "MapZone": {
+      "additionalProperties": false,
+      "description": "map v2: polígono livre desenhado como território em peça (mesma entrada animada, nome dentro): fronteira\nhistórica, zona disputada (listrado), território de época. Use quando o país atual do Natural Earth mostraria a\nfronteira ERRADA para a época.",
+      "properties": {
+        "name": {
+          "description": "identificador da zona (único na cena)",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "nome escrito dentro da zona (vazio = sem nome; `name` é só identificador)",
+          "title": "Label",
+          "type": "string"
+        },
+        "coords": {
+          "description": "polígono [[lon, lat], ...] (3+ pontos, sem repetir o primeiro no fim)",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 3,
+          "title": "Coords",
+          "type": "array"
+        },
+        "color": {
+          "default": "",
+          "description": "cor da peça (vazio = `fill_color` da cena, senão amarelo)",
+          "enum": [
+            "",
+            "amarelo",
+            "verde",
+            "vermelho",
+            "azul",
+            "laranja",
+            "roxo",
+            "branco"
+          ],
+          "title": "Color",
+          "type": "string"
+        },
+        "style": {
+          "default": "solido",
+          "description": "listrado = território disputado",
+          "enum": [
+            "solido",
+            "listrado"
+          ],
+          "title": "Style",
+          "type": "string"
+        },
+        "at": {
+          "default": "",
+          "description": "palavra em que a zona entra (vazio = no início da cena, em sequência)",
+          "title": "At",
+          "type": "string"
+        },
+        "flag": {
+          "default": "",
+          "description": "bandeira licenciada da zona (projects/<slug>/assets/media/...); vazio = cor",
+          "title": "Flag",
+          "type": "string"
+        },
+        "cross_at": {
+          "default": "",
+          "description": "palavra em que a zona é riscada com X vermelho e apaga (deixou de valer)",
+          "title": "Cross At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "coords"
+      ],
+      "title": "MapZone",
+      "type": "object"
+    },
+    "MusicCue": {
+      "additionalProperties": false,
+      "properties": {
+        "scene": {
+          "description": "id da cena em que esta trilha começa",
+          "title": "Scene",
+          "type": "string"
+        },
+        "file": {
+          "description": "trilha licenciada (library/music/x.mp3, com .license.json)",
+          "title": "File",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scene",
+        "file"
+      ],
+      "title": "MusicCue",
+      "type": "object"
+    },
     "Place": {
       "additionalProperties": false,
       "description": "Lugar do roteiro no formato map: coordenadas reais; o rótulo aparece em caixa alta com LAT/LON.",
@@ -1142,6 +1312,63 @@
       "title": "Publish",
       "type": "object"
     },
+    "Retention": {
+      "additionalProperties": false,
+      "description": "Contrato de retenção (2026-12-11): embalagem + loop em cascata das referências. Ver\nagent-skills/engajamento-shorts/references/ganchos-referencias-2026-12.md.",
+      "properties": {
+        "hook_card": {
+          "default": [],
+          "description": "cartão de conflito no quadro 0: 1–2 linhas curtas (até ~5 palavras no total), ex.: ['3 PAÍSES', 'CONTRA 1']",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Hook Card",
+          "type": "array"
+        },
+        "big_question": {
+          "default": "",
+          "description": "a grande pergunta que o vídeo inteiro responde",
+          "title": "Big Question",
+          "type": "string"
+        },
+        "checklist": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Checklist"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "lista com ✓ que se acumula na tela (progresso da história)"
+        }
+      },
+      "title": "Retention",
+      "type": "object"
+    },
+    "RetentionCue": {
+      "additionalProperties": false,
+      "description": "Detalhe visual do papel de retenção da cena (o motor desenha; ver engajamento-shorts).",
+      "properties": {
+        "at": {
+          "default": "",
+          "description": "palavra da narração em que o efeito entra (vazio = início da cena)",
+          "title": "At",
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "description": "finta: carimbo (padrão 'ERRADO'); pergunta_publico: texto da pergunta curta; regancho: cartão curto; plantio/pagamento: o objeto",
+          "maxLength": 40,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "title": "RetentionCue",
+      "type": "object"
+    },
     "Say": {
       "additionalProperties": false,
       "description": "Texto grande de ênfase no centro da tela, no instante em que a palavra `at` é falada (zoom de impacto + som).",
@@ -1189,6 +1416,46 @@
         "id": {
           "pattern": "^[a-z0-9][a-z0-9-]{0,40}$",
           "title": "Id",
+          "type": "string"
+        },
+        "roles": {
+          "default": [],
+          "description": "papéis de retenção desta cena (gancho, finta, regancho...); o motor desenha o efeito e o `revisar` confere posição e presença",
+          "items": {
+            "enum": [
+              "gancho",
+              "em_jogo",
+              "pergunta",
+              "finta",
+              "regancho",
+              "pergunta_publico",
+              "plantio",
+              "pagamento",
+              "eco_final",
+              "cta"
+            ],
+            "type": "string"
+          },
+          "title": "Roles",
+          "type": "array"
+        },
+        "cue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetentionCue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "detalhe do efeito do papel (palavra e texto curto)"
+        },
+        "stamp": {
+          "default": "",
+          "description": "carimbo de data/lugar no canto (ex.: '24/05/1866 · Tuiuti'); fica até a próxima cena com stamp",
+          "maxLength": 32,
+          "title": "Stamp",
           "type": "string"
         },
         "narration": {
@@ -1983,8 +2250,8 @@
       "type": "array"
     },
     "map_engine": {
-      "default": "v1",
-      "description": "map: v1 = mapa plano escuro (atual); v2 = Terra inteira colorida: abre no globo, mergulha na região, viagens longas pelo globo, territórios em peça com nome, bandeiras, setas, marcadores, pódio, mancha e clones (campos 'map v2' das cenas geo; ficha: `studio repertorio --id mapa:v2`)",
+      "default": "v2",
+      "description": "map: v2 (PADRÃO desde 2026-12-08) = Terra inteira colorida: abre no globo, mergulha na região, viagens longas pelo globo, territórios em peça com nome, bandeiras, setas, marcadores, pódio, mancha e clones (campos 'map v2' das cenas geo; ficha: `studio repertorio --id mapa:v2`); v1 = mapa plano escuro antigo, só para reproduzir vídeos antigos",
       "enum": [
         "v1",
         "v2"
@@ -1997,6 +2264,15 @@
       "description": "map v2: borrão de movimento automático nos voos rápidos da câmera",
       "title": "Map Motion Blur",
       "type": "boolean"
+    },
+    "flag_files": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "map v2 (map e cenas geo): bandeira de ÉPOCA por território, usada pelo `fill_flag` antes de baixar a atual do Commons: {\"Brazil\": \"projects/<slug>/assets/media/bandeira-imperio.png\"} (chave = nome do país/estado em inglês ou português)",
+      "title": "Flag Files",
+      "type": "object"
     },
     "publicacao": {
       "$ref": "#/$defs/Publish",
@@ -2073,6 +2349,16 @@
       "title": "Sfx Db",
       "type": "number"
     },
+    "sfx_theme": {
+      "default": "padrao",
+      "description": "paleta dos efeitos: padrao (shorts, inclui pop/boing/bolha/brilho) ou documentario (história/guerra: troca os sons cartunescos por baque, vento e tique discretos)",
+      "enum": [
+        "padrao",
+        "documentario"
+      ],
+      "title": "Sfx Theme",
+      "type": "string"
+    },
     "look": {
       "default": "classic",
       "description": "identidade visual: classic (sans, marca-texto, fundo azul) ou cinema (documentário histórico: serifa elegante, cor quente/sépia, película, capítulos em itálico + versais)",
@@ -2116,6 +2402,15 @@
       "title": "Music Db",
       "type": "number"
     },
+    "music_cues": {
+      "default": [],
+      "description": "wide: trilha por trecho — cada item troca a música a partir da cena `scene` (fusão de ~2 s); a 1ª cena sem item usa `music`",
+      "items": {
+        "$ref": "#/$defs/MusicCue"
+      },
+      "title": "Music Cues",
+      "type": "array"
+    },
     "loudness_target_lufs": {
       "default": -14.0,
       "title": "Loudness Target Lufs",
@@ -2125,6 +2420,10 @@
       "default": -1.5,
       "title": "True Peak Dbtp",
       "type": "number"
+    },
+    "retention": {
+      "$ref": "#/$defs/Retention",
+      "description": "contrato de retenção: cartão de conflito, grande pergunta e lista com ✓"
     },
     "scenes": {
       "items": {
