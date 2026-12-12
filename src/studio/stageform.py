@@ -39,7 +39,9 @@ def resolve_beats(sc, t: dict, words: list[dict]) -> list[dict]:
         out.append({"t": round(max(0.0, t0), 3), "act": b.act, "hold": b.hold, "prop": b.prop, "show": b.show,
                     "to": TO[b.to], "place": PLACE.get(b.place), "point_to": b.point_to, "spot": b.spot,
                     "sound": b.sound})
-    return out
+    from studio.retention import reaction_beats
+
+    return out + reaction_beats(sc, t, words)   # finta sem ação própria: o boneco se assusta no carimbo
 
 
 def stage_data(project: Project, script: Script, timeline: list[dict], words: list[dict]) -> dict:

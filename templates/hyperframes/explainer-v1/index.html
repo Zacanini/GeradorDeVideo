@@ -19,6 +19,7 @@
     <script src="video-data.js"></script>
     <script src="shared/guide.js"></script>
     <script src="shared/selo.js"></script>
+    <script src="shared/retention.js"></script>
     <link rel="stylesheet" href="shared/vendor/katex/katex.min.css" />
     <script src="shared/vendor/katex/katex.min.js"></script>
     <link rel="stylesheet" href="shared/sets/sets.css" />
@@ -34,6 +35,7 @@
     <script src="shared/sets/sets-motion.js"></script>
     <script src="shared/sets/sets-elevador.js"></script>
     <link rel="stylesheet" href="shared/look-cinema.css" />
+    <link rel="stylesheet" href="shared/retention.css" />
     <style>
       :root {
         --ink: #ffffff;
@@ -590,6 +592,10 @@
       const selo = Selo(rootEl, V.selo, { top: wideFmt ? 60 : 230 });
       const seloClock = { t: 0 };
       tl.fromTo(seloClock, { t: 0 }, { t: V.duration, duration: V.duration, ease: "none", onUpdate: () => selo.render(seloClock.t) }, 0);
+      // papéis de retenção (shared/retention.js): cartão de conflito, carimbo, lista com ✓, finta, pergunta, regancho
+      const RET = Retention(rootEl, V.retention, wideFmt
+        ? { W: 1920, H: 1080, punch: stage, hookY: 250, midY: 420, stamp: { right: 40, y: 40 }, list: { right: 40, y: 110, w: 380 }, plant: { right: 40, y: 40 } }
+        : { W: 1080, H: 1920, punch: stage, hookY: 520, midY: 720, stamp: { x: 40, y: 240 }, list: { x: 40, y: 310, w: 440 }, plant: { right: 170, y: 240 } });
       const CTA_MIN_TOP = V.selo && !wideFmt ? 450 : 200;   // abaixo da faixa de interface do topo (e do selo)
       const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou;
                                  sayL.style.opacity = 1 - ou; setsEl.style.opacity = 1 - 0.6 * ou;
@@ -698,6 +704,7 @@
                                      isolateMessage(clock.t);
                                      drawSets(clock.t);
                                      drawFinale(clock.t);
+                                     RET.render(clock.t, finStart == null ? 0 : (clock.t - finStart + 0.3) / 0.5);
                                      if (drawGuide) { drawGuide(clock.t); placeCaption(clock.t); }
                                      drawSets.afterGuide(clock.t);
                                    } }, 0);
@@ -751,6 +758,7 @@
         document.querySelectorAll("#finale .fw, #finale .fin-outro").forEach((el) => add("fechamento", el));
         document.querySelectorAll("#finale .ctabox .card2").forEach((el) => add("chamada encenada", el, false));
         if (selo.el && parseFloat(selo.el.style.opacity) > 0.5) add("selo", selo.el);
+        RET.boxes((n, el) => add(n, el, false));
         // Cenário que desenha o próprio Palito (ex.: elevador-cabine) estaciona o apresentador abaixo do quadro: não é erro.
         const gEl = V.guide ? document.querySelector("#guide > g") : null;
         if (gEl && gEl.getBoundingClientRect().top < 1920) add("boneco", gEl, false);
@@ -759,6 +767,7 @@
       };
       window.__layoutAllowOverlap = (a, b) => {
         const pair = [a, b];
+        if (pair.some(Retention.overlay) && !pair.includes("legenda") && !pair.includes("boneco")) return true;   // sobreposição de propósito, com base própria
         return pair.includes("boneco") && pair.includes("objeto do boneco");
       };
 

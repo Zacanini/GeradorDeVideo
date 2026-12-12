@@ -111,7 +111,9 @@ def speech_events(sc, t: dict, words: list[dict], guide: bool) -> list[tuple[int
             ev.append((ms, "swish" if say.style == "name" else "hit"))
             if say.style == "date":
                 ev.append((ms, "boom"))
-    return ev
+    from studio.retention import scene_sfx
+
+    return ev + scene_sfx(sc, t, words)   # papéis de retenção da cena (finta, regancho, pergunta, plantio...)
 
 
 def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, str]]:
@@ -163,6 +165,9 @@ def events(script, timeline: list[dict], words: list[dict]) -> list[tuple[int, s
                "map": [p.label for p in v.points]}.get(v.kind)
         if seq and words:
             ev += [(round(c * 1000), "tick") for c in item_cues(words, t0, t0 + dur, seq) if c is not None]
+    from studio.retention import retention_data, sfx_events as retention_sfx
+
+    ev += retention_sfx(retention_data(script, timeline, words), cues=False)   # cartão e lista (as cenas: speech_events)
     return sorted(ev)
 
 

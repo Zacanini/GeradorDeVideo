@@ -24,6 +24,8 @@
     <script src="vendor/gsap.min.js"></script>
     <script src="video-data.js"></script>
     <script src="shared/guide.js"></script>
+    <script src="shared/retention.js"></script>
+    <link rel="stylesheet" href="shared/retention.css" />
     <link rel="stylesheet" href="shared/vendor/katex/katex.min.css" />
     <script src="shared/vendor/katex/katex.min.js"></script>
     <link rel="stylesheet" href="shared/sets/sets.css" />
@@ -695,6 +697,11 @@
       const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - (dimOnly ? 0.6 : 1) * ou; capEl.style.opacity = 1 - ou;
                                   backsEl.style.opacity = 1 - 0.5 * ou; setsEl.style.opacity = 1 - 0.6 * ou; };
       let drawGuide = null;
+      // papéis de retenção (shared/retention.js), em tempo ABSOLUTO (OFF + t): carimbo no canto superior direito,
+      // lista num painel lateral discreto, cartão de conflito e efeitos de cena no centro do palco
+      const RET = Retention(document.getElementById("root"), V.retention, { W: 1920, H: 1080, punch: stage, hookY: 300, midY: 450,
+        stamp: { right: 40, y: 36 }, list: { right: 40, y: 104, w: 360 }, plant: { right: 40, y: 820 } });
+      const finS = V.finale && V.finale.length ? V.finale[0].s : null;
 
       // ── apresentador ───────────────────────────────────────────────────────────────────────────────────
       if (V.guide) {
@@ -715,7 +722,9 @@
                                             front: document.getElementById("setfronts"), guideEl: document.getElementById("guide"), hand: () => window.__guideHands && window.__guideHands() });
       const clock = { t: 0 };
       tl.fromTo(clock, { t: 0 }, { t: D, duration: D, ease: "none",
-                                   onUpdate: () => { drawSets(clock.t); drawFinale(clock.t); if (drawGuide) drawGuide(clock.t); drawSets.afterGuide(clock.t); } }, 0);
+                                   onUpdate: () => { drawSets(clock.t); drawFinale(clock.t);
+                                                    RET.render(OFF + clock.t, finS == null ? 0 : (clock.t - finS + 0.3) / 0.5);
+                                                    if (drawGuide) drawGuide(clock.t); drawSets.afterGuide(clock.t); } }, 0);
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;

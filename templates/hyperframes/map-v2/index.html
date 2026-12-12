@@ -26,6 +26,8 @@
     <script src="earth.js"></script>
     <script src="shared/guide.js"></script>
     <script src="shared/selo.js"></script>
+    <script src="shared/retention.js"></script>
+    <link rel="stylesheet" href="shared/retention.css" />
     <style>
       :root { --accent: #ffcf2e; --red: #e8312f; --ink: #ffffff; --sea: #05070f;
               --cond: "Noto Sans Condensed ExtraBold", "Noto Sans Condensed", "Noto Sans", sans-serif;
@@ -126,6 +128,20 @@
                      background: radial-gradient(circle, rgba(220,228,240,0.55), rgba(220,228,240,0) 62%); }
       .module #prog, .module #cap, .module #finale, .module #outro { display: none; }
       .module .pin .coord { display: none; }
+      /* módulo 16:9 (cena geo dentro do documentary-v1): topo baixo, nada na faixa da legenda (885–1030) nem no
+         canto do boneco do vídeo; texto com contorno para ficar legível sobre qualquer relevo */
+      .wide .heading { left: 200px; right: 200px; top: 60px; font-size: 92px; }
+      .wide .heading .w:not(.hl) { -webkit-text-stroke: 8px rgba(0,0,0,0.85); paint-order: stroke fill; }
+      .wide .note { left: 300px; right: 300px; top: 1036px; font-size: 17px; }
+      .wide .counter { left: 320px; right: 320px; top: 40px; }
+      .wide .counter .big { font-size: 124px; -webkit-text-stroke: 8px rgba(0,0,0,0.85); paint-order: stroke fill; }
+      .wide .counter .sub { -webkit-text-stroke: 4px rgba(0,0,0,0.8); paint-order: stroke fill; }
+      .wide #date { left: 60px; top: 104px; }
+      .wide #year { top: 24px; height: 160px; }
+      .wide #year .yw { height: 112px; }
+      .wide #year .y0, .wide #year .y1 { font-size: 100px; line-height: 112px; -webkit-text-stroke: 6px rgba(0,0,0,0.7); paint-order: stroke fill; }
+      .wide #podium { left: 520px; right: 520px; top: 24px; height: 300px; }
+      .wide .pin .name { -webkit-text-stroke: 6px rgba(0,0,0,0.8); paint-order: stroke fill; }
       #guide { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; opacity: 0; }
       #gshow { position: absolute; inset: 0; pointer-events: none; }
       .gprop { font-family: "Noto Color Emoji", var(--condb); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); color: #fff; }
@@ -293,18 +309,32 @@
       // boneco, fechamento nem barra (quem embute cuida disso)
       const SW = (V.canvas || [1080, 1920])[0], SH = (V.canvas || [1080, 1920])[1], NS = "http://www.w3.org/2000/svg";
       if (V.module) document.documentElement.classList.add("module");
+      // 16:9 (cena geo dentro do documentary-v1): mesma lógica, zonas de tela da proporção larga; HOSTZ = o que o
+      // vídeo hospedeiro desenha por cima (legenda, boneco), de onde fotos, cartões e nomes desviam
+      const WIDE = SW > SH;
+      if (WIDE) document.documentElement.classList.add("wide");
+      const LY = WIDE
+        ? { phX: [290, SW - 70], phY: [130, 875], tagY: 790, tagX: [290, SW - 70], cardTop: [110, 240], cardBottom: 880,
+            doc: [(SW - 760) / 2, 180], nameY: [120, SH - 200], capBand: [880, 1035], spreadY: [120, SH - 260],
+            regionMax: SH - 240, podShift: 150 }
+        : { phX: [90, 930], phY: [640, 1130], tagY: 1180, tagX: [90, 930], cardTop: [200, 560], cardBottom: 1370,
+            doc: [110, 650], nameY: [260, SH - 300], capBand: [1375, 1580], spreadY: [280, SH - 400],
+            regionMax: SH - 560, podShift: 230 };
+      const HOSTZ = (V.host_zones || []).map((z) => z.b);
+      const hostRects = () => HOSTZ.map((b) => ({ left: b[0], top: b[1], right: b[2], bottom: b[3] }));
       const $ = (id) => document.getElementById(id);
       const html = $("html"), top_ = $("top");
       // ── Terra: texturas, conversão px do recorte <-> lon/lat, câmera do globo ──────────────────────────────────
       const TEX = M.levels.map((L) => { const im = document.createElement("img"); im.id = L.id; im.src = L.src; $("texs").appendChild(im); return im; });
       const EARTH = makeEarth(M.levels, { scale: 0.5, width: SW, height: SH });
+      $("earth").width = EARTH.W; $("earth").height = EARTH.H; $("vecs").width = SW; $("vecs").height = SH;   // qualquer tela
       // o render só captura o 1º quadro depois das texturas decodificadas e copiadas (senão sai quadro preto)
       window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
       window.__hf.buildReady["earth"] = Promise.all(TEX.map((im) => im.decode().catch(() => null))).then(() => EARTH.preload());
       const LL = (p) => [M.bbox[0] + p[0] / (M.k * M.scale), M.bbox[3] - p[1] / M.scale];
       const PX = (lon, lat) => [(lon - M.bbox[0]) * M.k * M.scale, (M.bbox[3] - lat) * M.scale];
       const spanOfR = (R) => M.scale * SW * 180 / Math.PI / R;       // span (px do recorte na largura) <-> raio do globo
-      const GLOBE_R = SW * 0.47;                                       // globo inteiro na tela
+      const GLOBE_R = Math.min(SW, SH) * 0.47;                         // globo inteiro na tela (vertical ou 16:9)
       function gcam(c, a) { const ll = LL([c.x, c.y]); return { lon: ll[0], lat: ll[1], R: M.scale * SW * 180 / Math.PI / c.s, roll: -a * 180 / Math.PI }; }
       const RINGS = {};                                                // contornos (caminhos SVG em px) -> anéis lon/lat
       for (const key in V.outlines) RINGS[key] = V.outlines[key].map((d) => d.replace(/[MZ]/g, " ").trim().split("L")
@@ -315,8 +345,10 @@
         RINGS[key] = V.shapes[key].flatMap((sh) => sh.rings);
         LABELS[key] = V.shapes[key].map((sh) => ({ t: sh.label, n: sh.name, c: sh.c, rings: sh.rings }));
       }
-      const INTRO = 2.0, OUTRO = Math.min(2.2, Math.max(0, D * 0.06));
+      // módulo: sem volta ao globo no fim (o vídeo hospedeiro funde para a cena seguinte)
+      const INTRO = 2.0, OUTRO = V.module ? 0 : Math.min(2.2, Math.max(0, D * 0.06));
       function outroCam(t, c) {
+        if (OUTRO <= 0) return c;
         const u = ease(win(t, D - OUTRO, D));
         return u <= 0 ? c : { x: c.x, y: c.y, s: Math.exp(lerp(Math.log(c.s), Math.log(MAX_SPAN), u)) };
       }
@@ -424,9 +456,10 @@
           }
         }
         const b = bboxOf(pts), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
-        const verticalPadding = V.module ? 1.9 : 1.6;
+        const verticalPadding = V.module ? (WIDE ? 2.1 : 1.9) : 1.6;
         const need = Math.max((b[2] - b[0]) * 1.5, (b[3] - b[1]) * verticalPadding * SW / SH, km(240));
-        const y = V.module ? cy : cy + need * 0.06;
+        // 16:9: o assunto sobe um pouco (a faixa de baixo é da legenda do vídeo hospedeiro)
+        const y = V.module ? (WIDE ? cy + need * SH / SW * 0.05 : cy) : cy + need * 0.06;
         return { x: cx, y, s: span || need };
       }
       S.forEach((s, i) => {
@@ -445,7 +478,16 @@
       // pódio no topo: o enquadramento desce (o assunto fica abaixo dele, sem colidir)
       { let on = false;
         S.forEach((s) => { if (s.clear) on = false; if (s.podium && s.podium.length) on = true;
-          s.podOn = on; if (on && s.cam) s.cam = { ...s.cam, y: s.cam.y - 230 * s.cam.s / SW }; }); }
+          s.podOn = on; if (on && s.cam) s.cam = { ...s.cam, y: s.cam.y - LY.podShift * s.cam.s / SW }; }); }
+      // módulo depois de outra cena geo: começa onde a anterior terminou (plano contínuo), não no globo
+      const PREV = (() => {
+        const p = V.prev_view; if (!p) return null;
+        if (p.look.length) return fit(p.look, p.span);
+        if (p.route.length > 1) { const e = p.route[p.route.length - 1]; return p.follow ? { x: e[0], y: e[1], s: p.span || FOLLOW_SPAN } : fit(p.route, p.span); }
+        if (p.pins.length) return fit(p.pins, p.span || (p.pins.length === 1 ? FOLLOW_SPAN : null));
+        if (p.link.length) return fit(p.link, p.span);
+        return null;
+      })();
       function camClamp(c, th) {
         return { x: c.x, y: c.y, s: Math.min(Math.max(c.s, MIN_SPAN), MAX_SPAN) };   // globo inteiro é o limite
       }
@@ -467,6 +509,10 @@
       function camAt(i, t) {
         const s = S[i], th = sceneTilt(i), cur = camClamp(own(i, t), th);
         if(s.r)return cur; // estabelece a rota inteira antes de animar os veículos
+        if (!i && PREV) {  // módulo em sequência: voa do enquadramento da cena geo anterior
+          const u = win(t, 0, Math.min(1.4, s.dur * 0.45));
+          return u >= 1 ? cur : camClamp(fly(camClamp(PREV, th), cur, ease(u)), th);
+        }
         if (!i) {  // abertura: o globo gira e a câmera mergulha até o primeiro enquadramento
           const u = ease(win(t, 0, INTRO));
           if (u >= 1) return cur;
@@ -766,7 +812,8 @@
       const pic = (m, cls) => m.src ? '<img alt="" src="' + m.src + '"/>' : '<span class="' + cls + '">' + (m.icon || m.emoji || "") + "</span>";
       S.forEach((s, i) => {
         (s.markers || []).forEach((m) => {
-          const settle = i ? s.start + Math.min(1.4, s.dur * 0.45) * 0.85 : 0;   // não entra com a câmera em voo
+          const settle = i ? s.start + Math.min(1.4, s.dur * 0.45) * 0.85   // não entra com a câmera em voo
+            : V.module && !s.r ? (PREV ? Math.min(1.4, s.dur * 0.45) : INTRO) * 0.85 : 0;   // módulo: depois do mergulho
           if (m.t < settle) m.t = settle;   // a revelação continua na palavra dela
           if (m.reveal_t != null && m.reveal_t < m.t + 0.6) m.reveal_t = m.t + 0.6;
           m.el = el("div", "mk");
@@ -948,7 +995,7 @@
           if (a <= 0) return;
           if (said.has(L.t.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase())) return;   // o alfinete já diz o nome
           const q = EARTH.project(G, L.c[0], L.c[1]);
-          if (!q[2] || q[0] < 40 || q[0] > SW - 40 || q[1] < 260 || q[1] > SH - 300) return;
+          if (!q[2] || q[0] < 40 || q[0] > SW - 40 || q[1] < LY.nameY[0] || q[1] > LY.nameY[1]) return;
           const bb = screenBox(G, L.rings), w = bb[2] - bb[0];
           if (w < (LABELS[key].length > 8 ? 150 : 90)) return;   // muitos territórios: só os grandes levam nome
           const fs = clamp(w / Math.max(5, L.t.length) * 1.1, 24, 58) * (1 + 0.15 * x.fu);
@@ -1067,7 +1114,7 @@
             VCTX.lineTo(x1 - Math.sin(ang) * 22, y1 + Math.cos(ang) * 22); VCTX.lineTo(x1 + Math.sin(ang) * 22, y1 - Math.cos(ang) * 22);
             VCTX.closePath(); VCTX.fillStyle = "#fff"; VCTX.fill();
             VCTX.font = "900 40px " + getComputedStyle(document.body).getPropertyValue("--condb");
-            const tw = VCTX.measureText(sp.label).width + 36, bx = clamp(x1 + Math.cos(ang) * 40 - (Math.cos(ang) < 0 ? tw : 0), 30, SW - 30 - tw), by = clamp(y1 - 30, 280, SH - 400);
+            const tw = VCTX.measureText(sp.label).width + 36, bx = clamp(x1 + Math.cos(ang) * 40 - (Math.cos(ang) < 0 ? tw : 0), 30, SW - 30 - tw), by = clamp(y1 - 30, LY.spreadY[0], LY.spreadY[1]);
             VCTX.fillStyle = "#111"; VCTX.beginPath(); VCTX.roundRect(bx, by, tw, 60, 30); VCTX.fill();
             VCTX.lineWidth = 3; VCTX.strokeStyle = "#fff"; VCTX.stroke();
             VCTX.fillStyle = "#fff"; VCTX.textBaseline = "middle"; VCTX.fillText(sp.label, bx + 18, by + 32);
@@ -1113,6 +1160,13 @@
       }
       function fadeWin(t, a, b, fi, fo) { return Math.min(win(t, a, a + fi), 1 - win(t, b - fo, b)); }
       const selo = Selo($("root"), V.selo, { top: 230 });   // assinatura do Universo Palito no fechamento
+      // papéis de retenção (shared/retention.js): o carimbo ocupa o lugar do selo de data pequeno e cede ao ano grande;
+      // a lista sai de cena quando o título ou o número grande ocupam o topo
+      const RET = Retention($("ovl"), V.retention, { W: 1080, H: 1920, punch: $("mapl"), hookY: 520, midY: 760,
+        stamp: { x: 48, y: 118 }, list: { x: 48, y: 300, w: 440 }, plant: { right: 170, y: 300 },
+        hideStamp: () => parseFloat($("year").style.opacity || "0") > 0.05,
+        avoid: (t) => { const s = S[sceneAt(t)]; return !!((s.hEl && s.hWords.some((w) => parseFloat(w.style.opacity || "0") > 0.05)) || (s.cEl && parseFloat(s.cEl.style.opacity || "0") > 0.05)); } });
+      if (RET.el) { RET.el.style.zIndex = "auto"; $("ovl").insertBefore(RET.el, $("cap")); }   // abaixo da legenda
       function render(t) {
         selo.render(t);
         const i = sceneAt(t), c = outroCam(t, camAt(i, t)), k = SW / c.s, a = angleAt(t, i), ca = Math.cos(a), sa = Math.sin(a);
@@ -1270,15 +1324,17 @@
           if (!ph.w) { ph.w = ph.el.offsetWidth; ph.h = ph.el.offsetHeight; }
           const dx = (ph.dx || 0) * 230;
           ph.el.style.opacity = al * (1 - finaleProgress);
-          const baseX = clamp(q[0] - ph.w / 2 + dx, 90, 930 - ph.w);
-          const baseY = clamp(q[1] - ph.h - 74, 640, 1130 - ph.h);
-          const obstacles = placedPhotos.slice();
+          const X0 = LY.phX[0], X1 = LY.phX[1] - ph.w, Y0 = LY.phY[0], Y1 = LY.phY[1] - ph.h;
+          const baseX = clamp(q[0] - ph.w / 2 + dx, X0, X1);
+          const baseY = clamp(q[1] - ph.h - 74, Y0, Y1);
+          const obstacles = placedPhotos.concat(hostRects());
           if (s.runner && +getComputedStyle(s.runner).opacity > 0.5) obstacles.push(s.runner.querySelector('g').getBoundingClientRect());
           if (s.tok) s.tok.els.filter(e=>+getComputedStyle(e).opacity>.5).forEach(e=>obstacles.push(e.getBoundingClientRect()));
           (s.markers || []).filter((m) => t >= m.t - 0.2).forEach((m) => { const q = P(m.xy); obstacles.push({ left: q[0] - 80, top: q[1] - 210, right: q[0] + 80, bottom: q[1] + 70 }); });
           s.pins.filter(p=>t>=p.cue-0.2).forEach(p=>{ const q=P(p.xy); obstacles.push((p.el.querySelector('.name')||p.el).getBoundingClientRect()); obstacles.push({left:q[0]-60,top:q[1]-60,right:q[0]+60,bottom:q[1]+60}); });
           const overlap = (x,y,r) => Math.max(0,Math.min(x+ph.w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+ph.h,r.bottom)-Math.max(y,r.top));
-          const candidates = [[baseX,baseY], [90,baseY], [930-ph.w,baseY], [90,640], [930-ph.w,640], [90,1130-ph.h], [930-ph.w,1130-ph.h]];
+          const candidates = [[baseX,baseY], [X0,baseY], [X1,baseY], [X0,Y0], [X1,Y0], [X0,Y1], [X1,Y1]];
+          if (WIDE) candidates.splice(1, 0, [clamp(baseX - ph.w - 40, X0, X1), baseY], [clamp(baseX + ph.w + 40, X0, X1), baseY]);   // tela larga: ao lado
           candidates.sort((a,b) => obstacles.reduce((v,r)=>v+overlap(...a,r),0)-obstacles.reduce((v,r)=>v+overlap(...b,r),0));
           const [px,py] = candidates[0];
           ph.el.style.transform = "translate(" + px + "px," + py + "px) scale(" + (0.86 + 0.14*out3(u)) + ")";
@@ -1305,7 +1361,7 @@
             const u = win(t, at, at + 0.4);
             s.tagEl.style.opacity = live ? Math.min(u, 1 - win(t, s.end - 0.25, s.end)) : 0;
             if (!s.tw) { s.tw = s.tagEl.offsetWidth; s.th = s.tagEl.offsetHeight; }
-            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, 90, 930 - s.tw) + "px,1180px) scale(" + (0.94 + 0.06 * out3(u)) + ")";
+            s.tagEl.style.transform = "translate(" + clamp(mid[0] + 24, LY.tagX[0], LY.tagX[1] - s.tw) + "px," + LY.tagY + "px) scale(" + (0.94 + 0.06 * out3(u)) + ")";
           }
           if (s.cardEl) {
             const q = P(s.card_at), u = win(t, s.card_cue, s.card_cue + 0.45);
@@ -1313,7 +1369,7 @@
             const cw = 480, ch = 340 + (s.card_caption ? 52 : 0), gap = 100;
             if (s.cardBelow === undefined) {  // decide uma vez, pela posição do lugar no fim da cena (sem pulo)
               const te = Math.max(s.card_cue, s.end - 0.35), qe = projAt(te, s.card_at);
-              const zones = [[0, 0, SW, (s.heading || s.counter) ? 560 : 200], [0, 1370, SW, SH]];
+              const zones = [[0, 0, SW, (s.heading || s.counter) ? LY.cardTop[1] : LY.cardTop[0]], [0, LY.cardBottom, SW, SH], ...HOSTZ];
               if (V.guide) zones.push([0, 1300, 330, SH]);
               S.forEach((ss, jj) => { if (jj <= j) ss.pins.forEach((pp) => {
                 if (pp.kind === "region") return;
@@ -1371,7 +1427,7 @@
           if(s.cardEl && s.card_layout==='document'){
             s.cardEl.classList.add('document');
             s.cardEl.style.transformOrigin='50% 50%';
-            s.cardEl.style.transform='translate(110px,650px)';
+            s.cardEl.style.transform='translate(' + LY.doc[0] + 'px,' + LY.doc[1] + 'px)';
             s.cardEl.querySelector('img').style.transform='none';
             s.stem.style.opacity=0;
           }
@@ -1437,13 +1493,13 @@
           const hits = mkBoxes.map((x) => x[1]).filter((m) => r.right > m.left && r.left < m.right && r.bottom > m.top && r.top < m.bottom);
           if (!hits.length) return;
           const lo = Math.max(...hits.map((m) => m.bottom)) + 8, hi = Math.min(...hits.map((m) => m.top)) - 8 - p.rh;
-          const y = lo + p.rh < SH - 560 ? lo : hi;
+          const y = lo + p.rh < LY.regionMax ? lo : hi;
           p.el.style.transform = p.el.style.transform.replace(/,\s*[-\d.]+px\)$/, "," + y + "px)");
         });
         S[i].pins.forEach((p) => { if (+p.el.style.opacity > 0.5) avoid.push((p.el.querySelector(".name") || p.el).getBoundingClientRect()); });
         if (S[i].cardEl && +S[i].cardEl.style.opacity > 0.5) avoid.push(S[i].cardEl.getBoundingClientRect());
         if (S[i].tagEl && +S[i].tagEl.style.opacity > 0.5) avoid.push(S[i].tagEl.getBoundingClientRect());
-        avoid.push({ left: 0, right: SW, top: 1375, bottom: 1580 });   // faixa da legenda
+        avoid.push({ left: 0, right: SW, top: LY.capBand[0], bottom: LY.capBand[1] }, ...hostRects());   // faixa da legenda
         drawNames(t, i, GC, avoid);
         window.__mkBoxes = mkBoxes;
         // selo de data
@@ -1468,13 +1524,15 @@
           dEl.style.opacity = Math.min(1, 0.2 + u);
           dEl.style.transform = "perspective(600px) rotateX(" + (1 - out3(u)) * 90 + "deg)";
         } else dEl.style.opacity = 0;
+        if (RET.stampOn(t)) dEl.style.opacity = 0;   // carimbo de retenção no canto: sem selo de data duplicado
+        RET.render(t, finaleProgress);
 
         // clima da cena (tela inteira; entra e sai em 0,5 s)
         const cs = S[i], wa = cs.weather ? fadeWin(t, cs.start, cs.end, 0.5, 0.4) : 0, wk = cs.weather;
         $("wxTint").style.opacity = wk === "storm" ? wa : wk === "rain" ? 0.6 * wa : wk === "fog" ? 0.3 * wa : wk === "snow" ? 0.25 * wa : 0;
         RAIN.forEach((ln, n) => {
           if (!((wk === "rain" || wk === "storm") && wa > 0)) { ln.setAttribute("opacity", 0); return; }
-          const sp = 1700 + 600 * hash(n), y = ((hash(n + 3) * 2200 + t * sp) % 2200) - 140, x = hash(n + 7) * 1300 - 110 + y * 0.18;
+          const sp = 1700 + 600 * hash(n), y = ((hash(n + 3) * 2200 + t * sp) % 2200) - 140, x = hash(n + 7) * (SW + 220) - 110 + y * 0.18;
           ln.setAttribute("x1", x); ln.setAttribute("y1", y); ln.setAttribute("x2", x - 16); ln.setAttribute("y2", y - 70);
           ln.setAttribute("opacity", wa * (0.5 + 0.5 * hash(n + 1)));
         });
@@ -1537,7 +1595,8 @@
         for(let t=s.start+0.25;t<end;t+=0.25)ts.push(t);
         return ts;
       };
-      window.__layoutAllowOverlap = (a,b) => (a==='boneco' && b.startsWith('acessório do Viajante')) || (b==='boneco' && a.startsWith('acessório do Viajante'));
+      window.__layoutAllowOverlap = (a,b) => (a==='boneco' && b.startsWith('acessório do Viajante')) || (b==='boneco' && a.startsWith('acessório do Viajante'))
+        || ([a, b].some(Retention.overlay) && a !== 'legenda' && b !== 'legenda' && a !== 'boneco' && b !== 'boneco');   // retenção: base própria
       window.__layout = function (t) {
         render(t);
         const out = [], vis = (e) => e && parseFloat(getComputedStyle(e).opacity) > 0.5;
@@ -1566,6 +1625,7 @@
         G.forEach((g) => { if (g.e.style.opacity === "1") { const sp = g.ws; if (sp.length) { const a = sp[0].getBoundingClientRect(), z = sp[sp.length - 1].getBoundingClientRect(); box("legenda", null, { left: Math.min(a.left, z.left), top: Math.min(a.top, z.top), right: Math.max(a.right, z.right), bottom: Math.max(a.bottom, z.bottom), width: 10, height: 10 }); } } });
         if (FW.some((w) => parseFloat(w.sp.style.opacity) > 0.5)) box("fechamento", $("finale"));
         if (selo.el && parseFloat(selo.el.style.opacity) > 0.5) box("selo", selo.el);
+        RET.boxes((n, e) => box(n, e));
         if (vis($("year"))) box("ano", $("year").querySelector(".yw"));
         (window.__mkBoxes || []).forEach(([n, r]) => box(n, null, r));
         if (vis($("podium"))) box("pódio", $("podium"));

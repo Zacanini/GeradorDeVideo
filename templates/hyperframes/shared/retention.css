@@ -1,0 +1,70 @@
+/* Papéis de retenção (shared/retention.js). Escala por --ret-k (1 no vertical, ~0,62 no wide). */
+.ret { position: absolute; inset: 0; pointer-events: none; z-index: 8;
+       --ret-cond: "Noto Sans Condensed Black", "Noto Sans Condensed ExtraBold", "Noto Sans", "DejaVu Sans", sans-serif;
+       --ret-mono: "DejaVu Sans Mono", "Liberation Mono", monospace; }
+.ret > div { position: absolute; opacity: 0; will-change: transform, opacity; }
+
+/* cartão de conflito: versais gigantes, branco + cor do canal, contorno preto + base escura translúcida */
+.ret .ret-hook { left: 50%; transform: translate(-50%, 0); z-index: 3; text-align: center; white-space: nowrap; }
+.ret .ret-hook-box { display: inline-block; padding: calc(18px * var(--ret-k)) calc(40px * var(--ret-k));
+       border-radius: calc(26px * var(--ret-k)); background: rgba(6, 8, 18, 0.58);
+       box-shadow: 0 0 0 calc(4px * var(--ret-k)) rgba(255,255,255,0.12), 0 20px 60px rgba(0,0,0,0.55); }
+.ret .ret-hook-l { font-family: var(--ret-cond); line-height: 0.98; letter-spacing: 0.01em; color: #fff;
+       text-transform: uppercase; -webkit-text-stroke: calc(10px * var(--ret-k)) #000; paint-order: stroke fill;
+       text-shadow: 0 8px 26px rgba(0,0,0,0.85); }
+.ret .ret-hook-l.acc { color: var(--ret-accent); }
+
+/* carimbo de data/lugar: etiqueta creme no canto (como o OlhaOMapa) */
+.ret .ret-stamp { display: flex; align-items: center; gap: calc(12px * var(--ret-k));
+       padding: calc(9px * var(--ret-k)) calc(20px * var(--ret-k)) calc(9px * var(--ret-k)) calc(14px * var(--ret-k));
+       border-radius: calc(10px * var(--ret-k)); background: #f4ecd6; color: #1b1a17; border: calc(3px * var(--ret-k)) solid #1b1a17;
+       font-family: var(--ret-mono); font-weight: 700; font-size: calc(32px * var(--ret-k)); letter-spacing: 0.02em;
+       box-shadow: 0 6px 18px rgba(0,0,0,0.5); transform-origin: 50% 0; white-space: nowrap; }
+.ret .ret-stamp .dot { width: calc(14px * var(--ret-k)); height: calc(14px * var(--ret-k)); border-radius: 50%; background: #d8262c; }
+
+/* lista que se acumula: cartão creme, quadradinho + ✓ na cor do canal, item da vez destacado */
+.ret .ret-list { padding: calc(12px * var(--ret-k)) calc(16px * var(--ret-k)); border-radius: calc(12px * var(--ret-k));
+       background: rgba(244, 236, 214, 0.96); color: #1b1a17; border: calc(3px * var(--ret-k)) solid #1b1a17;
+       box-shadow: 0 10px 28px rgba(0,0,0,0.5); font-family: var(--ret-cond); text-transform: uppercase; }
+.ret .ret-list-h { font-size: calc(24px * var(--ret-k)); letter-spacing: 0.08em; opacity: 0.7; margin-bottom: calc(6px * var(--ret-k)); }
+.ret .ret-row { display: flex; align-items: center; gap: calc(12px * var(--ret-k)); font-size: calc(32px * var(--ret-k));
+       line-height: 1.12; padding: calc(4px * var(--ret-k)) calc(6px * var(--ret-k)); border-radius: calc(6px * var(--ret-k)); }
+.ret .ret-row.now { background: color-mix(in srgb, var(--ret-accent) 45%, transparent); }
+.ret .ret-row svg { flex: none; width: calc(34px * var(--ret-k)); height: calc(34px * var(--ret-k)); overflow: visible; }
+.ret .ret-row rect { fill: #fff; stroke: #1b1a17; stroke-width: 3; }
+.ret .ret-row path { fill: none; stroke: #0f9d3a; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
+       stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* finta: carimbo vermelho batendo na palavra */
+.ret .ret-finta { left: 50%; z-index: 4; }
+.ret .ret-finta span { display: inline-block; padding: calc(10px * var(--ret-k)) calc(34px * var(--ret-k));
+       border: calc(10px * var(--ret-k)) solid #e0262b; border-radius: calc(14px * var(--ret-k)); color: #e0262b;
+       background: rgba(255, 255, 255, 0.9); font-family: var(--ret-cond); font-size: calc(124px * var(--ret-k));
+       line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+       box-shadow: 0 14px 40px rgba(0,0,0,0.55); }
+
+/* pergunta ao público: tela escurece levemente, "?" grande na cor do canal e a pergunta curta */
+.ret .ret-dim { inset: 0; background: #000; z-index: 1; }
+.ret .ret-ask { left: 6%; right: 6%; text-align: center; z-index: 2; }
+.ret .ret-ask .q { display: inline-block; font-family: var(--ret-cond); font-size: calc(300px * var(--ret-k)); line-height: 1;
+       color: var(--ret-accent); -webkit-text-stroke: calc(12px * var(--ret-k)) #000; paint-order: stroke fill;
+       text-shadow: 0 12px 40px rgba(0,0,0,0.8); }
+.ret .ret-ask .tx { display: inline-block; margin-top: calc(10px * var(--ret-k)); padding: calc(10px * var(--ret-k)) calc(26px * var(--ret-k));
+       border-radius: calc(16px * var(--ret-k)); background: rgba(6, 8, 18, 0.78); color: #fff; font-family: var(--ret-cond);
+       font-size: calc(58px * var(--ret-k)); line-height: 1.08; text-transform: uppercase; }
+
+/* regancho: clarão curto + cartão na cor do canal entrando de lado */
+.ret .ret-flash { inset: 0; background: #fff; z-index: 1; }
+.ret .ret-re { left: 50%; z-index: 3; }
+.ret .ret-re span { display: inline-block; padding: calc(14px * var(--ret-k)) calc(34px * var(--ret-k)); border-radius: calc(14px * var(--ret-k));
+       background: var(--ret-accent); color: #0b0b0b; border: calc(5px * var(--ret-k)) solid #0b0b0b; font-family: var(--ret-cond);
+       font-size: calc(78px * var(--ret-k)); line-height: 1.02; text-transform: uppercase; white-space: nowrap;
+       box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
+
+/* plantio/pagamento: cartão pequeno com alfinete; volta igual no pagamento (com brilho) */
+.ret .ret-plant { display: flex; align-items: center; gap: calc(10px * var(--ret-k)); padding: calc(10px * var(--ret-k)) calc(20px * var(--ret-k));
+       border-radius: calc(12px * var(--ret-k)); background: #fff; color: #111; border: calc(4px * var(--ret-k)) solid var(--ret-accent);
+       font-family: var(--ret-cond); font-size: calc(36px * var(--ret-k)); text-transform: uppercase; white-space: nowrap;
+       transform-origin: 100% 0; }
+.ret .ret-plant .pin { width: calc(18px * var(--ret-k)); height: calc(18px * var(--ret-k)); border-radius: 50%;
+       background: var(--ret-accent); box-shadow: 0 0 0 calc(3px * var(--ret-k)) #111; }

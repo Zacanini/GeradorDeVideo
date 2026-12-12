@@ -89,6 +89,9 @@ def segment_data(project: Project, script: Script, seg: dict, timeline: list[dic
     fin = (sp.get("finale") or []) if seg["index"] == sp.get("last_seg") else []   # fechamento: só no último segmento
     data["finale"] = [{**w, "s": round(w["s"] - shift, 3), "e": round(w["e"] - shift, 3)} for w in fin]
     data["outro"] = script.outro
+    from studio.retention import retention_data
+
+    data["retention"] = retention_data(script, timeline, words)   # ms absolutos; o template soma `offset`
     if script.guide:  # apresentador: beats, boca e clima em tempo ABSOLUTO (o boneco anda no tempo do vídeo inteiro)
         from studio.mapform import speech_data
         from studio.stageform import resolve_beats
@@ -260,7 +263,10 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
         if not segs:
             raise StudioError(f"capítulo {chapter} não existe")
     log = project.log_path("storyboard")
-    boards, problems = [], []
+    boards, problems, rshots, efeitos = [], [], [], []
+    from studio.retention import cue_moments, cue_shots, retention_data
+
+    todos = cue_moments(retention_data(script, timeline, words))
     for seg in segs:
         comp = prepare_composition(TEMPLATE, project.scratch("storyboard", f"seg{seg['index']:02d}"))
         data = segment_data(project, script, seg, timeline, words, comp, brand, total, speech)
@@ -285,11 +291,19 @@ def storyboard_wide(project: Project, script: Script, timeline: list[dict], word
             if not out.exists():
                 raise StudioError(f"storyboard: falhou o quadro da cena {s['id']}")
             shots.append(out)
+        meus = [(lab, ms) for lab, ms in todos if seg["start_ms"] <= ms < seg["end_ms"]]   # efeitos de retenção
+        rshots += cue_shots(index, [(lab, ms / 1000 - seg["f0"] / FPS) for lab, ms in meus], sdir, (W, H))
+        efeitos += [f"{lab} {ms / 1000:.1f}s" for lab, ms in meus]
         name = f"storyboard_c{(seg['chapter'] or {}).get('n', 0):02d}.png"
         board = project.path("previews", name)
         grid(shots, board, log, tile=(480, 270), per_row=4)
         boards.append({"chapter": seg["chapter"], "file": project.rel(board), "scenes": seg["ids"]})
-    return {"project": project.slug, "format": "wide", "timing": timing, "storyboards": boards,
+    extra = {}
+    if rshots:
+        rb = project.path("previews", "storyboard_retencao.png")
+        grid(rshots, rb, log, tile=(480, 270), per_row=4)
+        extra["storyboard_retencao"] = {"folha": project.rel(rb), "efeitos": efeitos}
+    return {"project": project.slug, "format": "wide", "timing": timing, "storyboards": boards, **extra,
             "layout_problems": problems, "pacing": pacing(script, timeline, words=words), "duration_s": round(total / 1000, 1),
             "chapters": [{"n": (s["chapter"] or {}).get("n", 0), "start_s": round(s["start_ms"] / 1000, 1),
                           "dur_s": round((s["end_ms"] - s["start_ms"]) / 1000, 1), "scenes": len(s["ids"])}

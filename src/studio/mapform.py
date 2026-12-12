@@ -63,7 +63,7 @@ def check(script: Script) -> None:
 
 # campos de GeoStep que só o template map-v2 desenha
 V2_ONLY = ("arrows", "fill_flag", "fill_cascade", "focus", "markers", "podium", "spread", "swarm", "token_image",
-           "token_halo")
+           "token_halo", "zones")
 
 
 def _latlon(script: Script, ref: str) -> tuple[float, float]:
@@ -386,7 +386,7 @@ def _v2_extras(project: Project, script: Script, g, item: dict, t: dict, words: 
             raise StudioError(f"`focus` {g.focus}: nenhum desses está em fill/states da cena")
         item["focus_t"] = cue(g.focus_at, s0 + 1.0)
     if g.fill_flag and terr:
-        got, miss = flagmod.ensure(project, terr)
+        got, miss = flagmod.ensure(project, terr, getattr(script, "flag_files", None))
         for name, rel in got.items():
             if name not in flags:
                 flags[name] = _media(project, rel, comp)
@@ -440,6 +440,34 @@ def _v2_extras(project: Project, script: Script, g, item: dict, t: dict, words: 
     if g.token_image:
         item["token_media"] = media(g.token_image)
     item["token_halo"] = g.token_halo
+    if g.zones:
+        _zones(project, g, item, s0, cue, comp, px, credits, flags)
+
+
+def _zones(project: Project, g, item: dict, s0: float, cue, comp: Path, px, credits: list, flags: dict) -> None:
+    """Zonas livres (fronteira de época, área disputada): peça como os territórios, entrada na palavra `at`, X em
+    `cross_at`. Cena só com zonas (sem look/pins/rota) enquadra as zonas."""
+    from studio.brief import _auto_credit, _media
+    from studio.geo import _ring_area_centroid
+
+    out = []
+    for n, z in enumerate(g.zones):
+        ring = [[round(lon, 4), round(lat, 4)] for lon, lat in z.coords]
+        _, cx, cy = _ring_area_centroid([tuple(q) for q in ring])
+        zd = {"name": z.name, "label": "" if z.label == "-" else (z.label or z.name).upper(), "rings": [ring],
+              "c": [round(cx, 4), round(cy, 4)], "color": z.color or g.fill_color or "amarelo", "style": z.style,
+              "t": cue(z.at, s0 + 0.4 + 0.5 * n), "cross_t": cue(z.cross_at, -1) if z.cross_at else None, "flag": None}
+        if z.flag:
+            key = "zona:" + z.name
+            flags[key] = _media(project, z.flag, comp)
+            credits.append(_auto_credit(z.flag))
+            zd["flag"] = key
+        out.append(zd)
+    item["zones"] = out
+    if not (item["look"] or item["pins"] or item["route"] or item["link"]):
+        pts = [q for z in out for q in z["rings"][0]]
+        lons, lats = [q[0] for q in pts], [q[1] for q in pts]
+        item["look"] = [px(f"@{la},{lo}") for lo, la in ((min(lons), min(lats)), (max(lons), max(lats)))]
 
 
 SELO_ORDEM = ["ciencia", "historia", "filosofia", "tecnologia", "curiosidades"]
@@ -544,8 +572,11 @@ def speech_data(project: Project, script: Script, timeline: list[dict], words: l
     tr = speech_track(project.path("analysis", "narration.wav")) if words else {"mouth": [], "mouth_w": []}
     from studio.channels import persona
 
+    from studio.retention import retention_data
+
     return {**tr, "moods": [[round(t["start_ms"] / 1000, 3), sc.mood] for sc, t in zip(script.scenes, timeline)],
-            "persona": persona(script)}
+            "persona": persona(script),
+            "retention": retention_data(script, timeline, words)}   # papéis de retenção (shared/retention.js)
 
 
 def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> list[dict]:
@@ -599,10 +630,11 @@ def auto_region(script: Script, g) -> tuple[float, float, float, float]:
     """Recorte da cena: `geo.region`, senão o retângulo dos lugares citados com folga (mín. 4° de lado)."""
     if getattr(g, "region", None):
         return tuple(g.region)
-    refs = [*g.look, *g.pins, *g.route, *g.link, *([g.card_at] if g.card_at else [])]
-    pts = [_latlon(script, r) for r in refs]
+    refs = [*g.look, *g.pins, *g.route, *g.link, *([g.card_at] if g.card_at else []),
+            *[r for ar in g.arrows for r in ar], *[m.place for m in g.markers], *[ph.place for ph in g.photos]]
+    pts = [_latlon(script, r) for r in refs] + [(lat, lon) for z in g.zones for lon, lat in z.coords]
     if not pts:
-        raise StudioError("cena geo sem lugares (look/pins/route) para enquadrar")
+        raise StudioError("cena geo sem lugares (look/pins/route/zones) para enquadrar")
     lats, lons = [p[0] for p in pts], [p[1] for p in pts]
     pw, ph = max(4.0, (max(lons) - min(lons)) * 0.6), max(4.0, (max(lats) - min(lats)) * 0.6)
     return (round(max(-180, min(lons) - pw), 3), round(max(-85, min(lats) - ph), 3),
@@ -620,31 +652,105 @@ def _geo_composition(project: Project, script: Script, i: int, t: dict, words: l
     tl = [{**t, "start_ms": 0}]
     lw = [{**w, "start_ms": w["start_ms"] - t0, "end_ms": w["end_ms"] - t0} for w in words
           if t0 <= w["start_ms"] < t0 + t["dur_ms"]]
-    comp = prepare_composition(TEMPLATE, project.scratch("clips", sc.id))
+    comp = prepare_composition(template_for(script), project.scratch("clips", sc.id))
     data = map_data(project, sub, tl, lw, comp, size, max_side=3 * max(size))
     data.update({"module": True, "canvas": list(size), "groups": [], "finale": [], "guide": False, "outro": "",
-                 "mouth": [], "mouth_w": [], "selo": None, "cta_box": None})  # o selo é do vídeo hospedeiro, não do mapa embutido
+                 "mouth": [], "mouth_w": [], "selo": None, "cta_box": None, "retention": None})  # o selo é do vídeo hospedeiro, não do mapa embutido
+    if _is_v2(comp):
+        data["host_zones"] = host_zones(script, size)
+        data["prev_view"] = _prev_view(script, i, data)
     return sub, comp, data
 
 
+def host_zones(script: Script, size: tuple[int, int]) -> list[dict]:
+    """Áreas que o vídeo HOSPEDEIRO ocupa por cima do mapa (legenda, boneco): fotos, cartões e nomes desviam delas
+    e a checagem de layout acusa o que cair em cima. Só no 16:9 (documentary-v1)."""
+    if size[0] <= size[1]:
+        return []
+    out = []
+    if script.caption_style != "none":
+        out.append({"name": "legenda do vídeo", "b": [250, 885, 1670, 1030]})
+    if script.guide:
+        out.append({"name": "boneco do vídeo", "b": [0, 650, 270, 1080]})
+    return out
+
+
+def _prev_view(script: Script, i: int, data: dict) -> dict | None:
+    """Cena anterior também geo: o clipe começa no enquadramento final dela (plano contínuo), não no globo."""
+    from studio import geo
+
+    if i == 0 or script.scenes[i - 1].visual.kind != "geo":
+        return None
+    g = script.scenes[i - 1].visual.geo
+    m = data["map"]
+    frame = geo.Frame(tuple(m["bbox"]), m["scale"])
+
+    def px(ref: str) -> list[float]:
+        lat, lon = _latlon(script, ref)
+        x, y = frame.xy(lon, lat)
+        return [round(x, 1), round(y, 1)]
+
+    look = [px(r) for r in g.look]
+    if not (look or g.pins or g.route or g.link) and g.zones:
+        pts = [(lat, lon) for z in g.zones for lon, lat in z.coords]
+        look = [px(f"@{min(p[0] for p in pts)},{min(p[1] for p in pts)}"),
+                px(f"@{max(p[0] for p in pts)},{max(p[1] for p in pts)}")]
+    return {"look": look, "span": (g.span_km / m["kmpx"]) if g.span_km else None, "follow": g.follow,
+            "route": [px(r) for r in g.route], "pins": [px(r) for r in g.pins], "link": [px(r) for r in g.link]}
+
+
+def geo_guide_beats(sc, t: dict, words: list[dict]) -> list[dict]:
+    """`guide_action`/`guide_at` de uma cena geo embutida viram ação do boneco do HOSPEDEIRO (ADR 046), no formato
+    de `stageform.resolve_beats` (tempo absoluto). Sem ação pedida, ele aponta para o mapa quando a cena entra."""
+    from studio.brief import item_cues, word_cue
+
+    if sc.visual.kind != "geo" or sc.guide:
+        return []
+    g = sc.visual.geo
+    a_ms, b_ms = t["start_ms"], t["start_ms"] + t["dur_ms"]
+    s0 = a_ms / 1000
+    beat = {"prop": None, "place": None, "spot": "", "sound": None}
+    if not g.guide_action:
+        return [{**beat, "t": round(s0 + 0.6, 3), "act": "point", "hold": 1.3, "show": None,
+                 "to": [1150, 430], "point_to": "show"}]
+    at = None
+    if g.guide_at and words:
+        at = item_cues(words, a_ms, b_ms, [g.guide_at])[0]
+        if at is None:
+            at = word_cue(words, a_ms, b_ms, g.guide_at)
+    t0 = (at - 0.2) if at is not None else s0 + 0.3
+    act = g.guide_action
+    return [{**beat, "t": round(max(0.0, t0), 3), "act": act, "hold": 1.6, "show": g.guide_show or None,
+             "to": [1150, 430] if act == "point" or g.guide_show else None,
+             "point_to": "show" if act == "point" else ""}]
+
+
 def geo_clip(project: Project, script: Script, i: int, t: dict, words: list[dict], size: tuple[int, int],
-             quality: str, fps: int, workers: int, log: Path) -> tuple[Path, list[tuple[int, str]]]:
-    """Renderiza a cena geo como clipe e devolve o arquivo e os efeitos locais em ms."""
+             quality: str, fps: int, workers: int, log: Path, info: dict | None = None) -> tuple[Path, list[tuple[int, str]]]:
+    """Renderiza a cena geo como clipe e devolve o arquivo e os efeitos locais em ms (`info["data"]`: dados do mapa,
+    para os alertas do storyboard)."""
     sub, comp, data = _geo_composition(project, script, i, t, words, size)
+    if info is not None:
+        info["data"] = data
     sc = script.scenes[i]
-    template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (TEMPLATE, "shared")
+    template_hash = sha256_json({str(p.relative_to(TEMPLATES)): sha256_file(p) for d in (template_for(script), "shared")
                                  for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
-    card = data["scenes"][0].get("card")
+    # tudo que a composição lê de assets/ (mapa base ou texturas do globo, cartão, fotos, bandeiras, recortes)
+    assets = {str(p.relative_to(comp)): sha256_file(p) for p in sorted((comp / "assets").rglob("*")) if p.is_file()}
     key = sha256_json({"data": data, "t": template_hash, "q": quality, "fps": fps, "code": sha256_file(Path(__file__)),
-                       "map": sha256_file(comp / "assets" / "map_full.jpg"),
-                       "card": sha256_file(comp / card) if card else None})[:16]
+                       "assets": assets})[:16]
     out = project.scratch("clips") / f"{sc.id}_{key}.mp4"
     evs = sfx_events(sub, data)
     if not out.exists():
         _write(comp, data)
         tmp = project.scratch("clips") / f"{sc.id}_tmp.mp4"
         tmp.unlink(missing_ok=True)
-        hyperframes_render(comp, tmp, log, quality, workers, fps=str(fps))
+        took = hyperframes_render(comp, tmp, log, quality, workers, fps=str(fps))
+        if info is not None:
+            info["render_s"] = round(took, 1)
+        with log.open("a", encoding="utf-8") as fh:
+            fh.write(f"[geo] cena {sc.id}: {t['dur_ms'] / 1000:.1f}s de mapa em {took:.0f}s "
+                     f"({took / max(0.1, t['dur_ms'] / 1000):.1f} s/s, {size[0]}x{size[1]})\n")
         for old in project.scratch("clips").glob(f"{sc.id}_*.mp4"):
             if old != tmp:
                 old.unlink()
@@ -656,29 +762,48 @@ CLIP_QUALITY, CLIP_FPS = "standard", 30   # um cache para prévia e final
 
 
 def _geo_snapshot(project: Project, script: Script, i: int, t: dict, words: list[dict], size: tuple[int, int],
-                  out: Path) -> None:
+                  out: Path, log: Path | None = None) -> tuple[dict, list[dict]]:
+    """Quadro parado da cena geo (storyboard) + checagem de layout do mapa (só map-v2, com `log`)."""
     from studio.brief import SEEK_JS
     from studio.finish import _chrome
 
     _, comp, data = _geo_composition(project, script, i, t, words, size)
     _write(comp, data)
+    v2 = _is_v2(comp)
+    problems = layout_check(comp, log, size) if v2 and log is not None else []
     index = comp / "index.html"
     index.write_text(index.read_text(encoding="utf-8").replace("</body>", SEEK_JS + "</body>"), encoding="utf-8")
     scene = data["scenes"][0]
     at = min(scene["dur"] - 0.15, max(scene["dur"] * 0.7, scene.get("card_cue", 0) + 0.35))
     w, h = size
     proc = subprocess.run([_chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files", "--hide-scrollbars",
-                           f"--window-size={w},{h}", "--virtual-time-budget=3000", f"--screenshot={out}",
-                           index.as_uri() + f"#t={max(0.0, at):.3f}"], capture_output=True, timeout=120)
+                           f"--window-size={w},{h}", f"--virtual-time-budget={6000 if v2 else 3000}", f"--screenshot={out}",
+                           index.as_uri() + f"#t={max(0.0, at):.3f}"], capture_output=True, timeout=180)
     if proc.returncode or not out.is_file():
         raise StudioError(f"storyboard: não foi possível capturar o mapa da cena {scene['id']}")
+    return data, problems
+
+
+def _report_geo(report: dict, sc, t: dict, data: dict, problems: list[dict]) -> None:
+    """Alertas do mapa embutido (mesmas regras do formato map), com tempos ABSOLUTOS do vídeo hospedeiro."""
+    s0 = t["start_ms"] / 1000
+    for gap in idle_gaps(data):
+        report.setdefault("mapa_parado", []).append(
+            {"cena": sc.id, "inicio": round(s0 + gap["inicio"], 1), "fim": round(s0 + gap["fim"], 1), "s": gap["s"]})
+    for k_in, k_out in (("flag_missing", "bandeiras_faltando"), ("flag_similar", "bandeiras_parecidas")):
+        for x in data.get(k_in) or []:
+            if x not in report.setdefault(k_out, []):
+                report[k_out].append(x)
+    for p in problems:
+        report.setdefault("layout", []).append({**p, "cena": sc.id, "t": round(s0 + p.get("t", 0), 2), "mapa": True})
 
 
 def embed_geo(project: Project, script: Script, indices: list[int], timeline: list[dict], words: list[dict],
               comp: Path, t_shift: float, size: tuple[int, int], workers: int, log: Path,
-              still: bool = False) -> tuple[list[str], list[tuple[int, str]]]:
+              still: bool = False, report: dict | None = None) -> tuple[list[str], list[tuple[int, str]]]:
     """Põe as cenas geo (de `indices`) dentro da composição hospedeira como clipes de vídeo (ou um quadro parado,
-    no storyboard). Devolve (nomes dos clipes, para o cache do segmento) e os efeitos do mapa em ms absolutos."""
+    no storyboard). Devolve (nomes dos clipes, para o cache do segmento) e os efeitos do mapa em ms absolutos.
+    `report`: recebe os alertas do mapa (mapa_parado, bandeiras, layout no storyboard, tempo de render)."""
     by_id = {t["id"]: t for t in timeline}
     tags, names, evs = [], [], []
     (comp / "assets" / "clips").mkdir(parents=True, exist_ok=True)
@@ -688,11 +813,18 @@ def embed_geo(project: Project, script: Script, indices: list[int], timeline: li
         start, dur = t["start_ms"] / 1000 - t_shift, t["dur_ms"] / 1000
         if still:
             png = comp / "assets" / "clips" / f"{sc.id}.png"
-            _geo_snapshot(project, script, i, t, words, size, png)
+            data, probs = _geo_snapshot(project, script, i, t, words, size, png, log if report is not None else None)
+            if report is not None:
+                _report_geo(report, sc, t, data, probs)
             tags.append(f'<img id="geo-{sc.id}" class="clip geoclip" src="assets/clips/{sc.id}.png" alt="" data-start="{start:.4f}" '
                         f'data-duration="{dur:.4f}" data-track-index="{30 + n}" />')
         else:
-            clip, ev = geo_clip(project, script, i, t, words, size, CLIP_QUALITY, CLIP_FPS, workers, log)
+            info: dict = {}
+            clip, ev = geo_clip(project, script, i, t, words, size, CLIP_QUALITY, CLIP_FPS, workers, log, info)
+            if report is not None and info.get("data"):
+                _report_geo(report, sc, t, info["data"], [])
+                if "render_s" in info:
+                    report.setdefault("render", []).append({"cena": sc.id, "s_video": dur, "s_render": info["render_s"]})
             names.append(clip.name)
             evs += [(t["start_ms"] + ms, name) for ms, name in ev]
             shutil.copy2(clip, comp / "assets" / "clips" / f"{sc.id}.mp4")
@@ -707,10 +839,12 @@ LAYOUT_JS = r"""
 <script>
 (function () {
   const V = window.__VIDEO__, probs = [], seen = {};
+  const CW = (V.canvas || [1080, 1920])[0], CH = (V.canvas || [1080, 1920])[1];
   const area = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
   const inter = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
   const skip = (a, b) => (a.id && a.id === b.id) || window.__layoutAllowOverlap?.(a.name, b.name)
                          || (a.marker && b.marker) || (a.marker && b.name === "rótulo " + a.marker) || (b.marker && a.name === "rótulo " + b.marker)
+                         || (a.host && b.host)
                          || ((a.name === "fechamento" || b.name === "fechamento") && (a.name === "boneco" || b.name === "boneco"));
   V.scenes.forEach((s) => {
     const ts = window.__layoutTimes ? window.__layoutTimes(s) : [s.start + s.dur * 0.55, s.start + s.dur - 0.3];
@@ -718,7 +852,7 @@ LAYOUT_JS = r"""
     ts.forEach((t) => {
       const bx = window.__layout(t, s);
       bx.forEach((a, i) => {
-        if (!a.marker && (a.b[0] < -2 || a.b[1] < -2 || a.b[2] > 1082 || a.b[3] > 1922)) {
+        if (!a.marker && !a.host && (a.b[0] < -2 || a.b[1] < -2 || a.b[2] > CW + 2 || a.b[3] > CH + 2)) {
           const k = s.id + "|fora|" + a.name; if (!seen[k]) { seen[k] = 1; probs.push({ cena: s.id, t: +t.toFixed(2), tipo: "fora do quadro", a: a.name, caixa: a.b }); }
         }
         bx.slice(i + 1).forEach((b) => {
@@ -739,7 +873,7 @@ LAYOUT_JS = r"""
 """
 
 
-def layout_check(comp: Path, log: Path) -> list[dict]:
+def layout_check(comp: Path, log: Path, size: tuple[int, int] = (W, H)) -> list[dict]:
     """Abre a composição no Chrome, percorre cada cena e lista sobreposições e elementos fora do quadro."""
     import html as _html
 
@@ -749,7 +883,7 @@ def layout_check(comp: Path, log: Path) -> list[dict]:
     probe.write_text((comp / "index.html").read_text(encoding="utf-8").replace("</body>", LAYOUT_JS + "</body>"),
                      encoding="utf-8")
     cmd = [_chrome(), "--headless", "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files", "--hide-scrollbars",
-           f"--window-size={W},{H}", "--virtual-time-budget=8000", "--dump-dom", probe.as_uri()]
+           f"--window-size={size[0]},{size[1]}", "--virtual-time-budget=8000", "--dump-dom", probe.as_uri()]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
     probe.unlink(missing_ok=True)
     m = re.search(r'<pre id="__layout">(.*?)</pre>', proc.stdout, re.S)
@@ -789,6 +923,8 @@ def idle_gaps(data: dict, limit: float = IDLE_MAX_S) -> list[dict]:
         for mk in sc.get("markers", []):
             ev += [x for x in (mk["t"], mk.get("reveal_t"), mk.get("cross_t")) if x is not None and x >= 0]
         ev += [p["t"] for p in sc.get("podium", [])]
+        for z in sc.get("zones", []):
+            ev += [x for x in (z["t"], z.get("cross_t")) if x is not None and x >= 0]
         for key, dur in (("spread", "grow"), ("swarm", None)):
             fx = sc.get(key)
             if fx:
@@ -901,6 +1037,12 @@ def storyboard_map(project: Project, script: Script, timeline: list[dict], words
         shots.append(out)
     out = project.path("previews", "storyboard.png")
     grid(shots, out, log, (270, 480), 6)
+    from studio.retention import cue_moments, cue_shots
+
+    efeitos = cue_moments(data.get("retention"))   # um quadro em cada efeito de retenção (cartão, finta, lista...)
+    rshots = cue_shots(index, [(lab, ms / 1000) for lab, ms in efeitos], sdir, (W, H), 6000)
+    if rshots:
+        grid(rshots, project.path("previews", "storyboard_retencao.png"), log, (270, 480), 6)
     problems = layout_check(comp, log)
     extra = {"mapa_parado": idle_gaps(data), "mapa_direcao": map_opportunities(script)} if _is_v2(comp) else {}
     if data.get("flag_similar"):
@@ -908,6 +1050,9 @@ def storyboard_map(project: Project, script: Script, timeline: list[dict], words
     if data.get("flag_missing"):
         extra["bandeiras_faltando"] = {"itens": data["flag_missing"][:12], "corrigir":
             f"$env:STUDIO_NETWORK_MODE='bridge'; .\\studio geo flags {project.slug}  (depois refaça o storyboard)"}
+    if rshots:
+        extra["storyboard_retencao"] = {"folha": project.rel(project.path("previews", "storyboard_retencao.png")),
+                                        "efeitos": [f"{lab} {ms / 1000:.1f}s" for lab, ms in efeitos]}
     return {"project": project.slug, "storyboard": project.rel(out), "timing": timing,
             "layout_problems": problems, **extra,
             "duration_s": round((timeline[-1]["start_ms"] + timeline[-1]["dur_ms"]) / 1000, 1),
@@ -938,11 +1083,18 @@ def sfx_events(script: Script, data: dict) -> list[tuple[int, str]]:
         if s.get("outline") or s.get("fill"):
             ev.append((max(0, t0 - 600), "riser"))
             ev.append((t0 + 300, "boom"))
+        for z in s.get("zones", []):   # zona livre: entra com estalo, riscada com impacto
+            ev.append((round(z["t"] * 1000), "pop"))
+            if z.get("cross_t") is not None and z["cross_t"] >= 0:
+                ev.append((round(z["cross_t"] * 1000), "hit"))
     cb = data.get("cta_box")   # chamada encenada (mesmos instantes do template)
     if cb:
         tp = cb["t"] + 0.5 + min(0.09, 0.9 / max(1, len(cb["text"]))) * len(cb["text"]) + 0.25
         ev += ([(round((cb["t"] + 0.5) * 1000), "tick"), (round(tp * 1000), "pop")] if cb["kind"] == "comentario"
                else [(round((cb["t"] + 0.9) * 1000), "pop")])
+    from studio.retention import sfx_events as retention_sfx
+
+    ev += retention_sfx(data.get("retention"))   # cartão de conflito, ✓ da lista, carimbo da finta...
     return sorted(ev)
 
 
@@ -961,6 +1113,7 @@ def produce_map(project: Project, script: Script, nar: dict, quality: str, worke
                                  for p in sorted((TEMPLATES / d).rglob("*")) if p.is_file()})
     media = [sc.visual.geo.card for sc in script.scenes if sc.visual.geo.card] + ([script.music] if script.music else [])
     media += [ph.file for sc in script.scenes for ph in sc.visual.geo.photos]
+    media += list(script.flag_files.values()) + [z.flag for sc in script.scenes for z in sc.visual.geo.zones if z.flag]
     inputs = {project.rel(narration): file_hash(narration),
               "plan/script.json": file_hash(project.path("plan", "script.json")),
               **{rel: (sha256_file(WORKSPACE / rel) if (WORKSPACE / rel).exists() else "missing") for rel in media}}
