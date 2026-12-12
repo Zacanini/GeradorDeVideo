@@ -1137,6 +1137,7 @@
         spreadBox = s.spread ? spreadAt(t, s, G) : null;
         if (s.fill && RINGS[s.fill]) territory(t, s, s.fill, G, terrAlpha(t, s, "fill"));
         if (s.states && RINGS[s.states]) territory(t, s, s.states, G, terrAlpha(t, s, "states"));
+        if (s.zones) zonesAt(t, s, G);
         if (s.arrows) arrowsAt(t, s, G);
         S.forEach((s, j) => {
           if (!(s.outline && RINGS[s.outline] && j <= i)) return;
@@ -1157,15 +1158,69 @@
         const s = S[i];
         if (s.fill && RINGS[s.fill]) names(t, s, s.fill, G, terrAlpha(t, s, "fill"), avoid);
         if (s.states && RINGS[s.states]) names(t, s, s.states, G, terrAlpha(t, s, "states"), avoid);
+        if (s.zones) zoneNames(t, s, G, avoid);
+      }
+      // ── zonas livres (fronteira de época, área disputada): peça igual à dos territórios; X vermelho em cross_t ──
+      const zCross = (t, z) => (z.cross_t != null && z.cross_t >= 0 ? win(t, z.cross_t, z.cross_t + 0.45) : 0);
+      const zAlpha = (t, s, z) => win(t, z.t, z.t + 0.12) * (1 - win(t, s.end - 0.3, s.end));
+      function zonesAt(t, s, G) {
+        s.zones.forEach((z) => {
+          const u = win(t, z.t, z.t + 0.6), al = zAlpha(t, s, z);
+          if (u <= 0 || al <= 0) return;
+          const xu = zCross(t, z), P2 = EARTH.path2d(G, z.rings), b = screenBox(G, z.rings);
+          if (!(b[2] > b[0])) return;
+          const fl = z.flag ? flagOf(z.flag) : null;
+          piece(P2, b, FILL[z.color] || FILL.amarelo, { al, lift: DEP * clamp(back(u), 0, 1.25) * (1 - 0.5 * xu), clip: null,
+            flag: fl, fboxes: fl ? [b] : null, striped: z.style === "listrado", dim: 0.8 * xu, focus: false });
+          if (xu > 0) {   // X desenhado traço a traço sobre a zona
+            const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, r = clamp(Math.min(b[2] - b[0], b[3] - b[1]) * 0.42, 34, 220);
+            VCTX.save(); VCTX.globalAlpha = al; VCTX.lineCap = "round";
+            [[[-1, -1], [1, 1]], [[1, -1], [-1, 1]]].forEach(([a, c], k) => {
+              const v = clamp(xu * 2 - k, 0, 1); if (v <= 0) return;
+              const x0 = cx + a[0] * r, y0 = cy + a[1] * r, x1 = lerp(x0, cx + c[0] * r, v), y1 = lerp(y0, cy + c[1] * r, v);
+              VCTX.beginPath(); VCTX.moveTo(x0, y0); VCTX.lineTo(x1, y1);
+              VCTX.lineWidth = Math.max(16, r * 0.22); VCTX.strokeStyle = "#fff"; VCTX.stroke();
+              VCTX.lineWidth = Math.max(9, r * 0.13); VCTX.strokeStyle = "#e8312f"; VCTX.stroke();
+            });
+            VCTX.restore();
+          }
+        });
+      }
+      function zoneNames(t, s, G, avoid) {
+        const font = getComputedStyle(document.body).getPropertyValue("--condb");
+        s.zones.forEach((z) => {
+          if (!z.label) return;
+          const a = zAlpha(t, s, z) * win(t, z.t + 0.35, z.t + 0.7) * (1 - 0.7 * zCross(t, z));
+          if (a <= 0) return;
+          const q = EARTH.project(G, z.c[0], z.c[1]), bb = screenBox(G, z.rings), w = bb[2] - bb[0];
+          if (!q[2] || w < 70 || q[1] < LY.nameY[0] || q[1] > LY.nameY[1]) return;
+          const fs = clamp(w / Math.max(5, z.label.length) * 1.1, 22, 54);
+          VCTX.save(); VCTX.font = "900 " + fs + "px " + font;
+          const tw = VCTX.measureText(z.label).width;
+          const hit = (y) => avoid.some((r) => q[0] + tw / 2 > r.left && q[0] - tw / 2 < r.right && y + fs * 0.6 > r.top && y - fs * 0.6 < r.bottom);
+          let y = q[1] - 6 - DEP * 0.5;
+          if (hit(y)) { const alt = [y + fs * 1.4, y - fs * 1.4].find((yy) => !hit(yy) && yy > bb[1] - fs && yy < bb[3] + fs); if (alt === undefined) { VCTX.restore(); return; } y = alt; }
+          VCTX.globalAlpha = a; VCTX.textAlign = "center"; VCTX.textBaseline = "middle"; VCTX.lineJoin = "round";
+          VCTX.lineWidth = fs * 0.22; VCTX.strokeStyle = "rgba(10,14,24,0.88)"; VCTX.strokeText(z.label, q[0], y);
+          VCTX.fillStyle = "#fff"; VCTX.fillText(z.label, q[0], y);
+          VCTX.restore();
+          avoid.push({ left: q[0] - tw / 2, right: q[0] + tw / 2, top: y - fs * 0.6, bottom: y + fs * 0.6 });
+        });
       }
       function fadeWin(t, a, b, fi, fo) { return Math.min(win(t, a, a + fi), 1 - win(t, b - fo, b)); }
       const selo = Selo($("root"), V.selo, { top: 230 });   // assinatura do Universo Palito no fechamento
       // papéis de retenção (shared/retention.js): o carimbo ocupa o lugar do selo de data pequeno e cede ao ano grande;
       // a lista sai de cena quando o título ou o número grande ocupam o topo
-      const RET = Retention($("ovl"), V.retention, { W: 1080, H: 1920, punch: $("mapl"), hookY: 520, midY: 760,
-        stamp: { x: 48, y: 118 }, list: { x: 48, y: 300, w: 440 }, plant: { right: 170, y: 300 },
-        hideStamp: () => parseFloat($("year").style.opacity || "0") > 0.05,
-        avoid: (t) => { const s = S[sceneAt(t)]; return !!((s.hEl && s.hWords.some((w) => parseFloat(w.style.opacity || "0") > 0.05)) || (s.cEl && parseFloat(s.cEl.style.opacity || "0") > 0.05)); } });
+      // carimbo: no lugar do selo de data pequeno (y 118) ou, com o ano grande no topo, logo abaixo da régua (y 296)
+      const RET = Retention($("ovl"), V.retention, { W: 1080, H: 1920, punch: $("mapl"), hookY: 240, midY: 760,
+        stamp: { x: 48, y: 118 }, list: { x: 48, y: 372, w: 440 }, plant: { right: 170, y: 1250 },
+        stampY: () => (parseFloat($("year").style.opacity || "0") > 0.05 ? 296 : 118),
+        hideStamp: () => seloOn(),
+        avoid: (t) => { const s = S[sceneAt(t)]; if (seloOn()) return true;
+          if ((s.hEl && s.hWords.some((w) => parseFloat(w.style.opacity || "0") > 0.05)) || (s.cEl && parseFloat(s.cEl.style.opacity || "0") > 0.05)) return true;
+          const L = RET.listRect();   // marcador do mapa embaixo da lista: a lista sai e o marcador fica à vista
+          return !!(L && (window.__mkBoxes || []).some(([, r]) => r.left < L.right && r.right > L.left && r.top < L.bottom && r.bottom > L.top)); } });
+      function seloOn() { return !!(selo.el && parseFloat(selo.el.style.opacity || "0") > 0.05); }
       if (RET.el) { RET.el.style.zIndex = "auto"; $("ovl").insertBefore(RET.el, $("cap")); }   // abaixo da legenda
       function render(t) {
         selo.render(t);
@@ -1500,6 +1555,7 @@
         if (S[i].cardEl && +S[i].cardEl.style.opacity > 0.5) avoid.push(S[i].cardEl.getBoundingClientRect());
         if (S[i].tagEl && +S[i].tagEl.style.opacity > 0.5) avoid.push(S[i].tagEl.getBoundingClientRect());
         avoid.push({ left: 0, right: SW, top: LY.capBand[0], bottom: LY.capBand[1] }, ...hostRects());   // faixa da legenda
+        RET.areas(t).forEach((r) => avoid.push(r));   // nomes do mapa desviam do carimbo e da lista de retenção
         drawNames(t, i, GC, avoid);
         window.__mkBoxes = mkBoxes;
         // selo de data
@@ -1602,6 +1658,7 @@
         const out = [], vis = (e) => e && parseFloat(getComputedStyle(e).opacity) > 0.5;
         // sem checagem de borda: a Terra inteira tem textura
         const box = (name, e, r) => { r = r || e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ name, id: e || name, b: [r.left, r.top, r.right, r.bottom].map(Math.round) }); };
+        (V.host_zones || []).forEach((z) => out.push({ name: z.name, b: z.b, host: true }));   // legenda/boneco do vídeo por cima
         S.forEach((s) => {
           s.pins.forEach((p) => {
             if (p.kind === "region" && vis(p.el)) { box("rótulo região " + p.label, p.el); return; }

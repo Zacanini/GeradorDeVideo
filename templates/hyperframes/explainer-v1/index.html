@@ -595,7 +595,13 @@
       // papéis de retenção (shared/retention.js): cartão de conflito, carimbo, lista com ✓, finta, pergunta, regancho
       const RET = Retention(rootEl, V.retention, wideFmt
         ? { W: 1920, H: 1080, punch: stage, hookY: 250, midY: 420, stamp: { right: 40, y: 40 }, list: { right: 40, y: 110, w: 380 }, plant: { right: 40, y: 40 } }
-        : { W: 1080, H: 1920, punch: stage, hookY: 520, midY: 720, stamp: { x: 40, y: 240 }, list: { x: 40, y: 310, w: 440 }, plant: { right: 170, y: 240 } });
+        : { W: 1080, H: 1920, punch: stage, hookY: 420, midY: 720, stamp: { x: 40, y: 240 }, list: { x: 40, y: 310, w: 440 },
+            plant: { right: 170, y: 1150 }, listPulse: 2.6, hideStamp: (t) => busyTop(t), avoid: (t) => busyTop(t) });
+      // o canto de cima é das ênfases (say) e do selo: carimbo e lista saem enquanto elas estão na tela
+      function busyTop(t) {
+        if (selo.el && parseFloat(selo.el.style.opacity || "0") > 0.05) return true;
+        return V.scenes.some((s) => (s.say || []).some((x) => x.style !== "cta" && x.ta != null && x.ta - 0.2 <= t && t < x.end + 0.2));
+      }
       const CTA_MIN_TOP = V.selo && !wideFmt ? 450 : 200;   // abaixo da faixa de interface do topo (e do selo)
       const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou;
                                  sayL.style.opacity = 1 - ou; setsEl.style.opacity = 1 - 0.6 * ou;

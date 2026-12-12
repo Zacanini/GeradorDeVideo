@@ -103,12 +103,17 @@
         const u = cur ? win(t, cur.t + 0.1, cur.t + 0.45) : 0;
         if (cur) stampEl.querySelector(".tx").textContent = cur.text;
         const hide = o.hideStamp ? o.hideStamp(t) : false;
+        if (o.stampY) stampEl.style.top = o.stampY(t) + "px";   // o template pode mudar a altura (ex.: ano grande no topo)
         stampEl.style.opacity = cur && !hide ? Math.min(1, 0.15 + u) * live : 0;
         stampEl.style.transform = `perspective(600px) rotateX(${(1 - out3(u)) * 90}deg)`;
       }
       if (list) {
         const away = o.avoid ? o.avoid(t) : false;
-        const a = win(t, list.t0, list.t0 + 0.35) * live * (away ? 0 : 1);   // sai de cena quando o palco precisa do canto
+        let a = win(t, list.t0, list.t0 + 0.35) * live * (away ? 0 : 1);
+        if (o.listPulse) {   // tela apertada (vertical): a lista inteira aparece só em volta de cada ✓ novo
+          const P = o.listPulse;
+          a *= Math.max(0, ...list.rows.map((r) => Math.min(win(t, r.t - 0.75, r.t - 0.45), 1 - win(t, r.t + P, r.t + P + 0.35))));
+        }   // sai de cena quando o palco precisa do canto
         list.el.style.opacity = a;
         list.rows.forEach((r, i) => {
           const ui = out3(win(t, r.t - 0.55, r.t - 0.2)), uc = win(t, r.t, r.t + 0.22);
@@ -156,6 +161,14 @@
     return {
       el: root, render,
       stampOn: (t) => stamps.some((s) => s.t <= t + 1e-6),
+      listRect: () => (list ? list.el.getBoundingClientRect() : null),
+      // retângulos que o carimbo e a lista ocupam em t (para rótulos do mapa desviarem), mesmo antes do render do quadro
+      areas(t) {   // (sem pulso: a lista persistente reserva o canto)
+        const r = [];
+        if (stampEl && stamps.some((s) => s.t <= t + 1e-6) && +stampEl.style.opacity > 0.05) r.push(stampEl.getBoundingClientRect());
+        if (list && t >= list.t0 && !(o.avoid && o.avoid(t))) r.push(list.el.getBoundingClientRect());
+        return r;
+      },
       boxes(add) {   // add(name, el): caixas visíveis para a checagem de sobreposição
         if (hook && vis(hook.el)) add("cartão de conflito", hook.el.querySelector(".ret-hook-box"));
         if (vis(stampEl)) add("carimbo de data", stampEl);

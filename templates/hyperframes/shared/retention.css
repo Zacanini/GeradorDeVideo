@@ -7,7 +7,7 @@
 /* cartão de conflito: versais gigantes, branco + cor do canal, contorno preto + base escura translúcida */
 .ret .ret-hook { left: 50%; transform: translate(-50%, 0); z-index: 3; text-align: center; white-space: nowrap; }
 .ret .ret-hook-box { display: inline-block; padding: calc(18px * var(--ret-k)) calc(40px * var(--ret-k));
-       border-radius: calc(26px * var(--ret-k)); background: rgba(6, 8, 18, 0.58);
+       border-radius: calc(26px * var(--ret-k)); background: rgba(6, 8, 18, 0.74);
        box-shadow: 0 0 0 calc(4px * var(--ret-k)) rgba(255,255,255,0.12), 0 20px 60px rgba(0,0,0,0.55); }
 .ret .ret-hook-l { font-family: var(--ret-cond); line-height: 0.98; letter-spacing: 0.01em; color: #fff;
        text-transform: uppercase; -webkit-text-stroke: calc(10px * var(--ret-k)) #000; paint-order: stroke fill;
@@ -18,7 +18,7 @@
 .ret .ret-stamp { display: flex; align-items: center; gap: calc(12px * var(--ret-k));
        padding: calc(9px * var(--ret-k)) calc(20px * var(--ret-k)) calc(9px * var(--ret-k)) calc(14px * var(--ret-k));
        border-radius: calc(10px * var(--ret-k)); background: #f4ecd6; color: #1b1a17; border: calc(3px * var(--ret-k)) solid #1b1a17;
-       font-family: var(--ret-mono); font-weight: 700; font-size: calc(32px * var(--ret-k)); letter-spacing: 0.02em;
+       font-family: var(--ret-mono); font-weight: 700; font-size: calc(36px * var(--ret-k)); letter-spacing: 0.02em;
        box-shadow: 0 6px 18px rgba(0,0,0,0.5); transform-origin: 50% 0; white-space: nowrap; }
 .ret .ret-stamp .dot { width: calc(14px * var(--ret-k)); height: calc(14px * var(--ret-k)); border-radius: 50%; background: #d8262c; }
 
