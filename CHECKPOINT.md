@@ -37,6 +37,11 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
     (capa + textos) em `projects/<slug>/output/`. Nada publicado: publicação só com o ok do usuário.
     Melhoria possível (não feita): raios é o mais fraco no visual (2 fotos; explicação só com marcadores, o map v2
     não tem nuvem em corte). Alterações de código desta rodada ainda NÃO commitadas (branch mapa-v2).
+    (2026-12-11 21:30, Claude Opus 5.5 — Claude Code) Commits feitos na `mapa-v2` (e4573f7, 3dbb70d), sem push e
+    sem merge na `main`. Fila parada, sem container rodando. PRÓXIMO PASSO (decisão do usuário): qual vídeo
+    publicar primeiro, merge da `mapa-v2` na `main`, melhorar o visual de raios ou próximo lote. Testes: 2 falhas
+    antigas e alheias ao lote (`test_evolucao` da auditoria descontinuada e `test_galeria`).
+    Lição: parar o `fila run` pelo Windows não derruba o container; conferir `docker ps` e usar `docker stop`.
   - Motor: mapa v2 é o padrão do contrato; v2 agora desenha a `cta_box`; `revisar`/`sync` contam os eventos do v2
     (antes acusavam "trecho parado" falso).
 - **Produção:** lote de 30/11 fechado (14 finais com pacote). Postagem em lote de 05/12 agendada até 16/12
