@@ -4,6 +4,15 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
 
 > Este bloco vale mais que todos os de baixo, que são histórico.
 
+## AGORA: ganchos/engajamento + vídeo longo (2026-12-11, Claude Opus 5.5 — Claude Code)
+- Feito: análise do export do YouTube (28 dias) e de 4 referências (`projects/ref-gancho-1..4`, test-only, com
+  transcrição e `previews/folha-3s.png`). Diagnóstico, regras e lacunas do motor em
+  `agent-skills/engajamento-shorts/references/ganchos-referencias-2026-12.md` (skill ainda não alterada).
+- Rede: `studio fetch` falhou por DNS com a rede padrão; funcionou com `$env:STUDIO_NETWORK_MODE="bridge"`.
+- PRÓXIMO PASSO (decisão do usuário): (1) passar as regras para as skills e o `revisar`; (2) motor: `hook_card`,
+  checklist acumulado, carimbo de data, pausa de pergunta; (3) refazer 2 shorts fracos (pena×martelo, vombate) e
+  comparar retenção; (4) piloto longo "Como o Brasil virou o Brasil — em mapas" (wide + map v2 em 16:9).
+
 ## Situação
 - **LOTE DE 15 EM PRODUÇÃO (2026-12-08, Claude Opus 5.5 — Claude Code):** temas aprovados; brief, regras e lições em
   `.data/lote-2026-12-08/brief.md`. **UM agente produtor por vez** (correção do usuário) + um `fila run`. Revisão das

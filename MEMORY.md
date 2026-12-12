@@ -148,6 +148,22 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - Vídeos de 100–125 s não perdem para os de 60–80 s: tiveram mediana de 55% assistido contra 45%.
   - Postar 12 vídeos em 2 dias diluiu o alcance. Os dias sem postagem (2–4/dez) zeraram o feed. Prefira constância diária.
   - Todas as curvas caem forte no fim: o final ainda vaza audiência, então o encerramento em loop é prioridade.
+- Leitura de 2026-12-11 (28 dias até 10/12): média assistida 46 s ≈ 50%; só 6 comentários em 11,7 mil views
+  (CTA no fim não funciona); 74% homens; 55+ assiste 70%; TV 9% das views. Melhor retenção: GPS 98% (afirmação
+  forte com "seu"); piores: pena×martelo 33%, vombate 29%, Acre 29% (aberturas lentas ou enigmáticas).
+  Diagnóstico e regras de gancho: `agent-skills/engajamento-shorts/references/ganchos-referencias-2026-12.md`.
+  (2026-12-11, Claude Opus 5.5 — Claude Code)
+- Pedido do usuário (2026-12-11): melhorar ganchos/engajamento a partir de 4 referências (loop em cascata,
+  embalagem por contraste, cartão de conflito no quadro 0, checklist que se acumula, fim que rima com o começo) e
+  fazer vídeos longos de ~15 min com o Palito presente mas fora do foco. (2026-12-11, Claude Opus 5.5 — Claude Code)
+- Estrutura aprovada (2026-12-11): conhecimento de retenção em 5 camadas — (1) embalagem no brief + moldes por
+  canal, (2) papéis de retenção no roteiro (`roles`, `cue`, `stamp`, `retention`), (3) motor desenha os papéis,
+  (4) `revisar` barra o que faltar, (5) métricas importadas ajustam as regras. (2026-12-11, Claude Opus 5.5 — Claude Code)
+- Madrugada 2026-12-11→12: usuário liberou ATÉ 2 subagentes simultâneos (substitui o "um por vez" de 30/11 nesta
+  tarefa) e modo autônomo total para o 1º vídeo longo: `historia-guerra-paraguai-longo`, wide 16:9 tela cheia,
+  ~15 min, título "3 países contra 1: a guerra que desenhou a fronteira do Brasil". Exigência: roteiro impecável,
+  imagens certas na hora certa, bandeiras e fronteiras sem erro, sem exagero de riscos/setas, B-roll no padrão.
+  Depois do final: cortes curtos a partir do longo, com efeitos novos. (2026-12-11, Claude Opus 5.5 — Claude Code)
 - Mix aprovado para os próximos 15 vídeos (usuário, 2026-12-07): 7 de História (Brasil × vizinhos, no mapa v2), 3 "Por que o Brasil (não) tem…?", 3 de Ciência com conta surpreendente e 2 de Tecnologia. A Tecnologia agora trata de assuntos atuais e fofocas das big techs de IA (Nvidia, Anthropic, OpenAI, Meta, Grok), checados em fontes primárias. Notícia envelhece: produzir e postar estes primeiro. Evitar escândalos de conteúdo sexual (ex.: deepfakes do Grok). (2026-12-07, Claude Opus 5.5 — Claude Code)
 
 ## Estado do produto (resumo; detalhes no CHECKPOINT.md)

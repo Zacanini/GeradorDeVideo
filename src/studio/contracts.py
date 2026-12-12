@@ -492,8 +492,44 @@ class GuideBeat(_Model):
         "", description="som do boneco nesta ação: vazio = automático pela ação; none = mudo; ou um som específico")
 
 
+RetentionRole = Literal["gancho", "em_jogo", "pergunta", "finta", "regancho", "pergunta_publico", "plantio",
+                        "pagamento", "eco_final", "cta"]
+
+
+class RetentionCue(_Model):
+    """Detalhe visual do papel de retenção da cena (o motor desenha; ver engajamento-shorts)."""
+    at: str = Field("", description="palavra da narração em que o efeito entra (vazio = início da cena)")
+    text: str = Field("", max_length=40, description="finta: carimbo (padrão 'ERRADO'); pergunta_publico: texto da "
+                                                     "pergunta curta; regancho: cartão curto; plantio/pagamento: o objeto")
+
+
+class ChecklistItem(_Model):
+    text: str = Field(max_length=40, description="item curto da lista (ex.: 'Tomar Humaitá')")
+    scene: str = Field(description="id da cena em que o item é marcado com ✓")
+    at: str = Field("", description="palavra da narração em que o item ganha o ✓ (vazio = início da cena)")
+
+
+class Checklist(_Model):
+    title: str = Field("", max_length=40, description="título curto da lista (opcional)")
+    items: list[ChecklistItem] = Field(description="itens na ordem em que são marcados; a lista se acumula na tela")
+
+
+class Retention(_Model):
+    """Contrato de retenção (2026-12-11): embalagem + loop em cascata das referências. Ver
+    agent-skills/engajamento-shorts/references/ganchos-referencias-2026-12.md."""
+    hook_card: list[str] = Field([], max_length=2, description="cartão de conflito no quadro 0: 1–2 linhas curtas "
+                                                               "(até ~5 palavras no total), ex.: ['3 PAÍSES', 'CONTRA 1']")
+    big_question: str = Field("", description="a grande pergunta que o vídeo inteiro responde")
+    checklist: Checklist | None = Field(None, description="lista com ✓ que se acumula na tela (progresso da história)")
+
+
 class Scene(_Model):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,40}$")
+    roles: list[RetentionRole] = Field([], description="papéis de retenção desta cena (gancho, finta, regancho...); o "
+                                                       "motor desenha o efeito e o `revisar` confere posição e presença")
+    cue: RetentionCue | None = Field(None, description="detalhe do efeito do papel (palavra e texto curto)")
+    stamp: str = Field("", max_length=32, description="carimbo de data/lugar no canto (ex.: '24/05/1866 · Tuiuti'); "
+                                                      "fica até a próxima cena com stamp")
     narration: str = Field(description="texto falado nesta cena (PT-BR, frases curtas; números por extenso se a pronúncia importar)")
     visual: Visual
     sources: list[str] = Field([], description="ids de `sources` que sustentam os fatos desta cena")
@@ -583,8 +619,19 @@ class Script(_Model):
     music_db: float = Field(-22.0, ge=-40, le=-6)
     loudness_target_lufs: float = -14.0
     true_peak_dbtp: float = -1.5
+    retention: Retention = Field(default_factory=Retention, description="contrato de retenção: cartão de conflito, "
+                                                                        "grande pergunta e lista com ✓")
     scenes: list[Scene]
     sources: list[Source] = []
+
+    @model_validator(mode="after")
+    def _check_checklist(self) -> "Script":
+        if self.retention.checklist:
+            ids = {sc.id for sc in self.scenes}
+            for it in self.retention.checklist.items:
+                if it.scene not in ids:
+                    raise ValueError(f"retention.checklist: cena '{it.scene}' não existe")
+        return self
 
     @model_validator(mode="after")
     def _check_cta_format(self) -> "Script":
