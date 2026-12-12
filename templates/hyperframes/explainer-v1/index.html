@@ -594,13 +594,13 @@
       tl.fromTo(seloClock, { t: 0 }, { t: V.duration, duration: V.duration, ease: "none", onUpdate: () => selo.render(seloClock.t) }, 0);
       // papéis de retenção (shared/retention.js): cartão de conflito, carimbo, lista com ✓, finta, pergunta, regancho
       const RET = Retention(rootEl, V.retention, wideFmt
-        ? { W: 1920, H: 1080, punch: stage, hookY: 250, midY: 420, stamp: { right: 40, y: 40 }, list: { right: 40, y: 110, w: 380 }, plant: { right: 40, y: 40 } }
-        : { W: 1080, H: 1920, punch: stage, hookY: 420, midY: 720, stamp: { x: 40, y: 240 }, list: { x: 40, y: 310, w: 440 },
+        ? { W: 1920, H: 1080, punch: stage, hookY: 250, midY: 700, askY: 150, stamp: { right: 40, y: 40 }, list: { right: 40, y: 110, w: 380 }, plant: { right: 40, y: 40 } }
+        : { W: 1080, H: 1920, punch: stage, hookY: 420, midY: 720, stamp: { x: 40, y: 240 }, list: { x: 40, y: 340, w: 440 },
             plant: { right: 170, y: 1150 }, plantSpots: [{ right: 170, y: 1150 }, { right: 170, y: 240 }, { right: 170, y: 560 }],
-            listPulse: 2.6, hideStamp: (t) => busyTop(t), avoid: (t) => busyTop(t), collides: stageTextAt });
+            listPulse: 2.6, hideStamp: (t) => seloOn() || sayOn(t), avoid: seloOn, collides: stageTextAt });
       // textos do palco visíveis (cenário, foto, cena) que a lista e o cartão do plantio não podem cobrir
       function stageTextAt(r) {
-        const els = document.querySelectorAll("#sets text, #setfronts text, .scene .cap, .scene .plabel, .scene .credit, .scene .print .note, .scene .h-xl, .scene .h-l, .scene .kin, .scene .num");
+        const els = document.querySelectorAll(".say-in, #sets text, #setfronts text, .scene .cap, .scene .plabel, .scene .credit, .scene .print .note, .scene .h-xl, .scene .h-l, .scene .kin, .scene .num");
         for (const e of els) {
           const b = e.getBoundingClientRect();
           if (b.width < 2 || b.right < r.left || b.left > r.right || b.bottom < r.top || b.top > r.bottom) continue;
@@ -610,11 +610,10 @@
         }
         return false;
       }
-      // o canto de cima é das ênfases (say) e do selo: carimbo e lista saem enquanto elas estão na tela
-      function busyTop(t) {
-        if (selo.el && parseFloat(selo.el.style.opacity || "0") > 0.05) return true;
-        return V.scenes.some((s) => (s.say || []).some((x) => x.style !== "cta" && x.ta != null && x.ta - 0.2 <= t && t < x.end + 0.2));
-      }
+      // carimbo e lista saem no selo e quando caem em cima de texto do palco (ênfase, cenário, foto, cena)
+      function seloOn() { return !!(selo.el && parseFloat(selo.el.style.opacity || "0") > 0.05); }
+      // ênfases (say) entram por tweens próprios, depois deste quadro: o carimbo sai pelo horário delas
+      function sayOn(t) { return V.scenes.some((s) => (s.say || []).some((x) => x.style !== "cta" && x.ta != null && x.ta - 0.2 <= t && t < x.end + 0.2)); }
       const CTA_MIN_TOP = V.selo && !wideFmt ? 450 : 200;   // abaixo da faixa de interface do topo (e do selo)
       const drawFinale = (t) => { const ou = fin.render(t); stage.style.opacity = 1 - ou; capEl.style.opacity = 1 - ou;
                                  sayL.style.opacity = 1 - ou; setsEl.style.opacity = 1 - 0.6 * ou;
@@ -723,9 +722,9 @@
                                      isolateMessage(clock.t);
                                      drawSets(clock.t);
                                      drawFinale(clock.t);
-                                     RET.render(clock.t, finStart == null ? 0 : (clock.t - finStart + 0.3) / 0.5);
                                      if (drawGuide) { drawGuide(clock.t); placeCaption(clock.t); }
                                      drawSets.afterGuide(clock.t);
+                                     RET.render(clock.t, finStart == null ? 0 : (clock.t - finStart + 0.3) / 0.5);   // depois do palco: desvia do que já está na tela
                                    } }, 0);
 
       window.__layoutTimes = (s) => {

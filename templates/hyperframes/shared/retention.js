@@ -21,7 +21,7 @@
   window.Retention = function (parent, data, o = {}) {
     const none = { render() {}, boxes() {}, stampOn: () => false, areas: () => [], listRect: () => null, el: null };
     if (!data) return none;
-    const W = o.W || 1080, H = o.H || 1920, k = o.scale || (W > H ? 0.62 : 1);
+    const W = o.W || 1080, H = o.H || 1920, k = o.scale || (W > H ? 0.8 : 1);
     const root = mk(parent, "ret");
     root.style.setProperty("--ret-accent", data.accent || "#ff8a1f");
     root.style.setProperty("--ret-k", k);
@@ -79,7 +79,7 @@
       } else if (c.role === "pergunta_publico") {
         c.dim = mk(root, "ret-dim");
         c.el = mk(root, "ret-ask", '<div class="q">?</div>' + (c.text ? '<div class="tx">' + esc(c.text) + "</div>" : ""));
-        c.el.style.top = (midY - 60 * k) + "px";
+        c.el.style.top = (o.askY != null ? o.askY : midY - 60 * k) + "px";
       } else if (c.role === "regancho") {
         c.flash = mk(root, "ret-flash");
         if (c.text) { c.el = mk(root, "ret-re", "<span>" + esc(c.text) + "</span>"); c.el.style.top = midY + "px"; }
@@ -102,7 +102,8 @@
         stamps.forEach((s) => { if (s.t <= t + 1e-6) cur = s; });
         const u = cur ? win(t, cur.t + 0.1, cur.t + 0.45) : 0;
         if (cur) stampEl.querySelector(".tx").textContent = cur.text;
-        const hide = o.hideStamp ? o.hideStamp(t) : false;
+        let hide = o.hideStamp ? o.hideStamp(t) : false;
+        if (!hide && cur && o.collides && o.collides(stampEl.getBoundingClientRect())) hide = true;   // texto do palco embaixo
         if (o.stampY) stampEl.style.top = o.stampY(t) + "px";   // o template pode mudar a altura (ex.: ano grande no topo)
         stampEl.style.opacity = cur && !hide ? Math.min(1, 0.15 + u) * live : 0;
         stampEl.style.transform = `perspective(600px) rotateX(${(1 - out3(u)) * 90}deg)`;
