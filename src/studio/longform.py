@@ -69,7 +69,7 @@ def music_bed(project, script: Script, timeline: list[dict], total_ms: int, log)
     Path(str(out) + ".license.json").write_text(json.dumps(
         {"license": "trilhas combinadas: " + "; ".join(lic), "source": "music_cues do roteiro (studio)",
          "author": "Kevin MacLeod (incompetech.com)"}, ensure_ascii=False), encoding="utf-8")
-    return project.rel(out)
+    return out.resolve().relative_to(WORKSPACE.resolve()).as_posix()   # relativo ao repositório (licensed_file)
 
 
 def segments(script: Script, timeline: list[dict]) -> list[dict]:
