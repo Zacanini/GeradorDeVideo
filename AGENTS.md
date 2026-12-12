@@ -76,6 +76,7 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
       consultar `studio repertorio` antes de selecionar/criar cenas: antigos e novos usam a mesma fonte;
       comparar ações reais e limites dos candidatos. `motion list` mostra exemplos, não todo o acervo;
     - roteiro em batidas (uma ideia por frase, um visual por ideia), na voz da persona do canal;
+    - todo vídeo do zero declara os papéis de retenção (skill engajamento-shorts) (2026-12-11, Claude Opus 5.5 — Claude Code);
     - para shorts sociais, use [engajamento-shorts](agent-skills/engajamento-shorts/SKILL.md) para planejar e revisar o gancho, a entrega da promessa e a chamada à ação;
     - `narrate` → storyboard, com `layout_problems` vazio e `safe_zones.ok` no vertical;
     - `studio broll` para planejar cobertura e `studio sync` sem alertas. Confira com o storyboard se o assunto das

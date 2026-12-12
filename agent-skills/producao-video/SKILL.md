@@ -14,15 +14,15 @@ aqui o que elas dizem. Regras e limites vêm do `AGENTS.md` (regras 5, 8, 10, 11
 |---|---|---|---|
 | 0 | Retomar | `AGENTS.md`, `MEMORY.md`, `CHECKPOINT.md`; `.\studio doctor` se houver problema de ambiente | Sabe onde o trabalho parou |
 | 1 | Canal e persona | `.\studio canais suggest "tema"`, `canais show <canal>`, `canais caderno <canal>`; skill `universo-palito` | Canal escolhido, voz lida, tema não repete o caderno |
-| 2 | Projeto | `.\studio brief <slug> --title "..." --canal <canal>` | `plan/script.json` criado |
+| 2 | Projeto e embalagem | `.\studio brief <slug> --title "..." --canal <canal> --cartao "..." --pergunta "..."` (cartão: linhas separadas por barra vertical; moldes em `canais show`; skill `engajamento-shorts`) | Título-contraste, cartão de conflito e grande pergunta definidos; `plan/script.json` com `retention` |
 | 3 | Pesquisa | Fontes rastreáveis (título, editora, URL, data); fato sem fonte não entra | Fontes anotadas |
-| 4 | Roteiro em batidas | `studio-ops` (batidas, ferramenta por tipo de frase); `universo-palito`; `engajamento-shorts` se for short social; `professor` se for matemática, física ou química | Uma ideia por frase, um visual por ideia, `"channel"` no roteiro |
+| 4 | Roteiro em batidas | `studio-ops` (batidas, ferramenta por tipo de frase); `universo-palito`; `engajamento-shorts` (papéis de retenção em `roles`/`cue`/`stamp`, short ou longo); `professor` se for matemática, física ou química | Uma ideia por frase, um visual por ideia, `"channel"` no roteiro, papéis de retenção declarados |
 | 5 | Direção | `direcao-audiovisual`: consulta `.\studio repertorio`, escolhe receitas e ações, escreve `plan/direction.json`; `.\studio direcao <slug>` | `estrutura_ok`; lacunas do motor declaradas, não escondidas |
 | 6 | Imagens e B-roll | `.\studio broll <slug>`, `.\studio images find` / `fetch` (grátis e sem cadastro, regra 8; registrar `.license.json`) | Todo substantivo concreto falado tem imagem; nada de foto genérica |
 | 7 | Voz e quadros | `.\studio narrate <slug>`, `.\studio storyboard <slug>`, `.\studio sync <slug>` | `layout_problems` vazio, `safe_zones.ok` no vertical, `sync` sem alertas |
 | 8 | Conferência fala × imagem | skill `revisao-visual` sobre os quadros do storyboard | Cada frase tem o visual certo |
 | 9 | Prévia | `.\studio fila add <slug>`; `.\studio fila run` em segundo plano (um trabalhador só) | Prévia leve renderizada |
-| 10 | Revisão | `.\studio revisar <slug>` e skill `qualidade-palito`; conferir a folha de quadros; revisão independente conforme `direcao-audiovisual/references/revisao.md` | Veredito limpo + folha conferida + revisão registrada |
+| 10 | Revisão | `.\studio revisar <slug>` e skill `qualidade-palito`; o revisar confere os papéis de retenção; conferir a folha de quadros; revisão independente conforme `direcao-audiovisual/references/revisao.md` | Veredito limpo + folha conferida + revisão registrada |
 | 11 | Correção | Corrigir o roteiro e repetir do passo 7; até 3 rodadas | Limpo, ou espera o usuário (não aprovar na 4ª) |
 | 12 | Final | `.\studio fila add <slug> --etapas final,revisar,pacote,leve` | `output/<slug>.mp4`, capa e textos |
 | 13 | Entrega | Informar ao usuário: o que saiu, fontes e imagens novas, lacunas e limites. Atualizar `MEMORY.md` e `CHECKPOINT.md` se algo durável mudou | Usuário sabe o que revisar; **nada foi postado** |
@@ -63,4 +63,4 @@ aqui o que elas dizem. Regras e limites vêm do `AGENTS.md` (regras 5, 8, 10, 11
 - Metas de densidade e correção em rodadas: `qualidade-palito`.
 - Fala × imagem: `revisao-visual`.
 - Receitas, repertório e fichas por família: `direcao-audiovisual`.
-- Aulas de ciências exatas: `professor`. Shorts sociais: `engajamento-shorts`.
+- Aulas de ciências exatas: `professor`. Retenção (embalagem e papéis, short e longo): `engajamento-shorts`.

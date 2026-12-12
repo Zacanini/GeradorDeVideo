@@ -90,9 +90,11 @@ Todas as etapas têm cache por hash (entradas + parâmetros + versões). Repetir
 
 ## Fluxo brief-to-video (vídeo do zero, Fase 3)
 
-Nos shorts sociais, use `agent-skills/engajamento-shorts/SKILL.md` para casar o gancho, a resolução e o pedido ao público. No vertical, um item de `say` com `style: "cta"` insere o cartão na palavra `at`, durante o vídeo ou no encerramento.
+Em todo vídeo do zero (short ou longo), use `agent-skills/engajamento-shorts/SKILL.md`: embalagem no brief
+(`--cartao`, `--pergunta` → `retention`) e papéis de retenção nas cenas (`roles`, `cue`, `stamp`;
+`retention.checklist`). No vertical, um item de `say` com `style: "cta"` insere o cartão na palavra `at`, durante o vídeo ou no encerramento.
 
-1. `.\studio brief <slug> --title "..." --canal <canal>` cria o projeto (sem vídeo de origem). O canal define a
+1. `.\studio brief <slug> --title "..." --canal <canal> [--cartao "L1|L2" --pergunta "..."]` cria o projeto (sem vídeo de origem). O canal define a
    persona do boneco e os padrões de voz, ritmo, look e trilha (skill `universo-palito`).
 2. Pesquise o tema e anote fontes rastreáveis (título, editora, URL, data de acesso). Fato sem fonte não entra.
 3. Escreva `plan/script.json` (schema `contracts/script.schema.json`): 6–12 cenas de 4–12 s, cada uma com

@@ -85,6 +85,8 @@ publicação. Não é um enfeite aplicado no fim.
   - Pensador: dilema;
   - Geek: mecanismo escondido do dia a dia;
   - Investigador: fato surpreendente e verdadeiro.
+  - em todos: título, cartão de conflito e grande pergunta partem dos moldes do canal (ficha: `ganchos`; método na
+    skill `engajamento-shorts`). O bordão de abertura nunca vem antes do conflito.
 - **Bordões:** no máximo UM por vídeo, em rodízio. Confira o caderno de continuidade quando ele existir (Fase 2).
 - **Humor:** na dose do canal (ficha: `roteiro.humor`). Investigador > Cientista ≈ Viajante ≈ Geek > Pensador. A piada
   serve à ideia. Em tragédia o humor sai de cena.
@@ -97,7 +99,8 @@ publicação. Não é um enfeite aplicado no fim.
 - **Defeito charmoso:** aparece de vez em quando, nunca em todo vídeo e nunca atrapalhando a informação.
 - **Padrão caprichado e qualidade:** siga as metas da skill `qualidade-palito` em TODO vídeo (densidade, imagens,
   dados, cenário 2D, mapa interativo, ápice, boneco × clima).
-- **CTA:** no estilo do canal (ficha: `cta`), integrado à história, com a skill `engajamento-shorts`.
+- **CTA:** no estilo do canal (ficha: `cta`), integrado à história, com a skill `engajamento-shorts`. A chamada final
+  é de palavra-chave com recompensa (ficha: `cta_recompensa`).
 - **Assinatura (obrigatória, usuário 2026-11-24):** a última cena diz **"Esse foi mais um vídeo do Universo Palito!"**
   logo antes da pergunta final (ex.: "... Esse foi mais um vídeo do Universo Palito! Qual época eu visito agora?
   Comenta aqui!"). Na hora em que a voz diz "Universo Palito", entra sozinho no topo o selo do canal
