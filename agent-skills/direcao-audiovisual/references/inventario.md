@@ -76,3 +76,23 @@ Uma receita nasce como especificação. Para declarar suporte novo, ligue campos
 componente, valide parâmetros, examine frames críticos e seek fora de ordem, confira áudio/layout e
 registre o custo. As seis implementações específicas da parte 2 já têm essa trilha de validação na auditoria
 `motion-parte2`; para outras geometrias/mecanismos, `implementation: adaptar/novo` continua necessário.
+
+## Papéis de retenção (motor, 2026-12-12)
+
+Componente comum `templates/hyperframes/shared/retention.js` + `retention.css`, usado por `explainer-v1`
+(vertical), `map-v2` (map) e `documentary-v1` (wide). Dados: `src/studio/retention.py` a partir de
+`Scene.roles/cue/stamp` e `Script.retention` (ms absolutos; o wide soma `offset`). O roteiro declara; o motor desenha:
+- `retention.hook_card`: cartão de conflito no quadro 0 (versais, branco + cor do canal, contorno e base escura),
+  sai em ~2 s ou antes do 1º `say` da cena 0; som `hit`.
+- `stamp`: etiqueta creme de data/lugar no canto (vertical: sob a faixa do topo; map-v2: no lugar do selo de data
+  pequeno, cede ao ano grande; wide: canto superior direito); fica até a próxima cena com stamp.
+- `retention.checklist`: cartão com itens que entram e ganham ✓ na palavra `at` (som `swish` + `tick`), item da vez
+  destacado; no map-v2 sai de cena enquanto há título ou número grande; no wide é um painel lateral pequeno.
+- `finta`: carimbo vermelho (`cue.text` ou ERRADO) batendo na palavra, som `hit`; sem `guide` na cena, o boneco
+  faz `surprise` no mesmo instante (`stageform.resolve_beats`).
+- `pergunta_publico`: tela escurece levemente + "?" grande + texto curto do cue, som `pop`. A pausa vem da fala
+  (pergunta e resposta em frases separadas; `hold_ms` 600–900 na cena da pergunta se a resposta vier na seguinte).
+- `regancho`: punch de câmera + clarão curto + cartão na cor do canal (`cue.text`), som `whoosh`.
+- `plantio`/`pagamento`: cartão pequeno com alfinete, mesmo texto; no pagamento volta com brilho.
+- Revisão: `studio revisar` bloqueia/avisa pelos papéis e gera `previews/revisao_retencao.png` (um quadro por
+  efeito); o storyboard de map e wide gera `previews/storyboard_retencao.png`.
