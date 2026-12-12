@@ -158,6 +158,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--language", default="pt")
     p.add_argument("--notes", default="")
     p.add_argument("--canal", default="", help="canal do Universo Palito (ciencia, historia, filosofia, tecnologia, curiosidades)")
+    p.add_argument("--cartao", default="", help="embalagem: cartão de conflito do quadro 0 (retention.hook_card), "
+                                                "até 2 linhas separadas por | e 5 palavras, ex.: \"3 PAÍSES|CONTRA 1\"")
+    p.add_argument("--pergunta", default="", help="embalagem: a grande pergunta que o vídeo responde (retention.big_question)")
 
     p = sub.add_parser("storyboard", help="Um quadro por cena do roteiro -> previews/storyboard*.png (aprovação).")
     p.add_argument("slug")
@@ -398,7 +401,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "brief":
             from studio.brief import brief_new
 
-            _emit(brief_new(args.slug, args.title, language=args.language, notes=args.notes, canal=args.canal))
+            _emit(brief_new(args.slug, args.title, language=args.language, notes=args.notes, canal=args.canal,
+                            cartao=args.cartao, pergunta=args.pergunta))
         elif args.command == "storyboard":
             from studio.brief import storyboard
 

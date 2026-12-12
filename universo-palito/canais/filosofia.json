@@ -72,6 +72,37 @@
   "Qual lado você escolheria? Me conta nos comentários.",
   "Segue para pensar junto."
  ],
+ "ganchos": {
+  "titulo": [
+   "Você {faria X} se {condição}?",
+   "{N} contra 1: você {decidiria}?",
+   "Você ainda é você depois de {mudança}?"
+  ],
+  "cartao": [
+   [
+    "5 VIDAS",
+    "OU 1"
+   ],
+   [
+    "VIDA PERFEITA",
+    "MAS FALSA"
+   ],
+   [
+    "TODAS AS PEÇAS",
+    "TROCADAS"
+   ]
+  ],
+  "pergunta": [
+   "Você puxaria a alavanca?",
+   "Você entraria na máquina?"
+  ],
+  "evite": "'Pensa comigo…' antes do dilema; dilema sem 'você' (o público tem que estar dentro da escolha)"
+ },
+ "cta_recompensa": [
+  "Comenta SIM ou NÃO, que eu mostro o que os filósofos responderam.",
+  "Comenta o seu dilema, que o mais votado vira o próximo vídeo.",
+  "Comenta o que você escolheria, que eu respondo a melhor defesa."
+ ],
  "publicacao": {
   "hashtags": [
    "#filosofia",

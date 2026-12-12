@@ -27,6 +27,7 @@ VOICES = {"pm_alex", "pm_santa", "pf_dora"}
 ACCESSORIES = {"oculos-protecao", "jaleco", "chapeu-explorador", "relogio-bolso", "cachecol", "livro",
                "headset", "oculos-vr", "bone-detetive", "lupa"}
 LOOKS = {"classic", "cinema"}
+CARD_WORDS = 5   # cartão de conflito do quadro 0: até ~5 palavras em 1–2 linhas (contracts.Retention.hook_card)
 
 
 def _check(slug: str, c: dict) -> dict:
@@ -53,6 +54,16 @@ def _check(slug: str, c: dict) -> dict:
     music = c.get("roteiro", {}).get("music")
     if music and not (WORKSPACE / music).exists():
         raise StudioError(f"canal {slug}: trilha '{music}' não encontrada")
+    g = c.get("ganchos")
+    if g is not None:   # moldes de embalagem (skill engajamento-shorts)
+        for card in g.get("cartao", []):
+            if not (isinstance(card, list) and 1 <= len(card) <= 2 and all(isinstance(x, str) and x for x in card)):
+                raise StudioError(f"canal {slug}: ganchos.cartao {card!r} deve ter 1 ou 2 linhas de texto")
+            if sum(len(x.split()) for x in card) > CARD_WORDS:
+                raise StudioError(f"canal {slug}: ganchos.cartao {card!r} passa de {CARD_WORDS} palavras")
+    cr = c.get("cta_recompensa", [])
+    if not (isinstance(cr, list) and all(isinstance(x, str) and x for x in cr)):
+        raise StudioError(f"canal {slug}: cta_recompensa deve ser uma lista de frases")
     return c
 
 
@@ -124,8 +135,15 @@ def listing() -> list[dict]:
              "acessorios": c["boneco"].get("acessorios", [])} for k, c in channels().items()]
 
 
+EMBALAGEM = ("embalagem antes do roteiro: título no molde de `ganchos.titulo`, cartão de conflito do quadro 0 "
+             "(`retention.hook_card`, 1–2 linhas, até 5 palavras) e grande pergunta (`retention.big_question`); "
+             "a chamada final usa `cta_recompensa` (palavra-chave + recompensa). Método: skill engajamento-shorts")
+
+
 def show(slug: str) -> dict:
-    return {"slug": slug, "ficha": get(slug), "ficha_path": f"universo-palito/canais/{slug}.json",
+    c = get(slug)
+    return {"slug": slug, "ganchos": c.get("ganchos", {}), "cta_recompensa": c.get("cta_recompensa", []),
+            "embalagem": EMBALAGEM, "ficha": c, "ficha_path": f"universo-palito/canais/{slug}.json",
             "biblia": bible_section(slug)}
 
 
@@ -231,6 +249,11 @@ def check(script) -> list[str]:
                 al.append(f"cena {sc.id}: \"{frase[:50]}\" parece pergunta mas não termina em \"?\" (a voz não sobe)")
     if not script.hook:
         al.append("sem hook (promessa dos 2 primeiros segundos)")
+    ret = script.retention
+    falta = [n for n, v in (("cartão de conflito (retention.hook_card)", ret.hook_card),
+                            ("grande pergunta (retention.big_question)", ret.big_question)) if not v]
+    if falta:
+        al.append(f"embalagem incompleta: sem {' nem '.join(falta)}; moldes em `studio canais show {script.channel}`")
     if script.scenes and len(script.scenes[0].narration.split()) > 26:
         al.append(f"abertura com {len(script.scenes[0].narration.split())} palavras: o gancho deve caber em ~2 s de promessa")
     last = script.scenes[-1] if script.scenes else None

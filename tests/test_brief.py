@@ -266,3 +266,25 @@ def test_vertical_preview_and_final_use_independent_outputs_and_cache(vertical_p
     assert brief.produce(project.slug, preview=True)["cached"]
     assert brief.produce(project.slug)["cached"]
     assert renders == [("standard", "30"), ("draft", "15")]
+
+
+def test_brief_com_embalagem_grava_esqueleto_e_sem_ela_avisa(tmp_path, monkeypatch):
+    monkeypatch.setattr(project_mod, "WORKSPACE", tmp_path)
+    monkeypatch.setattr(project_mod, "SCRATCH", tmp_path / "scratch")
+    r = brief.brief_new("guerra", "Por que a Guerra do Paraguai destruiu o Paraguai?", canal="historia",
+                        cartao="3 PAÍSES | CONTRA 1", pergunta="Como um país inteiro perdeu tudo?")
+    assert r["retention"] == {"hook_card": ["3 PAÍSES", "CONTRA 1"], "big_question": "Como um país inteiro perdeu tudo?"}
+    assert "avisos" not in r and "esqueleto" in r["next"]
+    skel = Script.model_validate_json(project_mod.Project("guerra").path("plan", "script.json").read_text(encoding="utf-8"))
+    assert skel.channel == "historia" and skel.retention.hook_card == ["3 PAÍSES", "CONTRA 1"] and skel.scenes == []
+
+    r = brief.brief_new("vazio", "Sem embalagem")
+    assert r["avisos"][0].startswith("embalagem antes do roteiro: defina título-contraste, cartão e grande pergunta")
+    assert not project_mod.Project("vazio").path("plan", "script.json").exists()
+    assert "avisos" in brief.brief_new("meio", "Só cartão", cartao="4 ATAQUES|4 FRACASSOS")
+
+    with pytest.raises(project_mod.StudioError, match="2 linhas"):
+        brief.brief_new("x1", "X", cartao="A|B|C")
+    with pytest.raises(project_mod.StudioError, match="5 palavras"):
+        brief.brief_new("x2", "X", cartao="um dois três|quatro cinco seis")
+    assert not project_mod.Project("x2").exists()   # erro de embalagem não deixa projeto pela metade

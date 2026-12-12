@@ -87,6 +87,37 @@
   "Comenta a sua hipótese antes do resultado!",
   "Segue para o próximo experimento."
  ],
+ "ganchos": {
+  "titulo": [
+   "{Número absurdo}: {consequência que parece impossível}",
+   "{Coisa leve ou comum} pesa {número absurdo}",
+   "Você erraria: {pergunta cuja resposta óbvia está errada}"
+  ],
+  "cartao": [
+   [
+    "500 TONELADAS",
+    "NUMA NUVEM"
+   ],
+   [
+    "42 DOBRAS",
+    "ATÉ A LUA"
+   ],
+   [
+    "23 PESSOAS",
+    "50% DE CHANCE"
+   ]
+  ],
+  "pergunta": [
+   "Como uma coisa tão leve pode pesar tanto?",
+   "Como dobrar um papel chega até a Lua?"
+  ],
+  "evite": "'Hipótese do dia…' antes do número, e pergunta que todo mundo já sabe responder (pena × martelo: 33% assistido)"
+ },
+ "cta_recompensa": [
+  "Comenta a sua hipótese em uma palavra, que eu testo a mais votada no próximo experimento.",
+  "Comenta NÚMERO, que eu trago outro cálculo absurdo.",
+  "Comenta o que você quer que eu pese, que vira o próximo experimento."
+ ],
  "publicacao": {
   "hashtags": [
    "#ciencia",

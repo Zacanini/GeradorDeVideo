@@ -67,6 +67,37 @@
   "Manda nos comentários o próximo caso!",
   "Segue para o próximo mistério."
  ],
+ "ganchos": {
+  "titulo": [
+   "O maior {X} do mundo não tem {coisa óbvia}",
+   "A cidade onde é proibido {coisa comum}",
+   "{Coisa comum} que {faz algo absurdo}"
+  ],
+  "cartao": [
+   [
+    "MAIOR RIO",
+    "ZERO PONTES"
+   ],
+   [
+    "PROIBIDO",
+    "MORRER"
+   ],
+   [
+    "LAGO VERMELHO",
+    "ANIMAIS DE PEDRA"
+   ]
+  ],
+  "pergunta": [
+   "Por que ninguém constrói essa ponte?",
+   "Como um lago transforma bicho em estátua?"
+  ],
+  "evite": "abertura enigmática sem conflito ('Seis cubinhos no chão. Anotei…': 29% assistido); 'Caso aberto…' antes do contraste"
+ },
+ "cta_recompensa": [
+  "Comenta CASO, que o mistério mais pedido é o próximo.",
+  "Comenta a sua cidade, que eu procuro o mistério dela.",
+  "Comenta a explicação que você acha, que eu respondo a melhor no próximo caso."
+ ],
  "publicacao": {
   "hashtags": [
    "#curiosidades",

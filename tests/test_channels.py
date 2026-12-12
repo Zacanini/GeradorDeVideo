@@ -190,3 +190,26 @@ def test_descricao_youtube_longa_tira_links_das_fontes(tmp_path):
     yt = t["youtube"]["descricao"]
     assert len(yt) <= pacote.LIMITS["youtube_descricao"]
     assert "- Fonte número 3 — Editora 3" in yt and "exemplo.gov.br" not in yt
+
+
+def test_moldes_de_gancho_e_cta_com_recompensa_em_todo_canal():
+    for k in CANAIS:
+        c = channels.get(k)
+        g = c["ganchos"]
+        assert g["titulo"] and g["pergunta"] and g["evite"], k
+        assert all(1 <= len(card) <= 2 and sum(len(x.split()) for x in card) <= channels.CARD_WORDS
+                   for card in g["cartao"]), k
+        assert len(c["cta_recompensa"]) >= 2 and all("comenta" in x.lower() for x in c["cta_recompensa"]), k
+        sh = channels.show(k)
+        assert sh["ganchos"] == g and sh["cta_recompensa"] == c["cta_recompensa"] and "embalagem" in sh["embalagem"]
+    assert "Por que o Brasil" in channels.get("historia")["ganchos"]["titulo"][0]
+    with pytest.raises(StudioError, match="cartao"):
+        channels._check("x", {**channels.get("historia"), "ganchos": {"cartao": [["UM DOIS TRÊS", "QUATRO CINCO SEIS"]]}})
+
+
+def test_conferencia_acusa_embalagem_vazia():
+    s = _script(channel="historia", hook="Gancho")
+    assert any(a.startswith("embalagem incompleta") for a in channels.check(s))
+    s2 = _script(channel="historia", hook="Gancho",
+                 retention={"hook_card": ["3 PAÍSES", "CONTRA 1"], "big_question": "Como o Paraguai perdeu tudo?"})
+    assert not any("embalagem" in a for a in channels.check(s2))

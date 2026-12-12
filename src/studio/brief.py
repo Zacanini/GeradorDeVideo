@@ -23,7 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from studio.captions import STYLE_GROUPING, group_words
-from studio.contracts import Job, Script, Transcript
+from studio.contracts import Job, Retention, Script, Transcript
 from studio.hashing import sha256_file, sha256_json
 from studio.media import ffprobe_json, run_ffmpeg, tool_version
 from studio.project import (SUBDIRS, Project, StudioError, cache_key, file_hash, read_model, record_step,
@@ -39,10 +39,28 @@ WORDS_PER_S = 2.6  # estimativa de fala para o storyboard antes da narração
 
 
 # ── projeto ───────────────────────────────────────────────────────────────────
-def brief_new(slug: str, title: str, language: str = "pt", notes: str = "", canal: str = "") -> dict:
+EMBALAGEM_AVISO = ("embalagem antes do roteiro: defina título-contraste, cartão e grande pergunta "
+                   "(--cartao \"3 PAÍSES|CONTRA 1\" --pergunta \"...\", ou `retention` no plan/script.json)")
+
+
+def packaging(cartao: str = "", pergunta: str = "") -> Retention:
+    """Cartão de conflito (linhas separadas por `|`, até 2) e grande pergunta -> `retention` do roteiro."""
+    lines = [x.strip() for x in cartao.split("|") if x.strip()]
+    if len(lines) > 2:
+        raise StudioError("--cartao: no máximo 2 linhas (separe com |), ex.: \"3 PAÍSES|CONTRA 1\"")
+    from studio.channels import CARD_WORDS
+
+    if sum(len(x.split()) for x in lines) > CARD_WORDS:
+        raise StudioError(f"--cartao: até {CARD_WORDS} palavras no total (o conflito tem que caber no quadro 0)")
+    return Retention(hook_card=lines, big_question=pergunta.strip())
+
+
+def brief_new(slug: str, title: str, language: str = "pt", notes: str = "", canal: str = "", cartao: str = "",
+              pergunta: str = "") -> dict:
     project = Project(slug)
     if project.exists():
         raise StudioError(f"projeto '{slug}' já existe")
+    ret = packaging(cartao, pergunta)
     if canal:
         from studio import channels
 
@@ -54,13 +72,28 @@ def brief_new(slug: str, title: str, language: str = "pt", notes: str = "", cana
     job = Job(id=slug, mode="brief-to-video", language=language, source="", rights="confirmed",
               notes=(notes + " | " if notes else "") + f"brief: {title}")
     project.save_job(job)
+    has_pack = bool(ret.hook_card or ret.big_question)
+    if has_pack:   # esqueleto do roteiro com a embalagem: o agente completa (cenas etc.) sem apagar `retention`
+        skel = {"project": slug, "title": title, **({"channel": canal} if canal else {}),
+                "retention": ret.model_dump(exclude_defaults=True), "scenes": []}
+        write_json(project.path("plan", "script.json"), skel)
     nxt = "escreva plan/script.json (schema contracts/script.schema.json) e rode `studio storyboard`"
     if canal:
-        nxt = (f"leia a persona com `studio canais show {canal}`; escreva plan/script.json com \"channel\": \"{canal}\" "
-               "(schema contracts/script.schema.json) e rode `studio storyboard`")
+        nxt = (f"leia a persona com `studio canais show {canal}` (moldes de gancho e cta_recompensa); escreva "
+               f"plan/script.json com \"channel\": \"{canal}\" (schema contracts/script.schema.json), declare os papéis "
+               "de retenção nas cenas (skill engajamento-shorts) e rode `studio storyboard`")
     else:
         nxt += "; vídeo do zero precisa de canal (`studio canais list`, campo \"channel\")"
-    return {"project": slug, "path": f"projects/{slug}", "canal": canal or None, "next": nxt}
+    if has_pack:
+        nxt = "plan/script.json já tem o esqueleto com `retention`: complete as cenas sem apagar esse bloco; " + nxt
+    out = {"project": slug, "path": f"projects/{slug}", "canal": canal or None,
+           "retention": ret.model_dump(include={"hook_card", "big_question"}), "next": nxt}
+    avisos = []
+    if not ret.hook_card or not ret.big_question:
+        avisos.append(EMBALAGEM_AVISO + (f"; moldes do canal em `studio canais show {canal}`" if canal else ""))
+    if avisos:
+        out["avisos"] = avisos
+    return out
 
 
 def load_script(project: Project) -> Script:

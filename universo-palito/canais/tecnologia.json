@@ -68,6 +68,37 @@
   "Qual tecnologia você quer que eu desmonte?",
   "Segue para a próxima versão."
  ],
+ "ganchos": {
+  "titulo": [
+   "O seu {objeto} só {funciona} porque {causa surpreendente}",
+   "Sem {X}, o seu {objeto} {erraria por N}",
+   "Por que o seu {objeto} {faz algo estranho}?"
+  ],
+  "cartao": [
+   [
+    "SEU GPS",
+    "ERRARIA 10 KM"
+   ],
+   [
+    "SENHA 123456",
+    "1 SEGUNDO"
+   ],
+   [
+    "SEU FONE",
+    "FAZ BARULHO"
+   ]
+  ],
+  "pergunta": [
+   "Como o seu GPS sabe onde você está?",
+   "Quanto tempo a sua senha aguenta?"
+  ],
+  "evite": "'Atualização disponível…' antes do conflito; falar do aparelho em geral em vez do SEU (o GPS com 'seu' segurou 98%)"
+ },
+ "cta_recompensa": [
+  "Comenta o aparelho da sua casa, que eu desmonto ele no próximo vídeo.",
+  "Comenta TESTE, que eu mostro qual senha aguenta mais.",
+  "Comenta o app que você mais usa, que o próximo vídeo abre ele por dentro."
+ ],
  "publicacao": {
   "hashtags": [
    "#tecnologia",

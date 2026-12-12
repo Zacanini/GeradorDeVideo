@@ -78,6 +78,38 @@
   "Qual época você quer que eu visite? Comenta!",
   "Segue para a próxima viagem."
  ],
+ "ganchos": {
+  "titulo": [
+   "Por que o Brasil {fez X} e os vizinhos {fizeram Y}?",
+   "{N} países contra 1: {o que aconteceu}",
+   "{N} ataques, {N} fracassos: {o que mudou na última vez}",
+   "{Figura}: o homem que {feito absurdo}"
+  ],
+  "cartao": [
+   [
+    "3 PAÍSES",
+    "CONTRA 1"
+   ],
+   [
+    "4 ATAQUES",
+    "4 FRACASSOS"
+   ],
+   [
+    "18 PAÍSES",
+    "E UM BRASIL"
+   ]
+  ],
+  "pergunta": [
+   "Como um país desse tamanho não se partiu?",
+   "Por que só a quinta tentativa deu certo?"
+  ],
+  "evite": "abrir com o bordão ('Ajusta o relógio…') antes do conflito: o cartão e a 1ª frase falam o conflito; o bordão vem depois"
+ },
+ "cta_recompensa": [
+  "Comenta o nome do seu estado, que o próximo mapa é dele.",
+  "Comenta o país vizinho que você quer ver, que ele ganha o próximo mapa.",
+  "Comenta MAPA, que eu mostro como o Brasil ficou desse tamanho."
+ ],
  "publicacao": {
   "hashtags": [
    "#historia",
