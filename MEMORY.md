@@ -44,6 +44,12 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   - **Autorizado em 2026-11-24:** download das dez imagens do Wikimedia Commons listadas em `projects/roma-engenharia-da-agua/plan/acervo-lapidacao-serie.md`, para a segunda prévia dos cinco shorts de história das invenções.
   - **Autorizado e baixado em 2026-12-07:** Natural Earth estados/províncias e rios (naciscdn.org) e NASA Black Marble 2016 (Terra à noite, assets.science.nasa.gov), em `/models/geo`, para o mapa novo. (2026-12-07, Claude Opus 5.5 — Claude Code)
   - **Autorizado e baixado em 2026-12-07:** NASA Blue Marble com batimetria (oceano claro): mundo 2 km + blocos B1, B2, C1, C2 (~290 MB) em `/models/geo`. Os outros 4 blocos só quando um tema pedir (perguntar antes). (2026-12-07, Claude Opus 5.5 — Claude Code)
+  - **Exceção paga: RunPod (usuário, 2026-12-13).** Ideia dele: alugar GPU na RunPod para voz (e o que mais
+    precisar de GPU) — "não tem problema ser pago, é barato e ganha performance, qualidade e tempo". O usuário cria
+    a conta, põe crédito e a chave (no `.env`, fora do git); o agente não mexe em cadastro/pagamento. Avisar o tempo
+    de máquina antes de cada uso e desligar o Pod ao terminar. Não vale para outros serviços pagos. Plano técnico
+    anterior: `PLANO_ESTUDIO_HIBRIDO_GPU.md`. Disco: ele vai mover vídeos antigos para o Google Drive.
+    (2026-12-13, Claude Opus 5.5 — Claude Code)
   - **Autorizado em 2026-11-29 (permanente):** baixar imagens E vídeos grátis, sem cadastro, para os vídeos do zero; sem pedir ok a cada vez. Registrar origem (`.license.json`) e informar o que entrou.
 - **Teste dos 5 vídeos (2026-11-29/30):** o usuário aprovou 5 temas e o desenho A/B Sonnet × Opus (roteiro do Opus em 2 vídeos, do Sonnet em 2; revisão sempre por subagente Opus novo; um agente e uma fila por vez). Detalhes e ponto de retomada no CHECKPOINT. O usuário quer economia de tokens e ver vídeo logo; pausou a auditoria E1/E2.
   - **Telemetria:** não rodar o "beacon" `hyperframes events` das skills HyperFrames.

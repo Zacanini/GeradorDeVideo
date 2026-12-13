@@ -52,6 +52,8 @@ Arquitetura e decisões: `ARCHITECTURE.md`. Blueprint original: `PLANO_ESTUDIO_I
      fontes grátis e sem cadastro, como o Wikimedia Commons via `studio images`. Pode buscar e baixar sem pedir;
      registre a origem (`.license.json`) e informe o que entrou.
    - Nada de serviços com login ou pagos (ex.: HeyGen).
+   - **Exceção paga (usuário, 2026-12-13):** RunPod (GPU alugada) para voz e etapas pesadas. Conta, crédito e
+     chave são do usuário; avisar o tempo de máquina antes e desligar ao terminar. Detalhes no `MEMORY.md`.
    - Não rodar o beacon de telemetria das skills HyperFrames (`hyperframes events`).
 9. **Direitos autorais:** não fazer ressalvas nem desaconselhar o uso de mídia de terceiros, e não restringir fontes
    por licença. A decisão é do usuário; só registre a origem (regra 6).
