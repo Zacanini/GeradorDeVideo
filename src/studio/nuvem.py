@@ -277,18 +277,23 @@ def enviar(slug: str = "", modelos: bool = False) -> dict:
     return saida
 
 
-def comando_remoto(args: list[str], quando: datetime | None = None) -> tuple[str, str]:
-    """Linha de shell que roda `studio <args>` em segundo plano no Pod. Cada argumento vai citado (regra 7)."""
+def comando_remoto(args: list[str], quando: datetime | None = None, script: bool = False) -> tuple[str, str]:
+    """Linha de shell que roda `studio <args>` (ou `bash <script do repo> <args>`) em segundo plano no Pod.
+
+    Cada argumento vai citado (regra 7). Scripts só de dentro do repositório (`docker/cloud/...`).
+    """
     if not args:
         raise StudioError("diga o comando: studio nuvem rodar -- <comando do studio>")
+    if script and (args[0].startswith("/") or ".." in Path(args[0]).parts or not args[0].endswith(".sh")):
+        raise StudioError("script: caminho .sh relativo ao repositório (ex.: docker/cloud/vozes/teste.sh)")
     log = f"logs/nuvem-{(quando or _agora()):%Y%m%d-%H%M%S}.log"
-    linha = " ".join(shlex.quote(a) for a in ["python", "-m", "studio", *args])
+    linha = " ".join(shlex.quote(a) for a in (["bash", *args] if script else ["python", "-m", "studio", *args]))
     return log, f"mkdir -p logs && nohup {linha} > {log} 2>&1 < /dev/null & echo $!"
 
 
-def rodar(args: list[str]) -> dict:
+def rodar(args: list[str], script: bool = False) -> dict:
     est = _carregar()
-    log, linha = comando_remoto(args)
+    log, linha = comando_remoto(args, script=script)
     r = _remoto(est, linha)
     if r.returncode:
         raise StudioError(f"falhou ao iniciar: {r.stderr[-400:]}")

@@ -41,6 +41,11 @@ def test_comando_remoto_cita_cada_argumento():
     assert linha.startswith("mkdir -p logs && nohup python -m studio narrate ")
     with pytest.raises(StudioError):
         nuvem.comando_remoto([])
+    _, sh = nuvem.comando_remoto(["docker/cloud/vozes/teste.sh", "saida"], quando=T0, script=True)
+    assert "nohup bash docker/cloud/vozes/teste.sh saida >" in sh
+    for ruim in (["/etc/x.sh"], ["../x.sh"], ["docker/cloud/x.py"]):
+        with pytest.raises(StudioError):
+            nuvem.comando_remoto(ruim, script=True)
 
 
 def test_chave_da_api_vem_do_env(pasta):
