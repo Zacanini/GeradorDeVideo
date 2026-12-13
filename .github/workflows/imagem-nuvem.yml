@@ -1,9 +1,15 @@
 # Monta a imagem da nuvem (RunPod) no GitHub, sem subir gigabytes da internet de casa.
-# Roda só quando disparado à mão (aba Actions → "Imagem da nuvem" → Run workflow). Pacote privado no GHCR.
+# Roda quando a receita da imagem muda (docker/) ou à mão (aba Actions → "Imagem da nuvem" → Run workflow).
+# Pacote privado no GHCR.
 name: Imagem da nuvem
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "docker/**"
+      - ".github/workflows/imagem-nuvem.yml"
 
 permissions:
   contents: read
