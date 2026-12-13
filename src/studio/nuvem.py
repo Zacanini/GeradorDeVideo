@@ -23,8 +23,10 @@ API: REST v2 (https://api.runpod.io/v2), conferida na documentação em 2026-12-
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -197,18 +199,82 @@ def _remoto(est: dict, comando: str) -> subprocess.CompletedProcess:
                           capture_output=True, text=True)
 
 
-def enviar(slug: str, modelos: bool = False) -> dict:
+def midia_usada(slug: str) -> list[Path]:
+    """Arquivos da library/ citados no plano do projeto (trilhas, B-roll, vozes), com o .license.json ao lado.
+
+    Galerias e amostras nunca vão: só o que o vídeo usa. Os efeitos sonoros (library/sfx) o próprio estúdio gera.
+    """
+    plano = WORKSPACE / "projects" / slug / "plan"
+    achados: set[Path] = set()
+    for f in plano.rglob("*") if plano.is_dir() else []:
+        if f.is_file() and f.suffix in (".json", ".html", ".md", ".py", ".txt") and f.stat().st_size < 20_000_000:
+            for m in re.finditer(r"library/[\w./\-]+", f.read_text(encoding="utf-8", errors="ignore")):
+                p = WORKSPACE / m.group(0).rstrip(".")
+                if p.is_file() and not p.name.endswith(".license.json"):
+                    achados.add(p)
+                    lic = p.with_name(p.name + ".license.json")
+                    if lic.is_file():
+                        achados.add(lic)
+    return sorted(achados)
+
+
+def fonte_publica(arq: Path) -> str:
+    """Link de origem (http/https) registrado no .license.json, se houver."""
+    lic = arq.with_name(arq.name + ".license.json")
+    if not lic.is_file():
+        return ""
+    try:
+        src = json.loads(lic.read_text(encoding="utf-8")).get("source", "")
+    except (ValueError, OSError):
+        return ""
+    return src if isinstance(src, str) and src.startswith(("http://", "https://")) else ""
+
+
+def _sha256(arq: Path) -> str:
+    h = hashlib.sha256()
+    with arq.open("rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def enviar(slug: str = "", modelos: bool = False) -> dict:
+    """Código sempre (sem library/); com projeto, o projeto e só a mídia que ele cita.
+
+    Mídia com link público é baixada lá, pela internet do datacenter, e conferida pelo hash; o resto sobe do PC.
+    """
     est = _carregar()
     alvo = f"root@{est['host']}"
-    _rsync(est, f"{WORKSPACE}/", f"{alvo}:{REMOTO}/", EXCLUIR)
-    proj = WORKSPACE / "projects" / slug
-    if not proj.is_dir():
-        raise StudioError(f"projeto não existe: {slug}")
-    _remoto(est, f"mkdir -p projects/{shlex.quote(slug)}")
-    _rsync(est, f"{proj}/", f"{alvo}:{REMOTO}/projects/{slug}/", ["output/*.mp4", "previews/*.mp4", "logs"])
+    _rsync(est, f"{WORKSPACE}/", f"{alvo}:{REMOTO}/", EXCLUIR + ["library"])
+    saida: dict = {"codigo": True, "modelos": modelos}
+    if slug:
+        proj = WORKSPACE / "projects" / slug
+        if not proj.is_dir():
+            raise StudioError(f"projeto não existe: {slug}")
+        _remoto(est, f"mkdir -p projects/{shlex.quote(slug)}")
+        _rsync(est, f"{proj}/", f"{alvo}:{REMOTO}/projects/{slug}/", ["output/*.mp4", "previews/*.mp4", "logs"])
+        baixados, subir = [], []
+        for arq in midia_usada(slug):
+            rel = arq.relative_to(WORKSPACE).as_posix()
+            src = fonte_publica(arq)
+            if src:
+                d = shlex.quote(f"{REMOTO}/{rel}")
+                r = _remoto(est, f"mkdir -p \"$(dirname {d})\" && curl -fsSL --max-time 180 -o {d} {shlex.quote(src)}"
+                                 f" && sha256sum {d}")
+                if r.returncode == 0 and r.stdout.split()[:1] == [_sha256(arq)]:
+                    baixados.append(rel)
+                    continue
+            subir.append(rel)
+        if subir:
+            lista = Path(os.environ.get("TMPDIR", "/tmp")) / "nuvem_midia.txt"
+            lista.write_text("\n".join(subir) + "\n", encoding="utf-8")
+            ssh = " ".join(shlex.quote(a) for a in _ssh_base(est))
+            subprocess.run(["rsync", "-az", "--partial", "-e", ssh, f"--files-from={lista}",
+                            f"{WORKSPACE}/", f"{alvo}:{REMOTO}/"], check=True)
+        saida.update(projeto=slug, midia_baixada_na_fonte=baixados, midia_enviada=subir)
     if modelos:
         _rsync(est, "/models/kokoro/", f"{alvo}:/models/kokoro/", [])
-    return {"enviado": slug, "modelos": modelos}
+    return saida
 
 
 def comando_remoto(args: list[str], quando: datetime | None = None) -> tuple[str, str]:

@@ -85,6 +85,26 @@ def test_gpus_so_nvidia_secure_com_estoque_por_preco(monkeypatch):
     assert g[1]["usd_hora"] == 0.89 and g[1]["datacenters"] == ["EU-RO-1"]
 
 
+def test_midia_usada_so_o_que_o_plano_cita(pasta):
+    lib = pasta / "library"
+    (lib / "music").mkdir(parents=True)
+    (lib / "sets-gallery").mkdir()
+    (lib / "music" / "crusade.mp3").write_bytes(b"x")
+    (lib / "music" / "crusade.mp3.license.json").write_text(
+        '{"source": "https://incompetech.com/Crusade.mp3"}', encoding="utf-8")
+    (lib / "music" / "nao-usada.mp3").write_bytes(b"y")
+    (lib / "sets-gallery" / "galeria.png").write_bytes(b"z")
+    plano = pasta / "projects" / "p" / "plan"
+    plano.mkdir(parents=True)
+    (plano / "edit_plan.json").write_text('{"music": "library/music/crusade.mp3", "x": "library/inexistente.mp3"}',
+                                          encoding="utf-8")
+    usados = [p.relative_to(pasta).as_posix() for p in nuvem.midia_usada("p")]
+    assert usados == ["library/music/crusade.mp3", "library/music/crusade.mp3.license.json"]
+    assert nuvem.fonte_publica(lib / "music" / "crusade.mp3") == "https://incompetech.com/Crusade.mp3"
+    assert nuvem.fonte_publica(lib / "music" / "nao-usada.mp3") == ""
+    assert nuvem.midia_usada("nao-existe") == []
+
+
 def test_ligar_recusa_segunda_maquina(pasta):
     nuvem._salvar({"id": "pod3"})
     with pytest.raises(StudioError, match="já há"):

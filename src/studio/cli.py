@@ -401,13 +401,13 @@ def main(argv: list[str] | None = None) -> int:
             from studio import nuvem
 
             a, alvo = args.action, args.arg
-            if a in ("enviar", "trazer") and len(alvo) != 1:
-                raise StudioError(f"nuvem {a} <projeto>")
+            if (a == "trazer" and len(alvo) != 1) or (a == "enviar" and len(alvo) > 1):
+                raise StudioError(f"nuvem {a} <projeto>" + (" (ou sem projeto: só o código)" if a == "enviar" else ""))
             _emit({"chave": lambda: nuvem.chave(),
                    "gpus": lambda: nuvem.gpus(),
                    "ligar": lambda: nuvem.ligar(args.gpu, args.minutos, args.imagem, args.disco, args.nuvem),
                    "estado": lambda: nuvem.estado(),
-                   "enviar": lambda: nuvem.enviar(alvo[0], modelos=args.modelos),
+                   "enviar": lambda: nuvem.enviar(alvo[0] if alvo else "", modelos=args.modelos),
                    "rodar": lambda: nuvem.rodar(alvo),
                    "log": lambda: nuvem.log(args.linhas),
                    "trazer": lambda: nuvem.trazer(alvo[0]),
