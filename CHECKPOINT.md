@@ -16,9 +16,11 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
   Pod nasce com `stopAt`; `desligar` apaga o Pod e recusa se há resultado não trazido), `tests/test_nuvem.py`,
   `docker/cloud/` (estúdio + sshd), workflow manual `.github/workflows/imagem-nuvem.yml` (monta e publica no GHCR
   privado). `openssh-client rsync` entraram no Dockerfile do estúdio: a imagem local precisa ser reconstruída.
-- PRÓXIMO: (a) usuário cria conta, crédito e `RUNPOD_API_KEY` no `.env`; (b) com o ok dele: push para o GitHub
-  pessoal (Zacanini/GeradorDeVideo), rodar o workflow, cadastrar o acesso ao GHCR na RunPod (`RUNPOD_REGISTRY_ID`)
-  ou deixar o pacote público; (c) reconstruir a imagem local; (d) teste curto ligar→enviar→rodar→trazer→desligar.
+- Plano fixo: `PLANO_RUNPOD.md` (fases 0–5). Push feito (repo é PÚBLICO); workflow montou
+  `ghcr.io/zacanini/video-studio-nuvem:latest`, que saiu PÚBLICO (só ferramentas, sem código nem segredo) → não
+  precisa de credencial de registro na RunPod.
+- PRÓXIMO: (a) usuário põe `RUNPOD_API_KEY` no `.env` (só a "Chave API"); (b) `studio nuvem gpus` (sem custo);
+  (c) reconstruir a imagem local (openssh-client/rsync); (d) teste curto ligar→enviar→rodar→trazer→desligar.
 
 ## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
 - Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira
