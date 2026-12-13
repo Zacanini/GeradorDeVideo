@@ -164,6 +164,9 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
   ~15 min, título "3 países contra 1: a guerra que desenhou a fronteira do Brasil". Exigência: roteiro impecável,
   imagens certas na hora certa, bandeiras e fronteiras sem erro, sem exagero de riscos/setas, B-roll no padrão.
   Depois do final: cortes curtos a partir do longo, com efeitos novos. (2026-12-11, Claude Opus 5.5 — Claude Code)
+- Longo da Guerra do Paraguai (2026-12-12): com a regra das 3 rodadas atingida, o usuário escolheu "mais uma
+  rodada" (4 reganchos + assinatura) em vez de soltar o final como estava: prefere qualidade a pressa. Final e 5 cortes
+  verticais aprovados pelo agente (modo autônomo); nada postado. (2026-12-12, Claude Opus 5.5 — Claude Code)
 - Mix aprovado para os próximos 15 vídeos (usuário, 2026-12-07): 7 de História (Brasil × vizinhos, no mapa v2), 3 "Por que o Brasil (não) tem…?", 3 de Ciência com conta surpreendente e 2 de Tecnologia. A Tecnologia agora trata de assuntos atuais e fofocas das big techs de IA (Nvidia, Anthropic, OpenAI, Meta, Grok), checados em fontes primárias. Notícia envelhece: produzir e postar estes primeiro. Evitar escândalos de conteúdo sexual (ex.: deepfakes do Grok). (2026-12-07, Claude Opus 5.5 — Claude Code)
 
 ## Estado do produto (resumo; detalhes no CHECKPOINT.md)

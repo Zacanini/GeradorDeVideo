@@ -4,6 +4,69 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
 
 > Este bloco vale mais que todos os de baixo, que são histórico.
 
+## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
+- Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira
+  do Brasil". Roteiro gerado por `projects/historia-guerra-paraguai-longo/plan/build_script.py` (fonte única; editar
+  lá e rodar `python -I build_script.py`): 90 cenas, ~1.850 palavras, 7 capítulos, papéis de retenção, checklist,
+  stamps, zonas históricas (faixa Apa–Branco), bandeira imperial via `flag_files`. Imagens: `plan/picks1.json`.
+- Subagentes: camadas 1–2 FEITAS (commits 2a4bc86, e9c9984). Camadas 3–4 (motor + revisar) e mapa v2 16:9 no wide
+  (+ `zones`, `flag_files`) em andamento por subagentes.
+- Depois: narrate → storyboard → prévia → revisão → final → pacote → cortes curtos do longo.
+- (2026-12-12 01:25, Claude Opus 5.5 — Claude Code) PAROU POR LIMITE DE USO. Estado: roteiro + `direction.json`
+  válidos (`studio direcao` estrutura_ok); 39 imagens conferidas em `previews/folha-midia.png` (a imagem do "tratado"
+  do Commons era o de 1882 → trocada por `tratado-ilustracao.png`, ilustração própria marcada como tal); pronúncias
+  novas em `prosody.PRONUNCIA` (não commitadas). `studio narrate` rodou em segundo plano numa versão anterior do
+  roteiro (cache por texto: rodar de novo). Subagentes do motor (camadas 3–4: commits 22b3047, 21890f5; mapa v2 16:9 +
+  `zones`/`flag_files`) podem ter deixado mudanças NÃO commitadas: conferir `git status` e os relatórios antes de
+  seguir. Retomar: `studio narrate` → `studio storyboard` (wide) → conferir mapa 16:9 → prévia → revisão → final →
+  pacote → cortes curtos. Faixa Apa–Branco é aproximada (borda sul = fronteira atual do Apa).
+- (2026-12-12 03:00, Claude Opus 5.5 — Claude Code) Retomado. Camadas 3–4 FEITAS (componente
+  `shared/retention.js`, `revisar._retencao`; commits 22b3047…f9dfccb). Mapa v2 16:9 no wide FEITO (46c4d5e, fc0b22e;
+  `zones`, `flag_files`; render ~6,6 s por s de mapa, com cache). Pendências do motor: 2 linhas no `brief.py`
+  (sons do cartão/lista e storyboard de retenção no vertical); título da cena 0 aparece atrás do cartão no map-v2.
+  Longo: 95 cenas, ~2.030 palavras; narrate + storyboard em andamento.
+- (2026-12-12, Claude Opus 5.5 — Claude Code) O Windows Update reiniciou o PC às 03:29 e de novo às 04:29 (o mesmo
+  aconteceu em 09/12 às 03:31). Narração completa (782,9 s, em cache); storyboard parou no capítulo 4
+  (`storyboard_c00..c04.png`), faltam c05–c07. Retomar: `.\studio storyboard historia-guerra-paraguai-longo`
+  (refaz só o que falta por cache) → conferir folhas → prévia.
+- (2026-12-12 ~11h, Claude Opus 5.5 — Claude Code) Retomado a pedido. Usuário pediu trilha e efeitos certos (o
+  horizontal antigo usava `pad-estudio`, zumbido sintético, e efeitos cartunescos). Feito: `music_cues` (trilha por
+  capítulo, faixas igualadas a −20 LUFS) e `sfx_theme: "documentario"` (74dfdaf); legenda do wide com a grafia do
+  roteiro, mapa 16:9 abre o zoom até caber marcadores (8261ba2). Roteiro revisado pelas folhas (anacronismo "MS" em
+  1864, monumento ≠ retrato, cartões sobre o documento, focos de retrato, lugares falados viram alfinete). Prévia em
+  render (`previews/historia-guerra-paraguai-longo_previa.mp4`).
+- (2026-12-12 tarde, Claude Opus 5.5 — Claude Code) Prévias: rodada 1 enviada ao usuário; rodada 2
+  (`previews/rodada2_previa.mp4`, folha `previews/folha-rodada2-10s.png`) com mapa contínuo (c0b2603) reprovou só
+  no crédito sob o punch. Rodada 3 em render com: crédito fora do punch e título da foto escondido durante a ênfase
+  central (b5cafea); tratado num quadro 16:9 próprio (`assets/media/tratado-quadro.png`, fonte
+  `plan/tratado-quadro.html`) para não ficar sob carimbo/lista; marcador no início do `regancho5`.
+  Cortes curtos: `Clip.retention` (cartão de conflito, carimbos, finta/regancho/pergunta/plantio no short-v1, mesmo
+  `shared/retention.js`; teste `tests/test_clip_retention.py`). Plano: master LIMPO (caption_style none, copiar para
+  `output/<slug>_limpo.mp4`, depois voltar a legenda e reproduzir o final por cache de segmentos) → projeto
+  long-to-shorts `historia-guerra-paraguai-cortes` → transcript.json trocado pelas palavras da narração com a grafia
+  do roteiro → 5 clips (tempos do longo): abertura 0–30,6; Antônio João 184,9–214,8 + 702,2–716,4 (remove o meio);
+  Riachuelo 274,4–311,4; Curupaiti 395,7–435,8 (fecha na pergunta ao público); Hayes 659,7–677,1 + 732,7–752,3.
+- (2026-12-12 fim de tarde, Claude Opus 5.5 — Claude Code) Rodada 3: QC limpo (`previews/rodada3_leve.mp4` enviada;
+  folha `previews/folha-rodada3-10s.png`). `studio revisar` = "revisar" (178 itens, quase todos heurísticas de short:
+  "fala fora do mapa", trechos parados de 5–10 s em pinturas). Reais e pendentes: 4 trechos > 90 s sem regancho
+  (0–162, 234–353, 353–460, 653–783; cap. 7 sem regancho) e a última cena sem a assinatura "Esse foi mais um vídeo
+  do Universo Palito!" — ambos mudam a narração (novo render completo, ~1,5 h). Já corrigidos no roteiro sem mudar a
+  fala (entram no final): climas de finta-um/antonio-joao-hoje, palavras `at` não achadas, `route_at` de Cerro Corá,
+  título "balões" (2 linhas se sobrepunham). Regra das 3 rodadas atingida: final ESPERA o ok do usuário.
+- (2026-12-12 noite, Claude Opus 5.5 — Claude Code) Usuário pediu "mais uma rodada". FEITO: 4 reganchos novos
+  (regancho-aposta, -sul, -cilada, -juiz; nenhum trecho > 90 s, cap. 7 coberto) e a assinatura na cena `cta`. Final
+  QC ok; `studio revisar --final` só com heurísticas de short e a velocidade 1.0 (mantida). Pacote do longo:
+  miniatura 16:9 (`output/miniatura.jpg`), capítulos na descrição, créditos agrupados por licença (ef10bdf).
+  BUG ACHADO E CORRIGIDO (0abaf65): a legenda perdia a 1ª palavra de quase toda cena (91 de 2.105 no longo; afeta
+  todos os formatos, vídeos antigos também). Longo re-renderizando com a legenda certa
+  (`.\studio produce historia-guerra-paraguai-longo`; o mestre limpo não muda).
+  Cortes: projeto `historia-guerra-paraguai-cortes` (fonte `inbox/historia-guerra-paraguai-limpo.mp4`, mestre sem
+  legenda); plano e legendas gerados por `projects/historia-guerra-paraguai-longo/plan/cortes_plan.py` (rodar no
+  container; tempos por id de cena, `pad_out_ms` 0 para não vazar a fala seguinte, números por extenso repartidos em
+  palavras). 5 clips em `output/` com QC ok e quadros conferidos (abertura 30,6 s; antonio-joao 45 s; riachuelo
+  37 s; curupaiti 40 s; hayes 55 s); cópias leves em `leves/` enviadas. Carimbo do short-v1 centrado sob o título
+  (a1d2bfa). Próximo: conferir o final novo (QC + folha), mandar cópia leve; postar só com o ok do usuário.
+
 ## AGORA: ganchos/engajamento + vídeo longo (2026-12-11, Claude Opus 5.5 — Claude Code)
 - Feito: análise do export do YouTube (28 dias) e de 4 referências (`projects/ref-gancho-1..4`, test-only, com
   transcrição e `previews/folha-3s.png`). Diagnóstico, regras e lacunas do motor em
