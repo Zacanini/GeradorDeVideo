@@ -65,7 +65,8 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
   container; tempos por id de cena, `pad_out_ms` 0 para não vazar a fala seguinte, números por extenso repartidos em
   palavras). 5 clips em `output/` com QC ok e quadros conferidos (abertura 30,6 s; antonio-joao 45 s; riachuelo
   37 s; curupaiti 40 s; hayes 55 s); cópias leves em `leves/` enviadas. Carimbo do short-v1 centrado sob o título
-  (a1d2bfa). Próximo: conferir o final novo (QC + folha), mandar cópia leve; postar só com o ok do usuário.
+  (a1d2bfa). Final novo com a legenda certa: QC ok, 817,1 s (render 3443 s); cópias em `previews/final_leve.mp4` (720p) e `previews/final_celular.mp4` (540p, enviada). (2026-12-13, Claude Opus 5.5 — Claude Code)
+  PRÓXIMO: só postar, com o ok do usuário (longo + 5 cortes; textos em `output/publicacao.md`).
 
 ## AGORA: ganchos/engajamento + vídeo longo (2026-12-11, Claude Opus 5.5 — Claude Code)
 - Feito: análise do export do YouTube (28 dias) e de 4 referências (`projects/ref-gancho-1..4`, test-only, com
