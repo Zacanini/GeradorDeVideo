@@ -67,6 +67,24 @@ def test_desligar_depois_de_trazer(pasta, monkeypatch):
     assert nuvem.desligar()["desligado"] == "pod2"
 
 
+def test_gpus_so_nvidia_secure_com_estoque_por_preco(monkeypatch):
+    cat = {"gpus": [
+        {"id": "NVIDIA GeForce RTX 4090", "manufacturer": "NVIDIA", "secure": True, "availability": "MEDIUM",
+         "price": {"secure": 0.89}, "memory": 24, "minVcpuCount": 8, "minRam": 31,
+         "dataCenters": [{"id": "EU-RO-1", "availability": "MEDIUM"}, {"id": "X", "availability": "NONE"}]},
+        {"id": "NVIDIA RTX A4000", "manufacturer": "NVIDIA", "secure": True, "availability": "LOW",
+         "price": {"secure": 0.25}, "memory": 16},
+        {"id": "AMD MI300X", "manufacturer": "AMD", "secure": True, "availability": "LOW", "price": {"secure": 2.39}},
+        {"id": "NVIDIA B200", "manufacturer": "NVIDIA", "secure": True, "availability": "NONE", "price": {"secure": 9}},
+        {"id": "NVIDIA A100 SXM 40", "manufacturer": "NVIDIA", "secure": False, "availability": "LOW",
+         "price": {"secure": 0, "community": 1}},
+    ]}
+    monkeypatch.setattr(nuvem, "_req", lambda *a, **k: cat)
+    g = nuvem.gpus()
+    assert [x["id"] for x in g] == ["NVIDIA RTX A4000", "NVIDIA GeForce RTX 4090"]
+    assert g[1]["usd_hora"] == 0.89 and g[1]["datacenters"] == ["EU-RO-1"]
+
+
 def test_ligar_recusa_segunda_maquina(pasta):
     nuvem._salvar({"id": "pod3"})
     with pytest.raises(StudioError, match="já há"):

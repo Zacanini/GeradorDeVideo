@@ -12,6 +12,8 @@ que se liga, usa e desliga:
     studio nuvem trazer <slug>              # resultados de volta (nunca mexe em source/)
     studio nuvem desligar                   # encerra a máquina (recusa se há resultado não trazido)
 
+Rede: o estúdio roda sem internet por padrão; para estes comandos use `$env:STUDIO_NETWORK_MODE='bridge'`.
+
 Segurança de custo: todo Pod nasce com `stopAt` (a RunPod para a máquina no prazo, mesmo com o PC desligado),
 e `desligar` apaga o Pod, que então não cobra mais nada. A chave da API fica em `.env` (`RUNPOD_API_KEY`), fora do git;
 o estado do Pod atual fica em `.nuvem/pod.json`.
@@ -97,15 +99,17 @@ def _iso(t: datetime) -> str:
 # ── comandos ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 def gpus() -> list[dict]:
-    """Placas com estoque para Pod. Os campos de preço vêm como a API manda (o nome exato varia por versão)."""
+    """Placas NVIDIA da Secure Cloud com estoque, da mais barata à mais cara (US$/hora, preço da API)."""
     dados = _req("GET", "/catalog/gpus?include=AVAILABILITY&product=POD")
-    itens = dados.get("data", dados) if isinstance(dados, dict) else dados
     saida = []
-    for g in itens or []:
-        preco = {k: v for k, v in g.items() if "price" in k.lower() or "cost" in k.lower()}
-        saida.append({"id": g.get("id"), "vram_gb": g.get("memoryInGb") or g.get("vramGb"), **preco,
-                      "disponivel": g.get("availability") or g.get("stockStatus")})
-    return saida
+    for g in dados.get("gpus", []):
+        preco = (g.get("price") or {}).get("secure")
+        if g.get("manufacturer") != "NVIDIA" or not g.get("secure") or not preco or g.get("availability") == "NONE":
+            continue
+        saida.append({"id": g["id"], "usd_hora": preco, "vram_gb": g.get("memory"), "vcpu_min": g.get("minVcpuCount"),
+                      "ram_gb_min": g.get("minRam"), "estoque": g.get("availability"),
+                      "datacenters": [d["id"] for d in g.get("dataCenters", []) if d.get("availability") != "NONE"]})
+    return sorted(saida, key=lambda g: g["usd_hora"])
 
 
 def chave() -> dict:
