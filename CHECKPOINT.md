@@ -19,8 +19,14 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
 - Plano fixo: `PLANO_RUNPOD.md` (fases 0–5). Push feito (repo é PÚBLICO); workflow montou
   `ghcr.io/zacanini/video-studio-nuvem:latest`, que saiu PÚBLICO (só ferramentas, sem código nem segredo) → não
   precisa de credencial de registro na RunPod.
-- PRÓXIMO: (a) usuário põe `RUNPOD_API_KEY` no `.env` (só a "Chave API"); (b) `studio nuvem gpus` (sem custo);
-  (c) reconstruir a imagem local (openssh-client/rsync); (d) teste curto ligar→enviar→rodar→trazer→desligar.
+- FASE 1 FEITA (2026-12-13 22:41–22:57 UTC, RTX A4000 a US$ 0,25/h ≈ US$ 0,07): ligar → SSH → enviar →
+  `rodar -- doctor` → trazer → desligar funcionou; a conta ficou sem máquinas. Medições: NVENC funciona (h264/hevc/av1);
+  cota real de CPU = 6,8 (o `nproc` mostra 80 da máquina hospedeira; escolher placa com muitos vCPU para render, ex.
+  RTX 3090 com 32+); RAM 34 GB no container. `enviar` levou 7min40 (upload lento de casa; `library/` = 354 MB).
+  Corrigido na imagem da nuvem: link do chrome-headless-shell para o root e STUDIO_THREADS pela cota do cgroup.
+  Comandos da nuvem precisam de `STUDIO_NETWORK_MODE=bridge` (o estúdio roda sem rede por padrão).
+- PRÓXIMO (fase 2): volume de rede num datacenter fixo com `library/` e os modelos (só o 1º envio é lento; depois o
+  rsync manda só o que mudou); camada de GPU na imagem; teste cego de vozes na RTX 4090. Pedir ok com o custo antes.
 
 ## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
 - Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira

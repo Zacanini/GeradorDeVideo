@@ -10,6 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssh-server 
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /run/sshd /root/.ssh /models /scratch/tmp /workspace \
     && chmod 700 /root/.ssh \
+    && mkdir -p /root/.cache && ln -s /home/node/.cache/puppeteer /root/.cache/puppeteer \
     && sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/' /etc/ssh/sshd_config \
     && sed -i 's/^#\?PermitRootLogin .*/PermitRootLogin prohibit-password/' /etc/ssh/sshd_config
 
