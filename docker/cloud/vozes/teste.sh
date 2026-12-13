@@ -33,11 +33,15 @@ rodar qwen qwen-design
 [ -n "$REF" ] && rodar qwen qwen-clone "$REF" "$REF_TXT"
 
 T=$(date +%s)
-instalar chatterbox chatterbox-tts soundfile && echo "instalado chatterbox em $(( $(date +%s) - T ))s"
+# o marcador d'água do Chatterbox (resemble-perth) usa pkg_resources, que saiu do setuptools 81
+instalar chatterbox chatterbox-tts soundfile "setuptools<81" && echo "instalado chatterbox em $(( $(date +%s) - T ))s"
 rodar chatterbox chatterbox ${REF:+"$REF"}
 
 if [ -n "$REF" ]; then
   T=$(date +%s)
+  # o torchaudio do F5 lê áudio pelo torchcodec, que precisa do FFmpeg em biblioteca compartilhada (a imagem tem o estático)
+  apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libavcodec59 libavformat59 libavutil57 \
+    libswresample4 libswscale6 libavdevice59 libavfilter8 >/dev/null 2>&1
   instalar f5 f5-tts soundfile && echo "instalado f5 em $(( $(date +%s) - T ))s"
   rodar f5 f5 "$REF" "$REF_TXT"
 fi

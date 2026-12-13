@@ -25,8 +25,16 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
   RTX 3090 com 32+); RAM 34 GB no container. `enviar` levou 7min40 (upload lento de casa; `library/` = 354 MB).
   Corrigido na imagem da nuvem: link do chrome-headless-shell para o root e STUDIO_THREADS pela cota do cgroup.
   Comandos da nuvem precisam de `STUDIO_NETWORK_MODE=bridge` (o estúdio roda sem rede por padrão).
-- PRÓXIMO (fase 2): volume de rede num datacenter fixo com `library/` e os modelos (só o 1º envio é lento; depois o
-  rsync manda só o que mudou); camada de GPU na imagem; teste cego de vozes na RTX 4090. Pedir ok com o custo antes.
+- Disco fixo ADIADO (usuário concordou: só quando a produção justificar). `enviar` agora manda o código sem
+  library/ e só a mídia citada no plano; trilhas com link público são baixadas na fonte (hash conferido). 19 s.
+- FASE 2 RODADA (2026-12-13 23:39–23:48 UTC, RTX 4090 a US$ 0,89/h ≈ US$ 0,13): referência = voz do PRÓPRIO
+  usuário (`projects/teste-vozes-gpu/ref/`, original em `inbox/minha-voz.m4a`). Motores: Qwen3-TTS 1.7B custom,
+  design e clone; Chatterbox Multilingual (clone); F5-TTS pt-br (firstpixel, clone); Kokoro pm_santa de referência.
+  Instalar cada motor leva ~15 s e gerar 5 frases ~1 min. Correções no Pod: Chatterbox precisa `setuptools<81`;
+  F5 precisa das libs compartilhadas do FFmpeg (libavcodec59 etc.) — levar para a imagem/script.
+  Cegos em `projects/teste-vozes-gpu/cego/voz-A..F.mp3` (mesmo volume); gabarito em `gabarito.json` (não revelar
+  antes da escolha). Enviados ao usuário.
+- PRÓXIMO: usuário escolhe pelo ouvido; revelar o gabarito; integrar o motor escolhido ao `narrate` via nuvem.
 
 ## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
 - Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira
