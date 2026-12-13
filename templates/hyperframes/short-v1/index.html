@@ -209,7 +209,13 @@
       // carimbo de data acima do vídeo, finta/regancho/pergunta no meio, soco de câmera no vídeo base
       if (CLIP.retention && window.Retention) {
         const RET = Retention(fx, CLIP.retention, { W: 1080, H: 1920, punch: base, hookY: 800, midY: 900, askY: 700,
-                                                    stamp: { x: 80, y: 250 }, plant: { right: 160, y: 250 } });
+                                                    stamp: { x: 80, y: 430 }, plant: { right: 160, y: 250 },
+                                                    // carimbo logo abaixo do título (1 ou 2 linhas): acima dele não cabe
+                                                    // (topo seguro termina em 220 e o título começa em 300)
+                                                    stampY: () => { const w = document.getElementById("title-wrap");
+                                                      return w.offsetTop + document.getElementById("title").offsetHeight + 22; } });
+        const st = fx.querySelector(".ret-stamp");   // centrado sob o título
+        if (st) Object.assign(st.style, { left: "0", right: "0", margin: "0 auto", width: "fit-content" });
         const clock = { t: 0 };
         tl.fromTo(clock, { t: 0 }, { t: CLIP.duration, duration: CLIP.duration, ease: "none",
                                      onUpdate: () => RET.render(clock.t) }, 0);
