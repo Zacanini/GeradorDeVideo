@@ -31,6 +31,7 @@ def template_for(script: Script) -> str:
     return TEMPLATE if getattr(script, "map_engine", "v2") == "v1" else "map-v2"
 W, H = 1080, 1920
 FPS = 30
+SCENE_EDGE_MS = 250   # palavra que termina até isto antes do corte da cena já é da cena seguinte (Whisper adianta o início)
 
 
 def check(script: Script) -> None:
@@ -585,12 +586,20 @@ def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> 
     O Whisper erra nomes próprios ("Galha" por "Gália"); os tempos vêm dele, o texto vem do roteiro."""
     import difflib
 
+    import bisect
+
     from studio.brief import _norm
 
+    starts = [t["start_ms"] for t in timeline]
+    owner: dict[int, list[dict]] = {}
+    for w in words:   # o Whisper puxa o início da 1ª palavra da cena para o silêncio anterior: decide pelo fim
+        i = max(0, bisect.bisect_right(starts, w["end_ms"] + SCENE_EDGE_MS) - 1)
+        owner.setdefault(i, []).append(w)
     out = []
-    for sc, t in zip(script.scenes, timeline):
-        a, b = t["start_ms"], t["start_ms"] + t["dur_ms"]
-        heard = [dict(w) for w in words if a <= w["start_ms"] < b]
+    for i, (sc, t) in enumerate(zip(script.scenes, timeline)):
+        a = t["start_ms"]   # a fala da cena só começa na cena (cada trecho de voz é emendado no início dela)
+        heard = [dict(w, start_ms=max(w["start_ms"], a), end_ms=max(w["end_ms"], max(w["start_ms"], a) + 120))
+                 for w in owner.get(i, [])]
         said = sc.narration.split()
         sm = difflib.SequenceMatcher(a=[_norm(w["text"]) for w in heard], b=[_norm(x) for x in said], autojunk=False)
         for op, i1, i2, j1, j2 in sm.get_opcodes():
@@ -603,9 +612,10 @@ def script_spelling(script: Script, timeline: list[dict], words: list[dict]) -> 
                 for k in range(i1 + 1, i2):
                     heard[k]["text"] = ""
         ops = sm.get_opcodes()
-        if ops and ops[-1][0] == "delete":   # sobra no fim da cena que o roteiro não tem: alucinação do Whisper
-            for k in range(ops[-1][1], ops[-1][2]):   # no silêncio final ("Obrigado.", "Legendas...")
-                heard[k]["text"] = ""
+        for op in {id(o): o for o in (ops[:1] + ops[-1:])}.values():   # sobra nas pontas que o roteiro não tem:
+            if op[0] == "delete":                                      # alucinação do Whisper no silêncio
+                for k in range(op[1], op[2]):                          # ("Obrigado.", "Legendas...")
+                    heard[k]["text"] = ""
         out += [w for w in heard if w["text"].strip()]
     return out
 

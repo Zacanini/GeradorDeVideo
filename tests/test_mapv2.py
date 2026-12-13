@@ -221,6 +221,26 @@ def test_legenda_descarta_alucinacao_do_whisper_no_fim():
     assert [w["text"] for w in got] == ["agora", "você", "sabe"]
 
 
+def test_legenda_nao_perde_a_primeira_palavra_da_cena():
+    """O Whisper adianta o início da 1ª palavra para o silêncio da cena anterior ("Em" começa antes do corte):
+    ela continua na cena dela, começando no corte, e a cena anterior não a apaga como alucinação."""
+    s = _script(scenes=[{"id": "a", "narration": "Todos são presos.", "visual": {"kind": "geo", "geo": {"look": ["Rio"]}}},
+                        {"id": "b", "narration": "Em dezembro, López invade.", "visual": {"kind": "geo", "geo": {"look": ["Rio"]}}},
+                        {"id": "c", "narration": "O Tratado fala.", "visual": {"kind": "geo", "geo": {"look": ["Rio"]}}}])
+    tl = [{"id": "a", "start_ms": 0, "dur_ms": 2000}, {"id": "b", "start_ms": 2000, "dur_ms": 3000},
+          {"id": "c", "start_ms": 5000, "dur_ms": 2000}]
+    words = [{"text": t, "start_ms": a, "end_ms": b} for t, a, b in [
+        ("Todos", 100, 400), ("são", 400, 700), ("presos.", 700, 1500),
+        ("Em", 1690, 2130), ("dezembro,", 2130, 2800), ("López", 2900, 3300), ("invade.", 3300, 4500),
+        ("O", 4100, 4905), ("Tratado", 5100, 5500), ("fala.", 5500, 6000)]]
+    got = mapform.script_spelling(s, tl, words)
+    assert [w["text"] for w in got] == ["Todos", "são", "presos.", "Em", "dezembro,", "López", "invade.",
+                                        "O", "Tratado", "fala."]
+    em, o = got[3], got[7]
+    assert em["start_ms"] == 2000 and em["end_ms"] == 2130
+    assert o["start_ms"] == 5000 and o["end_ms"] == 5120
+
+
 def test_caixa_de_comentario_conta_como_novidade_no_mapa():
     data = {"duration": 8.0, "scenes": [{"start": 2.0}],
             "cta_box": {"kind": "comentario", "text": "RIO", "t": 5.0, "end": 10.0}}
