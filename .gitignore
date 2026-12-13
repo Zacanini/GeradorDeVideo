@@ -22,6 +22,7 @@ models/
 # Segredos
 .env
 *.key
+.nuvem/
 
 # Python / Node
 __pycache__/

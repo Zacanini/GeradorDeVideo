@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       fonts-liberation fonts-noto-color-emoji fonts-noto-core fonts-noto-extra \
       fonts-noto-ui-core fonts-dejavu-core fontconfig \
       python3 python3-venv \
+      openssh-client rsync \
     && rm -rf /var/lib/apt/lists/* \
     && fc-cache -f
 

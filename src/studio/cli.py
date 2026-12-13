@@ -98,6 +98,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("slug")
     p.add_argument("--so", default="", choices=["", "capa", "textos"])
 
+    p = sub.add_parser("nuvem", help="GPU alugada na RunPod: chave | gpus | ligar | estado | enviar | rodar | log | trazer | desligar")
+    p.add_argument("action", choices=["chave", "gpus", "ligar", "estado", "enviar", "rodar", "log", "trazer", "desligar"])
+    p.add_argument("arg", nargs="*", default=[], help="enviar/trazer: projeto; rodar: -- <comando do studio>")
+    p.add_argument("--gpu", default="NVIDIA GeForce RTX 4090")
+    p.add_argument("--minutos", type=int, default=90, help="ligar: prazo máximo; a RunPod para a máquina sozinha")
+    p.add_argument("--imagem", default="")
+    p.add_argument("--disco", type=int, default=80)
+    p.add_argument("--nuvem", default="SECURE", choices=["SECURE", "COMMUNITY"])
+    p.add_argument("--modelos", action="store_true", help="enviar: copia também /models/kokoro")
+    p.add_argument("--linhas", type=int, default=30)
+    p.add_argument("--forcar", action="store_true", help="desligar mesmo com resultado não trazido")
+
     p = sub.add_parser("study", help="Estuda o estilo de um vídeo de referência: cortes, planos em grade, paleta, fala")
     p.add_argument("slug")
     p.add_argument("--force", action="store_true")
@@ -385,6 +397,21 @@ def main(argv: list[str] | None = None) -> int:
             from studio.pacote import pacote
 
             _emit(pacote(args.slug, so=args.so))
+        elif args.command == "nuvem":
+            from studio import nuvem
+
+            a, alvo = args.action, args.arg
+            if a in ("enviar", "trazer") and len(alvo) != 1:
+                raise StudioError(f"nuvem {a} <projeto>")
+            _emit({"chave": lambda: nuvem.chave(),
+                   "gpus": lambda: nuvem.gpus(),
+                   "ligar": lambda: nuvem.ligar(args.gpu, args.minutos, args.imagem, args.disco, args.nuvem),
+                   "estado": lambda: nuvem.estado(),
+                   "enviar": lambda: nuvem.enviar(alvo[0], modelos=args.modelos),
+                   "rodar": lambda: nuvem.rodar(alvo),
+                   "log": lambda: nuvem.log(args.linhas),
+                   "trazer": lambda: nuvem.trazer(alvo[0]),
+                   "desligar": lambda: nuvem.desligar(args.forcar)}[a]())
         elif args.command == "study":
             from studio.study import study
 

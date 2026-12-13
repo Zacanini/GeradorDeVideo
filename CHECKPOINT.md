@@ -4,6 +4,22 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
 
 > Este bloco vale mais que todos os de baixo, que são histórico.
 
+## 2026-12-13 — RunPod (GPU alugada): passo 1 em andamento (Claude Opus 5.5 — Claude Code)
+- Guerra do Paraguai: longo + 5 cortes prontos; o usuário posta ele mesmo.
+- Próximo vídeo: ~30 min, CINEMATOGRÁFICO, história do Brasil, pouco mapa, Palito só em pontas. Tema a definir
+  (Canudos foi RECUSADO: "pouco engajante"). Disco: ele vai mover vídeos antigos para o Google Drive.
+- RunPod autorizada (AGENTS regra 8). Plano em 5 passos: (1) conexão, (2) teste cego de vozes (Qwen3-TTS,
+  Chatterbox Multilingual, F5 pt-br × Kokoro), (3) medir render nuvem × notebook (`--browser-gpu` e `--gpu`/NVENC
+  na nuvem; no PC é `--no-browser-gpu`), (4) ferramentas de GPU — INDISPENSÁVEIS para o usuário: ampliação de fotos
+  (Real-ESRGAN), profundidade 2.5D (Depth Anything), clipes curtos (Wan2.2), Whisper na GPU, (5) produzir.
+- Feito no passo 1 (sem custo, nada publicado): `studio nuvem` (`src/studio/nuvem.py`, API REST v2 conferida na doc;
+  Pod nasce com `stopAt`; `desligar` apaga o Pod e recusa se há resultado não trazido), `tests/test_nuvem.py`,
+  `docker/cloud/` (estúdio + sshd), workflow manual `.github/workflows/imagem-nuvem.yml` (monta e publica no GHCR
+  privado). `openssh-client rsync` entraram no Dockerfile do estúdio: a imagem local precisa ser reconstruída.
+- PRÓXIMO: (a) usuário cria conta, crédito e `RUNPOD_API_KEY` no `.env`; (b) com o ok dele: push para o GitHub
+  pessoal (Zacanini/GeradorDeVideo), rodar o workflow, cadastrar o acesso ao GHCR na RunPod (`RUNPOD_REGISTRY_ID`)
+  ou deixar o pacote público; (c) reconstruir a imagem local; (d) teste curto ligar→enviar→rodar→trazer→desligar.
+
 ## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
 - Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira
   do Brasil". Roteiro gerado por `projects/historia-guerra-paraguai-longo/plan/build_script.py` (fonte única; editar
