@@ -95,6 +95,11 @@ no `ARCHITECTURE.md`; o ponto exato de retomada no `CHECKPOINT.md`.
 - Sons próprios (passos, aparecer da mão etc.), separados dos efeitos do vídeo.
 
 ## Gosto e direção criativa (o que ele aprovou ou criticou)
+- **Teste cego de vozes na GPU (2026-12-13, Claude Opus 5.5 — Claude Code):** favoritas F, A, E; Kokoro (B) não
+  entrou. A = Qwen3-TTS 1.7B clonando a voz dele: MELHOR fala, pronúncia e entonação, mas ele não gostou do timbre
+  (parecido demais com o dele). F = Chatterbox clonando: começa bem e deriva para sotaque de Portugal (mesma queixa
+  do teste antigo). E = Qwen3-TTS voz pronta + instrução: estranha, "chapada", lenta demais. C (Qwen design) e D (F5
+  pt-br) não agradaram. Direção: motor Qwen3-TTS clone com OUTRO timbre de referência.
 - **Método do GPT DESCONTINUADO e nova ordem da evolução (2026-12-07, Claude Opus 5.5 — Claude Code):** o usuário encerrou a auditoria item por item das etapas 1/2 (caro demais: ~106 de 386 itens em 2 dias, com prova e revisão por ID). Fichas e histórico ficam como referência. Prioridade do usuário: etapa 5 (mapa novo) e depois a 3 (acabamento). O mapa novo MESCLA o globo/atlas já aprovado com o estilo de animação de mapa e câmera de 5 vídeos de referência que ele enviou (só nas cenas de mapa). Etapa 1 fica enxuta (fichas curtas do catálogo, uma sessão); etapas 2 e 4 viram prova na produção e comparação antes/depois do mesmo trecho.
 - **Mapa novo, 1ª versão (2026-12-07, Claude Opus 5.5 — Claude Code):** o usuário achou "até boa" para começar, mas ainda longe das referências, principalmente nos territórios, que nelas parecem mais profissionais. Não quer o halo azul em volta do globo (desligado).
 - **Mapa novo, acabamento (2026-12-07, Claude Opus 5.5 — Claude Code):** o usuário mandou fazer os blocos 2 (bandeiras, cascata, foco) e 3 (elementos das refs. 6 e 7) e exigiu que o sistema SEMPRE saiba usar os recursos. Por isso: tudo é campo do contrato, aparece em `studio repertorio --id mapa:v2` e nas skills (produção, direção, qualidade), e vídeo de mapa novo deve usar `map_engine: "v2"` (o padrão do contrato segue v1 só para não mudar episódios antigos).

@@ -34,7 +34,10 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
   F5 precisa das libs compartilhadas do FFmpeg (libavcodec59 etc.) — levar para a imagem/script.
   Cegos em `projects/teste-vozes-gpu/cego/voz-A..F.mp3` (mesmo volume); gabarito em `gabarito.json` (não revelar
   antes da escolha). Enviados ao usuário.
-- PRÓXIMO: usuário escolhe pelo ouvido; revelar o gabarito; integrar o motor escolhido ao `narrate` via nuvem.
+- ESCOLHA (gabarito A=qwen-clone, B=kokoro, C=qwen-design, D=f5, E=qwen-custom, F=chatterbox): vencedor técnico =
+  Qwen3-TTS clone (A), mas com outro timbre (ver MEMORY, gosto). PRÓXIMO proposto: rodada 2 = "desenhar e congelar"
+  — Qwen VoiceDesign gera ~6 timbres por descrição; cada um vira referência fixa e é clonado nas 5 frases (voz
+  estável em 30 min); usuário escolhe. ~US$ 0,15. Pedir ok antes.
 
 ## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
 - Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira
