@@ -38,6 +38,14 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
   Qwen3-TTS clone (A), mas com outro timbre (ver MEMORY, gosto). PRÓXIMO proposto: rodada 2 = "desenhar e congelar"
   — Qwen VoiceDesign gera ~6 timbres por descrição; cada um vira referência fixa e é clonado nas 5 frases (voz
   estável em 30 min); usuário escolhe. ~US$ 0,15. Pedir ok antes.
+- Usuário ampliou: 6 vozes = 1 por Palito (com sotaque regional sugerido) + narrador geral; APROVOU elenco com 2
+  versões cada (sotaque × neutro; narrador grave × caloroso). RODADO 2026-12-14 00:31–00:42 UTC (RTX 4090,
+  ≈ US$ 0,16; nuvem acumulada ≈ US$ 0,34). Script `docker/cloud/vozes/elenco.py` (VoiceDesign → ref congelada →
+  Base clona). Cegos em `projects/teste-vozes-gpu/cego-elenco/<persona>-1|2.mp3`; gabarito em
+  `gabarito-elenco.json` (não revelar antes). Inteligibilidade Whisper 0,90–1,00. `rsync` agora com
+  `--omit-dir-times --no-perms` (código 23 no disco do Windows travava o `desligar`).
+- PRÓXIMO: usuário escolhe por personagem; atualizar `universo-palito/biblias.md` (vozes) com o ok dele; integrar
+  Qwen3-TTS clone ao `narrate` pela nuvem (refs congeladas em `library/voices/`).
 
 ## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
 - Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira

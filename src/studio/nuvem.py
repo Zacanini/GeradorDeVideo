@@ -189,7 +189,9 @@ def _ssh_base(est: dict) -> list[str]:
 
 def _rsync(est: dict, origem: str, destino: str, excluir: list[str]) -> None:
     ssh = " ".join(shlex.quote(a) for a in _ssh_base(est))
-    cmd = ["rsync", "-az", "--partial", "-e", ssh] + [f"--exclude={x}" for x in excluir] + [origem, destino]
+    # pastas no disco do Windows não aceitam ajuste de data/permissão: sem isso o rsync sai com código 23
+    cmd = ["rsync", "-az", "--partial", "--omit-dir-times", "--no-perms", "-e", ssh] + \
+        [f"--exclude={x}" for x in excluir] + [origem, destino]
     subprocess.run(cmd, check=True)
 
 
