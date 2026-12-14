@@ -313,6 +313,16 @@ def log(linhas: int = 30) -> dict:
     return {"log": est["log"], "final": r.stdout}
 
 
+def esperar(minutos: int = 40, intervalo: int = 30) -> dict:
+    """Espera o último `rodar`/`script` terminar (processo encerrado), para trazer e desligar sem deixar a GPU ociosa."""
+    fim = time.monotonic() + minutos * 60
+    while True:
+        r = log(15)
+        if "[terminou]" in r["final"] or time.monotonic() > fim:
+            return {**r, "terminou": "[terminou]" in r["final"]}
+        time.sleep(intervalo)
+
+
 def trazer(slug: str) -> dict:
     est = _carregar()
     destino = WORKSPACE / "projects" / slug

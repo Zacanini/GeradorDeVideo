@@ -49,8 +49,16 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
   de VOZES BRASILEIRAS REAIS. Usuário autorizou baixar do LibriVox (domínio público): 13 candidatos recortados
   (10–16 s, frases inteiras, com .txt e .license.json) em `library/voices/elenco-candidatos/` (cópias para ouvir em
   `ouvir/`), da Antologia Brasileira vol. 1. Enviados ao usuário para o elenco (mlaura e rachel-moraes sem trecho).
-- PRÓXIMO: usuário escolhe uma voz real por Palito + narrador; clonar na 4090 (~US$ 0,15) com as frases de
-  `elenco.py`; depois atualizar a bíblia (com ok) e integrar o Qwen3-TTS clone ao `narrate` pela nuvem.
+- Usuário NÃO gostou das vozes do LibriVox (leitura lenta, ~125 palavras/min). Mandou 6 reels de referência
+  (`projects/ref-vozes-reels/`; estilo: reels 1–5 ~215 palavras/min sem pausas, bom para shorts; reel 6 contação de
+  história ~174 palavras/min com pausas antes das revelações e muita variação de tom = modelo do vídeo longo).
+  Informou que os DONOS AUTORIZARAM o uso das vozes, com a condição de variar um pouco (registro em
+  `plan/consentimento.json`). Rodado 2026-12-14 02:08–02:40 UTC (4090, ≈ US$ 0,47; ~17 min ociosos porque o meu
+  acompanhamento falhou — criado `studio nuvem esperar`, que espera o processo acabar). Demucs separou a voz da
+  música; rubberband com formantes deslocados fez 2 variações (grave/aguda) por reel; Qwen3-TTS Base clonou nas 3
+  frases. Áudios em `projects/ref-vozes-reels/ouvir/reelN-grave|aguda.mp3`, enviados. Nuvem acumulada ≈ US$ 0,81.
+- PRÓXIMO: usuário escolhe vozes por personagem; atualizar a bíblia (com ok) e integrar o Qwen3-TTS clone ao
+  `narrate` pela nuvem (refs congeladas em `library/voices/`).
 
 ## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
 - Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira

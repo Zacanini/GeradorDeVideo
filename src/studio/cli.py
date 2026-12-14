@@ -99,8 +99,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--so", default="", choices=["", "capa", "textos"])
 
     p = sub.add_parser("nuvem", help="GPU alugada na RunPod: chave | gpus | ligar | estado | enviar | rodar | log | trazer | desligar")
-    p.add_argument("action", choices=["chave", "gpus", "ligar", "estado", "enviar", "rodar", "script", "log", "trazer",
-                                      "desligar"])
+    p.add_argument("action", choices=["chave", "gpus", "ligar", "estado", "enviar", "rodar", "script", "log", "esperar",
+                                      "trazer", "desligar"])
     p.add_argument("arg", nargs="*", default=[], help="enviar/trazer: projeto; rodar: -- <comando do studio>")
     p.add_argument("--gpu", default="NVIDIA GeForce RTX 4090")
     p.add_argument("--minutos", type=int, default=90, help="ligar: prazo máximo; a RunPod para a máquina sozinha")
@@ -412,6 +412,7 @@ def main(argv: list[str] | None = None) -> int:
                    "rodar": lambda: nuvem.rodar(alvo),
                    "script": lambda: nuvem.rodar(alvo, script=True),
                    "log": lambda: nuvem.log(args.linhas),
+                   "esperar": lambda: nuvem.esperar(args.minutos),
                    "trazer": lambda: nuvem.trazer(alvo[0]),
                    "desligar": lambda: nuvem.desligar(args.forcar)}[a]())
         elif args.command == "study":
