@@ -44,8 +44,13 @@ Claude Opus — Claude Code (produção, 30/11–05/12) → Claude Opus 5.5 — 
   Base clona). Cegos em `projects/teste-vozes-gpu/cego-elenco/<persona>-1|2.mp3`; gabarito em
   `gabarito-elenco.json` (não revelar antes). Inteligibilidade Whisper 0,90–1,00. `rsync` agora com
   `--omit-dir-times --no-perms` (código 23 no disco do Windows travava o `desligar`).
-- PRÓXIMO: usuário escolhe por personagem; atualizar `universo-palito/biblias.md` (vozes) com o ok dele; integrar
-  Qwen3-TTS clone ao `narrate` pela nuvem (refs congeladas em `library/voices/`).
+- RESULTADO: as 12 vozes desenhadas saíram TODAS com sotaque de Portugal (o VoiceDesign puxa para PT-PT; o clone
+  copia o sotaque da referência — a voz A, clonada da voz brasileira do usuário, saiu brasileira). Decisão: referências
+  de VOZES BRASILEIRAS REAIS. Usuário autorizou baixar do LibriVox (domínio público): 13 candidatos recortados
+  (10–16 s, frases inteiras, com .txt e .license.json) em `library/voices/elenco-candidatos/` (cópias para ouvir em
+  `ouvir/`), da Antologia Brasileira vol. 1. Enviados ao usuário para o elenco (mlaura e rachel-moraes sem trecho).
+- PRÓXIMO: usuário escolhe uma voz real por Palito + narrador; clonar na 4090 (~US$ 0,15) com as frases de
+  `elenco.py`; depois atualizar a bíblia (com ok) e integrar o Qwen3-TTS clone ao `narrate` pela nuvem.
 
 ## MADRUGADA 2026-12-12 — modo autônomo, 1º vídeo longo (Claude Opus 5.5 — Claude Code)
 - Tema aprovado: `historia-guerra-paraguai-longo`, wide 16:9, "3 países contra 1: a guerra que desenhou a fronteira
