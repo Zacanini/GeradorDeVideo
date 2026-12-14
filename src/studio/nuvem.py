@@ -134,7 +134,8 @@ def corpo_pod(gpu: str, minutos: int, imagem: str, disco: int, nuvem: str, publi
         "cloud": nuvem,
         "disk": disco,
         "ports": ["22/tcp"],
-        "env": {"PUBLIC_KEY": publica},
+        # vigia dentro do Pod: se ficar 15 min sem trabalho nem SSH, a própria máquina se apaga (docker/cloud/vigia.sh)
+        "env": {"PUBLIC_KEY": publica, "VIGIA_MIN": os.environ.get("STUDIO_NUVEM_VIGIA_MIN", "15")},
         "stopAt": _iso((agora or _agora()) + timedelta(minutes=minutos)),
         "restarts": {"policy": "NEVER"},
     }
@@ -332,6 +333,42 @@ def trazer(slug: str) -> dict:
     est["ultimo_trazer"] = _iso(_agora())
     _salvar(est)
     return {"trazido": slug, "para": str(destino)}
+
+
+def tarefa(slug: str, args: list[str], gpu: str, minutos: int = 45, script: bool = False, disco: int = 60,
+           modelos: bool = False) -> dict:
+    """Ciclo inteiro num processo só: ligar → enviar → rodar → esperar → trazer → APAGAR a máquina.
+
+    O desligamento não depende de ninguém acompanhar: o `finally` apaga o Pod mesmo com erro, timeout ou Ctrl+C.
+    Se o próprio PC cair, o `stopAt` (prazo da RunPod) e o vigia dentro do Pod param a máquina.
+    """
+    inicio = _agora()
+    resumo: dict = {"projeto": slug, "comando": args, "gpu": gpu}
+    try:
+        ligado = ligar(gpu, minutos, disco=disco)
+        if ligado.get("status") != "RUNNING":
+            raise StudioError("a máquina não subiu a tempo")
+        enviar(slug, modelos=modelos)
+        rodar(args, script=script)
+        r = esperar(minutos)
+        resumo.update(terminou=r["terminou"], log_final=r["final"][-1500:])
+        for tentativa in (1, 2):
+            try:
+                trazer(slug)
+                resumo["trazido"] = True
+                break
+            except (subprocess.CalledProcessError, StudioError) as e:
+                resumo["erro_trazer"] = str(e)[-300:]
+    finally:
+        if ESTADO.exists():
+            desligar(forcar=True)
+        fim = _agora()
+        resumo.update(ligado_em=_iso(inicio), desligado_em=_iso(fim),
+                      minutos_ligado=round((fim - inicio).total_seconds() / 60, 1))
+        DIR.mkdir(exist_ok=True)
+        with (DIR / "historico.jsonl").open("a", encoding="utf-8") as h:
+            h.write(json.dumps(resumo, ensure_ascii=False) + "\n")
+    return resumo
 
 
 def desligar(forcar: bool = False) -> dict:

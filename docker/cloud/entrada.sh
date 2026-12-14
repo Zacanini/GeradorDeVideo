@@ -21,4 +21,5 @@ fi
 } > /etc/profile.d/studio.sh
 ssh-keygen -A >/dev/null
 /usr/sbin/sshd
+/usr/local/bin/vigia.sh &
 exec sleep infinity

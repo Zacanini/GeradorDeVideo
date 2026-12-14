@@ -100,7 +100,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("nuvem", help="GPU alugada na RunPod: chave | gpus | ligar | estado | enviar | rodar | log | trazer | desligar")
     p.add_argument("action", choices=["chave", "gpus", "ligar", "estado", "enviar", "rodar", "script", "log", "esperar",
-                                      "trazer", "desligar"])
+                                      "trazer", "desligar", "tarefa"])
     p.add_argument("arg", nargs="*", default=[], help="enviar/trazer: projeto; rodar: -- <comando do studio>")
     p.add_argument("--gpu", default="NVIDIA GeForce RTX 4090")
     p.add_argument("--minutos", type=int, default=90, help="ligar: prazo máximo; a RunPod para a máquina sozinha")
@@ -402,6 +402,8 @@ def main(argv: list[str] | None = None) -> int:
             from studio import nuvem
 
             a, alvo = args.action, args.arg
+            if a == "tarefa" and len(alvo) < 2:
+                raise StudioError("nuvem tarefa <projeto> <comando do studio | script .sh> [args...]")
             if (a == "trazer" and len(alvo) != 1) or (a == "enviar" and len(alvo) > 1):
                 raise StudioError(f"nuvem {a} <projeto>" + (" (ou sem projeto: só o código)" if a == "enviar" else ""))
             _emit({"chave": lambda: nuvem.chave(),
@@ -413,6 +415,9 @@ def main(argv: list[str] | None = None) -> int:
                    "script": lambda: nuvem.rodar(alvo, script=True),
                    "log": lambda: nuvem.log(args.linhas),
                    "esperar": lambda: nuvem.esperar(args.minutos),
+                   "tarefa": lambda: nuvem.tarefa(alvo[0], alvo[1:], args.gpu, args.minutos,
+                                                  script=bool(alvo[1:]) and alvo[1].endswith(".sh"),
+                                                  disco=args.disco, modelos=args.modelos),
                    "trazer": lambda: nuvem.trazer(alvo[0]),
                    "desligar": lambda: nuvem.desligar(args.forcar)}[a]())
         elif args.command == "study":

@@ -23,7 +23,7 @@ def test_pod_nasce_com_prazo_ssh_e_sem_reinicio():
     c = nuvem.corpo_pod("NVIDIA GeForce RTX 4090", 90, "img:1", 80, "SECURE", "ssh-ed25519 AAA x", agora=T0)
     assert c["stopAt"] == "2026-12-13T21:30:00Z"
     assert c["gpu"] == {"id": "NVIDIA GeForce RTX 4090", "count": 1}
-    assert c["ports"] == ["22/tcp"] and c["env"]["PUBLIC_KEY"] == "ssh-ed25519 AAA x"
+    assert c["ports"] == ["22/tcp"] and c["env"]["PUBLIC_KEY"] == "ssh-ed25519 AAA x" and c["env"]["VIGIA_MIN"] == "15"
     assert c["restarts"] == {"policy": "NEVER"} and "registry" not in c
     assert nuvem.corpo_pod("g", 30, "i", 50, "COMMUNITY", "k", registro="reg1", agora=T0)["registry"] == "reg1"
 
@@ -108,6 +108,43 @@ def test_midia_usada_so_o_que_o_plano_cita(pasta):
     assert nuvem.fonte_publica(lib / "music" / "crusade.mp3") == "https://incompetech.com/Crusade.mp3"
     assert nuvem.fonte_publica(lib / "music" / "nao-usada.mp3") == ""
     assert nuvem.midia_usada("nao-existe") == []
+
+
+def _tarefa_falsa(monkeypatch, falha_em=""):
+    chamadas = []
+
+    def passo(nome, retorno=None):
+        def f(*a, **k):
+            chamadas.append(nome)
+            if nome == falha_em:
+                raise StudioError(f"falhou {nome}")
+            if nome == "ligar":
+                nuvem._salvar({"id": "podX"})
+            return retorno
+        return f
+
+    monkeypatch.setattr(nuvem, "ligar", passo("ligar", {"status": "RUNNING"}))
+    monkeypatch.setattr(nuvem, "enviar", passo("enviar"))
+    monkeypatch.setattr(nuvem, "rodar", passo("rodar"))
+    monkeypatch.setattr(nuvem, "esperar", passo("esperar", {"terminou": True, "final": "ok [terminou]"}))
+    monkeypatch.setattr(nuvem, "trazer", passo("trazer"))
+    monkeypatch.setattr(nuvem, "_req", lambda m, c, *a, **k: chamadas.append(f"{m} {c}"))
+    return chamadas
+
+
+@pytest.mark.parametrize("falha_em", ["", "enviar", "rodar", "esperar", "trazer"])
+def test_tarefa_sempre_apaga_a_maquina(pasta, monkeypatch, falha_em):
+    chamadas = _tarefa_falsa(monkeypatch, falha_em)
+    if falha_em in ("enviar", "rodar", "esperar"):
+        with pytest.raises(StudioError):
+            nuvem.tarefa("p", ["narrate", "p"], "gpu")
+    else:
+        r = nuvem.tarefa("p", ["narrate", "p"], "gpu")
+        assert r.get("trazido") is (None if falha_em == "trazer" else True)
+    assert chamadas[-1] == "DELETE /pods/podX"
+    assert not nuvem.ESTADO.exists()
+    hist = (pasta / ".nuvem" / "historico.jsonl").read_text(encoding="utf-8").strip().splitlines()
+    assert len(hist) == 1 and json.loads(hist[0])["projeto"] == "p"
 
 
 def test_ligar_recusa_segunda_maquina(pasta):

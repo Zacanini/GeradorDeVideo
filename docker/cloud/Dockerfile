@@ -15,7 +15,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssh-server 
     && sed -i 's/^#\?PermitRootLogin .*/PermitRootLogin prohibit-password/' /etc/ssh/sshd_config
 
 COPY docker/cloud/entrada.sh /usr/local/bin/entrada.sh
-RUN chmod 755 /usr/local/bin/entrada.sh
+COPY docker/cloud/vigia.sh /usr/local/bin/vigia.sh
+RUN chmod 755 /usr/local/bin/entrada.sh /usr/local/bin/vigia.sh
 
 # Na nuvem o Chrome e o FFmpeg podem usar a placa (no PC não há GPU dedicada)
 ENV STUDIO_NUVEM=1
